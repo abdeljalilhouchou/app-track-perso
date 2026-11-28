@@ -440,15 +440,23 @@ export async function saveDailyLimits(formData: FormData): Promise<ActionResult>
 
 // --- Water ---
 
-export async function addWater(amountMl: number): Promise<ActionResult> {
+/**
+ * Adds (or removes) water on a day. `date` is given when the water was logged offline and sent
+ * later: it must be within the last week (a day ahead is allowed for time zones).
+ */
+export async function addWater(amountMl: number, date?: string): Promise<ActionResult> {
   if (!isFiniteInRange(amountMl, -10_000, 10_000, true)) return fail("Quantité d’eau invalide.");
+  const now = new Date();
+  if (date !== undefined && (!isValidIsoDate(date) || date > format(new Date(now.getTime() + 86_400_000), "yyyy-MM-dd") || date < format(new Date(now.getTime() - 7 * 86_400_000), "yyyy-MM-dd"))) {
+    return fail("Date invalide.");
+  }
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return fail(NOT_SIGNED_IN);
 
-  const today = format(new Date(), "yyyy-MM-dd");
+  const today = date ?? format(now, "yyyy-MM-dd");
   const { data: existing, error: readError } = await supabase
     .from("water_logs")
     .select("ml")

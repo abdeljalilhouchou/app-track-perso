@@ -10,13 +10,15 @@ import { applyHabitJoker, deleteHabit, pauseHabit, setHabitCount, setHabitLogNot
 import { CATEGORY_META, categorySlug, weekdaySlug } from "@/lib/habit-categories";
 import { addDays, canUseJoker, currentStreak, dayState, isFlexible, isoWeekday, longestStreak, tally, weekStart, type DayState } from "@/lib/habits-v2";
 import type { Habit } from "@/types/database";
+import { queueable, useOutbox } from "@/lib/offline/outbox";
+import { pendingHabits } from "@/lib/offline/outbox-core";
 
 export type HabitLogRow = { habit_id: string; log_date: string; value: number | null; is_joker: boolean; note: string | null; source: string | null };
 
 const mix = (color: string, amount: number, base = "var(--surface)") => `color-mix(in srgb, ${color} ${amount}%, ${base})`;
 
 /** One habit, as on the approved mockup: header, kind-specific body, week, history, note, actions. */
-export function HabitCardV2({ habit, logs, today, onEdit, onDragStart }: {
+export function HabitCardV2({ habit, logs: serverLogs, today, onEdit, onDragStart }: {
   habit: Habit;
   logs: Map<string, HabitLogRow>;
   today: string;
@@ -32,6 +34,17 @@ export function HabitCardV2({ habit, logs, today, onEdit, onDragStart }: {
   const v = (key: string, vars?: Record<string, string | number>) => t(`habits.v2.card.${key}`, vars);
 
   const kind = habit.kind ?? "check";
+  // Days ticked or unticked offline show as such until they are sent.
+  const waiting = pendingHabits(useOutbox());
+  const logs = new Map(serverLogs);
+  for (const key of waiting) {
+    const [id, date] = [key.slice(0, key.lastIndexOf(":")), key.slice(key.lastIndexOf(":") + 1)];
+    if (id !== habit.id) continue;
+    if (logs.has(date)) logs.delete(date);
+    else logs.set(date, { habit_id: habit.id, log_date: date, value: kind === "count" ? habit.goal_value : null, is_joker: false, note: null, source: null });
+  }
+  const waitingToday = waiting.has(`${habit.id}:${today}`);
+  const toggle = (date: string) => queueable({ kind: "habit", habitId: habit.id, date }, () => toggleHabitLog(habit.id, date));
   const todayLog = logs.get(today);
   const todayState = dayState(habit, todayLog, today, today);
   const doneToday = kind === "avoid" ? false : todayState === "done";
@@ -53,7 +66,7 @@ export function HabitCardV2({ habit, logs, today, onEdit, onDragStart }: {
   const call = (action: () => Promise<{ error: string | null }>, success?: string) =>
     startTransition(async () => void (await run(action, success ? { success } : undefined)));
 
-  const toggleToday = () => call(() => toggleHabitLog(habit.id, today), doneToday ? v("uncheckedToast", { name: habit.name }) : v("checkedToast", { name: habit.name }));
+  const toggleToday = () => call(toggle(today), doneToday ? v("uncheckedToast", { name: habit.name }) : v("checkedToast", { name: habit.name }));
   const changeCount = (next: number) => {
     const value = Math.max(0, Math.round(next * 100) / 100);
     setCount(value);
@@ -62,7 +75,7 @@ export function HabitCardV2({ habit, logs, today, onEdit, onDragStart }: {
       if (!result || result.error) setCount(todayLog?.value ?? 0);
     });
   };
-  const slipToday = () => call(() => toggleHabitLog(habit.id, today), todayLog ? undefined : v("slipToast"));
+  const slipToday = () => call(toggle(today), todayLog ? undefined : v("slipToast"));
 
   const stateStyle = (state: DayState, date: string) => {
     const base: React.CSSProperties = { width: 28, height: 28, borderRadius: 999, display: "grid", placeItems: "center", fontSize: 12, fontWeight: 700 };
@@ -82,10 +95,11 @@ export function HabitCardV2({ habit, logs, today, onEdit, onDragStart }: {
 
   return (
     <article
-      className="flex flex-col gap-4 rounded-3xl border-[1.5px] p-4"
+      className={`flex flex-col gap-4 rounded-3xl border-[1.5px] p-4 ${waitingToday ? "offline-pending" : ""}`}
       style={{ borderColor: mix(habit.color, doneToday ? 55 : 35, "var(--border)"), background: doneToday ? mix(habit.color, 6) : "var(--surface)" }}
       data-habit-card={habit.name}
       data-habit-kind={kind}
+      data-habit-waiting={waitingToday || undefined}
     >
       <div className="flex items-start gap-3">
         <span aria-hidden className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl text-2xl" style={{ background: mix(habit.color, 18) }}>{habit.icon}</span>
@@ -100,6 +114,7 @@ export function HabitCardV2({ habit, logs, today, onEdit, onDragStart }: {
                 {flexible ? v("streakWeeks", { count: streak }) : v("streakDays", { count: streak })}
               </span>
             )}
+            {waitingToday && <span className="rounded-full px-2 py-0.5 text-[var(--mood-text)]" style={{ background: mix("#fbbf24", 18) }}>{t("offline.waiting")}</span>}
             {habit.reminder_time && (
               <span className="inline-flex items-center gap-1 rounded-full bg-surface-muted px-2 py-0.5 text-foreground-muted">
                 <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.9 1.9 0 0 0 3.4 0" /></svg>
@@ -173,12 +188,12 @@ export function HabitCardV2({ habit, logs, today, onEdit, onDragStart }: {
               <span className="text-xs">{v("catchUpQuestion", { day: dayName(picked) })}</span>
               <span className="flex-1" />
               {kind === "avoid" ? (
-                <button type="button" onClick={() => { setPicked(null); call(() => toggleHabitLog(habit.id, picked)); }} className="min-h-9 rounded-xl border border-border px-3 text-xs font-semibold">{pickedState === "slip" ? v("undoSlip") : v("slipped")}</button>
+                <button type="button" onClick={() => { setPicked(null); call(toggle(picked)); }} className="min-h-9 rounded-xl border border-border px-3 text-xs font-semibold">{pickedState === "slip" ? v("undoSlip") : v("slipped")}</button>
               ) : pickedState === "done" || pickedState === "joker" || pickedState === "partial" ? (
-                <button type="button" onClick={() => { setPicked(null); call(() => toggleHabitLog(habit.id, picked)); }} className="min-h-9 rounded-xl border border-border px-3 text-xs font-semibold">{v("uncheck")}</button>
+                <button type="button" onClick={() => { setPicked(null); call(toggle(picked)); }} className="min-h-9 rounded-xl border border-border px-3 text-xs font-semibold">{v("uncheck")}</button>
               ) : (
                 <>
-                  <button type="button" onClick={() => { setPicked(null); call(() => toggleHabitLog(habit.id, picked), v("checkedToast", { name: habit.name })); }} className="min-h-9 rounded-xl bg-accent px-3 text-xs font-bold text-on-accent" data-habit-catch-up>{v("catchUp")}</button>
+                  <button type="button" onClick={() => { setPicked(null); call(toggle(picked), v("checkedToast", { name: habit.name })); }} className="min-h-9 rounded-xl bg-accent px-3 text-xs font-bold text-on-accent" data-habit-catch-up>{v("catchUp")}</button>
                   {canUseJoker(habit, logs, picked, today) && (
                     <button type="button" onClick={() => { setPicked(null); call(() => applyHabitJoker(habit.id, picked, today), v("jokerToast")); }} className="min-h-9 rounded-xl border px-3 text-xs font-semibold" style={{ borderColor: "#38bdf8", color: "#38bdf8" }} data-habit-joker>{v("joker")}</button>
                   )}

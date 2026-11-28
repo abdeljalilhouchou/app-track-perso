@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useT } from "@/components/language-provider";
 import { useActionToast } from "@/components/toast/use-action-toast";
 import { addWater } from "@/lib/actions/nutrition";
+import { localToday, queueable, useOnline } from "@/lib/offline/outbox";
 import { SleepSheet } from "@/components/sleep/sleep-sheet";
 
 const PATHS = {
@@ -19,6 +20,7 @@ const Icon = ({ name, color }: { name: keyof typeof PATHS; color: string }) => <
 export function QuickAddMenu() {
   const t = useT();
   const run = useActionToast();
+  const online = useOnline();
   const [open, setOpen] = useState(false);
   const [sleep, setSleep] = useState(false);
   const [pending, startTransition] = useTransition();
@@ -45,8 +47,10 @@ export function QuickAddMenu() {
         <div className="grid grid-cols-2 gap-2.5">
           <button type="button" onClick={() => { close(); setSleep(true); }} className={tile} style={{ borderColor: "color-mix(in srgb, #818cf8 40%, var(--border))", background: "color-mix(in srgb, #818cf8 10%, var(--surface))" }} data-quick-sleep><Icon name="night" color="#818cf8" />{t("sleep.quick.night")}<span className={hint}>{t("sleep.quick.nightHint")}</span></button>
           <Link href="/humeur#checkin" onClick={close} className={tile}><Icon name="mood" color="var(--mood)" />{t("home.quick.mood")}<span className={hint}>{t("sleep.quick.moodHint")}</span></Link>
-          <Link href="/nutrition?add=1" onClick={close} className={tile}><Icon name="food" color="var(--nutrition)" />{t("sleep.quick.food")}<span className={hint}>{t("sleep.quick.foodHint")}</span></Link>
-          <button type="button" disabled={pending} onClick={() => startTransition(async () => { await run(() => addWater(250), { success: t("home.todo.waterAdded") }); close(); })} className={tile}><Icon name="water" color="var(--water)" />{t("home.quick.water")}<span className={hint}>{t("sleep.quick.waterHint")}</span></button>
+          {online
+            ? <Link href="/nutrition?add=1" onClick={close} className={tile}><Icon name="food" color="var(--nutrition)" />{t("sleep.quick.food")}<span className={hint}>{t("sleep.quick.foodHint")}</span></Link>
+            : <span aria-disabled="true" className={`${tile} cursor-not-allowed border-dashed opacity-60`} data-quick-food-offline><Icon name="food" color="var(--foreground-muted)" />{t("sleep.quick.food")}<span className={hint}>{t("offline.needsNetwork")}</span></span>}
+          <button type="button" disabled={pending} onClick={() => startTransition(async () => { await run(queueable({ kind: "water", date: localToday(), ml: 250 }, () => addWater(250)), { success: t("home.todo.waterAdded") }); close(); })} className={tile}><Icon name="water" color="var(--water)" />{t("home.quick.water")}<span className={hint}>{t("sleep.quick.waterHint")}</span></button>
         </div>
       </div>
     </>}

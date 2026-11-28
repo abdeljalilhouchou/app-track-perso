@@ -4,6 +4,8 @@ import { useActionToast } from "@/components/toast/use-action-toast";
 import { useTransition } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { addWater } from "@/lib/actions/nutrition";
+import { localToday, queueable, useLocalToday, useOutbox } from "@/lib/offline/outbox";
+import { pendingWater } from "@/lib/offline/outbox-core";
 import { useT } from "@/components/language-provider";
 
 const QUICK_AMOUNTS = [250, 330, 500];
@@ -12,7 +14,9 @@ export function WaterTracker({ ml, drinksMl = 0, goalMl = 2000 }: { ml: number; 
   const t = useT();
   const [pending, startTransition] = useTransition();
   const run = useActionToast();
-  const totalMl = ml + drinksMl;
+  const today = useLocalToday();
+  const waiting = pendingWater(useOutbox(), today);
+  const totalMl = ml + drinksMl + waiting;
   const pct = Math.min(100, Math.round((totalMl / goalMl) * 100));
 
   return (
@@ -57,7 +61,7 @@ export function WaterTracker({ ml, drinksMl = 0, goalMl = 2000 }: { ml: number; 
             whileTap={{ scale: 0.92 }}
             onClick={() =>
               startTransition(async () =>
-                void (await run(() => addWater(amount), {
+                void (await run(queueable({ kind: "water", date: localToday(), ml: amount }, () => addWater(amount)), {
                   success: t("nutrition.water.addSuccess", { amount }),
                   failure: t("nutrition.water.addFailure"),
                   undo: { run: () => addWater(-amount) },
@@ -75,7 +79,7 @@ export function WaterTracker({ ml, drinksMl = 0, goalMl = 2000 }: { ml: number; 
           whileTap={{ scale: 0.92 }}
           onClick={() =>
             startTransition(async () =>
-              void (await run(() => addWater(-250), {
+              void (await run(queueable({ kind: "water", date: localToday(), ml: -250 }, () => addWater(-250)), {
                 success: t("nutrition.water.removeSuccess"),
                 failure: t("nutrition.common.updateFailure"),
               }))

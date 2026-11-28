@@ -6,6 +6,7 @@ import { useLanguage } from "@/components/language-provider";
 import { useActionToast } from "@/components/toast/use-action-toast";
 import { toggleHabitLog } from "@/lib/actions/habits";
 import { addWater } from "@/lib/actions/nutrition";
+import { localToday, queueable } from "@/lib/offline/outbox";
 import { nextActions, type NextAction, type PendingHabit } from "@/lib/home";
 
 const card = "rounded-3xl border border-border bg-surface";
@@ -45,14 +46,14 @@ export function NextActions({ today, habits, moodLogged, waterMl, waterGoal, mea
   const checkHabit = (habit: PendingHabit) => {
     setDoneIds((ids) => [...ids, habit.id]);
     startTransition(async () => {
-      const result = await run(() => toggleHabitLog(habit.id, today), { success: t("home.todo.habitDone", { name: habit.name }), undo: { run: () => toggleHabitLog(habit.id, today) } });
+      const result = await run(queueable({ kind: "habit", habitId: habit.id, date: today }, () => toggleHabitLog(habit.id, today)), { success: t("home.todo.habitDone", { name: habit.name }), undo: { run: () => toggleHabitLog(habit.id, today) } });
       if (!result || result.error) setDoneIds((ids) => ids.filter((id) => id !== habit.id));
     });
   };
   const drink = () => {
     setExtraWater((ml) => ml + 250);
     startTransition(async () => {
-      const result = await run(() => addWater(250), { success: t("home.todo.waterAdded") });
+      const result = await run(queueable({ kind: "water", date: today, ml: 250 }, () => addWater(250)), { success: t("home.todo.waterAdded") });
       if (!result || result.error) setExtraWater((ml) => ml - 250);
     });
   };
@@ -114,7 +115,7 @@ export function QuickActions() {
       <Link href="/nutrition" className={tile}>{icon("meal", "var(--nutrition)")}{t("home.quick.meal")}</Link>
       <Link href="/humeur#checkin" className={tile}>{icon("mood", "var(--mood)")}{t("home.quick.mood")}</Link>
       <Link href="/sport" className={tile}>{icon("sport", "var(--sport)")}{t("home.quick.sport")}</Link>
-      <button type="button" disabled={pending} onClick={() => startTransition(async () => void (await run(() => addWater(250), { success: t("home.todo.waterAdded") })))} className={tile}>{icon("water", "var(--water)")}{t("home.quick.water")}</button>
+      <button type="button" disabled={pending} onClick={() => startTransition(async () => void (await run(queueable({ kind: "water", date: localToday(), ml: 250 }, () => addWater(250)), { success: t("home.todo.waterAdded") })))} className={tile}>{icon("water", "var(--water)")}{t("home.quick.water")}</button>
     </section>
   );
 }

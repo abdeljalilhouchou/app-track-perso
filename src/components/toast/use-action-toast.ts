@@ -2,8 +2,9 @@
 
 import { useCallback } from "react";
 import { useToast } from "@/components/toast/toast-provider";
+import { useT } from "@/components/language-provider";
 
-type Outcome = { error: string | null; notice?: string } | void | undefined;
+type Outcome = { error: string | null; notice?: string; queued?: boolean } | void | undefined;
 
 type Messages<T> = {
   /** Shown when the action succeeds. Omit to stay silent on success. */
@@ -20,6 +21,7 @@ type Messages<T> = {
  */
 export function useActionToast() {
   const toast = useToast();
+  const t = useT();
 
   return useCallback(
     async function run<T extends Outcome>(fn: () => Promise<T>, messages: Messages<T> = {}): Promise<T | null> {
@@ -29,6 +31,12 @@ export function useActionToast() {
 
         if (error) {
           toast.error(error, { title: messages.failure ?? "Action impossible" });
+          return result;
+        }
+
+        // Kept on the phone for later (no network): say so instead of the usual success.
+        if (result && typeof result === "object" && result.queued) {
+          toast.info(t("offline.queued"));
           return result;
         }
 
@@ -48,6 +56,6 @@ export function useActionToast() {
         return null;
       }
     },
-    [toast]
+    [toast, t]
   );
 }

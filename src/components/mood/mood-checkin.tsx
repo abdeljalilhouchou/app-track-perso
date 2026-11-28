@@ -3,6 +3,7 @@
 import { useState, useTransition, type CSSProperties } from "react";
 import Link from "next/link";
 import { logMood } from "@/lib/actions/mood";
+import { queueable } from "@/lib/offline/outbox";
 import { useActionToast } from "@/components/toast/use-action-toast";
 import { useToast } from "@/components/toast/toast-provider";
 import { useLanguage } from "@/components/language-provider";
@@ -97,7 +98,8 @@ function CheckinForm({ date, existing, onSaved }: { date: string; existing: Chec
     formData.set("energy_level", String(energy));
     formData.set("notes", composeMoodNote(text, tags) ?? "");
     startTransition(async () => {
-      const result = await run(() => logMood(formData), {
+      const fields = Object.fromEntries([...formData.entries()].map(([key, value]) => [key, String(value)]));
+      const result = await run(queueable({ kind: "mood", date, fields }, () => logMood(formData)), {
         success: existing ? t("mood.form.toastUpdateSuccess") : t("mood.form.toastCreateSuccess"),
         failure: t("mood.form.toastFailure"),
       });

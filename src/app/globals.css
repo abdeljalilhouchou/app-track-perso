@@ -561,3 +561,9 @@ input[type="password"]::-ms-clear {
 .push-bell svg { transform-origin: 50% 10%; animation: push-ring 2.6s ease-in-out infinite; }
 @keyframes push-ring { 0%, 50%, 100% { transform: rotate(0); } 10% { transform: rotate(14deg); } 20% { transform: rotate(-12deg); } 30% { transform: rotate(8deg); } 40% { transform: rotate(-4deg); } }
 @media (prefers-reduced-motion: reduce) { .push-bell svg { animation: none; } }
+
+/* Offline: the bar under the top bar. Amber when offline or waiting, indigo while sending. */
+.offline-bar { -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); border-bottom: 1px solid; }
+.offline-bar-offline { background: color-mix(in srgb, #fbbf24 18%, var(--surface)); color: var(--mood-text); border-color: color-mix(in srgb, #fbbf24 35%, transparent); }
+.offline-bar-sending { background: color-mix(in srgb, var(--accent) 16%, var(--surface)); color: var(--accent); border-color: color-mix(in srgb, var(--accent) 30%, transparent); }
+.offline-pending { border-style: dashed !important; border-color: color-mix(in srgb, #fbbf24 60%, var(--border)) !important; }

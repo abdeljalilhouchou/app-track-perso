@@ -10,6 +10,7 @@ import { isLanguage } from "@/lib/language";
 import { MotionConfig } from "framer-motion";
 import { PerformanceMetrics } from "@/components/performance-metrics";
 import { AppStars } from "@/components/app-stars";
+import { OfflineStatus } from "@/components/offline/offline-status";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const user = await getCurrentUser();
@@ -36,6 +37,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             {/* The document scrolls, not <main>: a scroll container here would capture drag auto-scroll. */}
             <main className="app-main min-w-0 flex-1 overflow-x-clip">
               <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8 md:px-10">
+                <OfflineStatus />
                 <PageTransition>{children}</PageTransition>
               </div>
             </main>

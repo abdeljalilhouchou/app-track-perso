@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useLanguage } from "@/components/language-provider";
 import { useToast } from "@/components/toast/toast-provider";
 import { saveSleep } from "@/lib/actions/sleep";
+import { queueable } from "@/lib/offline/outbox";
 import { beforeMidnight, durationMinutes, eveningOf, formatSleep, SLEEP_TAGS, toMinutes, type SleepLog } from "@/lib/sleep";
 
 const localToday = () => {
@@ -52,7 +53,9 @@ export function SleepSheet({ initial, lastLog, onClose }: { initial?: SleepLog |
 
   const save = () => startTransition(async () => {
     try {
-      const result = await saveSleep({ wakeDate, bedtime, wakeTime, quality, tags });
+      const input = { wakeDate, bedtime, wakeTime, quality, tags };
+      const result = await queueable({ kind: "sleep", input }, () => saveSleep(input))();
+      if ("queued" in result) { toast.info(t("offline.queued")); onClose(); return; }
       if (result.error) { toast.error(s(result.error === "validation" ? "invalid" : result.error === "schema" ? "schema" : "error")); return; }
       toast.success(result.habits?.length ? s("savedHabit", { names: result.habits.join(", ") }) : s("saved"));
       onClose();

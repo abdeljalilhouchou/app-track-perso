@@ -1,0 +1,84 @@
+/**
+ * The offline outbox: quick actions taken without network, kept on the phone and sent
+ * when it comes back. Pure functions, so the rules are tested without a browser.
+ */
+
+export type SleepPayload = { wakeDate: string; bedtime: string; wakeTime: string; quality: number; tags: string[] };
+
+export type OutboxEntry =
+  /** A habit ticked or unticked: the server toggles, so two toggles cancel out. */
+  | { id: string; at: number; kind: "habit"; habitId: string; date: string }
+  | { id: string; at: number; kind: "water"; date: string; ml: number }
+  | { id: string; at: number; kind: "mood"; date: string; fields: Record<string, string> }
+  | { id: string; at: number; kind: "sleep"; input: SleepPayload };
+
+export type NewEntry = OutboxEntry extends infer E ? (E extends OutboxEntry ? Omit<E, "id" | "at"> : never) : never;
+
+const MAX_ENTRIES = 200;
+
+/** Adds an action, merging it with what is already waiting for the same thing. */
+export function addEntry(list: readonly OutboxEntry[], entry: NewEntry, id: string, at: number): OutboxEntry[] {
+  const next = [...list];
+  if (entry.kind === "habit") {
+    const same = next.findIndex((e) => e.kind === "habit" && e.habitId === entry.habitId && e.date === entry.date);
+    if (same >= 0) { next.splice(same, 1); return next; }
+  }
+  if (entry.kind === "water") {
+    const same = next.findIndex((e) => e.kind === "water" && e.date === entry.date);
+    if (same >= 0) {
+      const ml = (next[same] as Extract<OutboxEntry, { kind: "water" }>).ml + entry.ml;
+      if (ml === 0) next.splice(same, 1); else next[same] = { ...(next[same] as Extract<OutboxEntry, { kind: "water" }>), ml, at };
+      return next;
+    }
+  }
+  if (entry.kind === "mood") {
+    const same = next.findIndex((e) => e.kind === "mood" && e.date === entry.date);
+    if (same >= 0) next.splice(same, 1);
+  }
+  if (entry.kind === "sleep") {
+    const same = next.findIndex((e) => e.kind === "sleep" && e.input.wakeDate === entry.input.wakeDate);
+    if (same >= 0) next.splice(same, 1);
+  }
+  next.push({ ...entry, id, at } as OutboxEntry);
+  return next.slice(-MAX_ENTRIES);
+}
+
+/** What the outbox changes on screen: habits ticked or unticked, water added per day. */
+export function pendingHabits(list: readonly OutboxEntry[]) {
+  return new Set(list.filter((e) => e.kind === "habit").map((e) => `${(e as Extract<OutboxEntry, { kind: "habit" }>).habitId}:${(e as Extract<OutboxEntry, { kind: "habit" }>).date}`));
+}
+export function pendingWater(list: readonly OutboxEntry[], date: string) {
+  return list.reduce((sum, e) => sum + (e.kind === "water" && e.date === date ? e.ml : 0), 0);
+}
+
+/** Only well-formed entries survive a read from storage. */
+export function parseOutbox(raw: unknown): OutboxEntry[] {
+  if (!Array.isArray(raw)) return [];
+  const date = (v: unknown) => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v);
+  return raw.filter((e): e is OutboxEntry => {
+    if (!e || typeof e !== "object" || typeof e.id !== "string" || typeof e.at !== "number") return false;
+    if (e.kind === "habit") return typeof e.habitId === "string" && date(e.date);
+    if (e.kind === "water") return date(e.date) && Number.isFinite(e.ml);
+    if (e.kind === "mood") return date(e.date) && !!e.fields && typeof e.fields === "object";
+    if (e.kind === "sleep") return !!e.input && date(e.input.wakeDate);
+    return false;
+  });
+}
+
+export type SendResult = "sent" | "rejected" | "offline";
+
+/**
+ * Sends the entries in order. A network failure stops there and keeps the rest; an entry the
+ * server refuses (invalid, gone) is dropped so it never blocks the others.
+ */
+export async function flushEntries(list: readonly OutboxEntry[], send: (entry: OutboxEntry) => Promise<SendResult>) {
+  const left = [...list];
+  let sent = 0, rejected = 0, offline = false;
+  while (left.length) {
+    const result = await send(left[0]).catch((): SendResult => "offline");
+    if (result === "offline") { offline = true; break; }
+    left.shift();
+    if (result === "sent") sent += 1; else rejected += 1;
+  }
+  return { left, sent, rejected, offline };
+}
