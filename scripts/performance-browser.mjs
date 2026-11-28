@@ -191,6 +191,8 @@ const mock = http.createServer((request, response) => {
   if (request.method === "OPTIONS") { response.end(); return; }
   requests.push({ method: request.method, resource: url.pathname, params: Object.fromEntries(url.searchParams) });
   if (url.pathname === "/auth/v1/user") { response.end(JSON.stringify(user)); return; }
+  // Profile photos in Storage: a real 1×1 PNG, as Supabase serves an image.
+  if (url.pathname.startsWith("/storage/v1/object/public/avatars/")) { response.setHeader("Content-Type", "image/png"); response.end(Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64")); return; }
   if (url.pathname === "/cgi/search.pl") { response.end(JSON.stringify({ products: [{ code: "3017620422003", product_name: "Pâte à tartiner QA", brands: "QA Foods", nutriments: { "energy-kcal_100g": 539, proteins_100g: 6.3, carbohydrates_100g: 57.5, fat_100g: 30.9, sugars_100g: 56.3, fiber_100g: 0, sodium_100g: 0.04 } }] })); return; }
   if (url.pathname.startsWith("/api/v2/product/")) { const known = url.pathname.includes("3017620422003"); response.end(JSON.stringify(known ? { status: 1, product: { code: "3017620422003", product_name: "Pâte à tartiner QA", brands: "QA Foods", serving_quantity: 15, nutriments: { "energy-kcal_100g": 539, proteins_100g: 6.3, carbohydrates_100g: 57.5, fat_100g: 30.9, sugars_100g: 56.3, fiber_100g: 0, sodium_100g: 0.04 } } } : { status: 0 })); return; }
   // The reset-email request succeeds so the confirmation screen can be checked; nothing is stored.
@@ -541,7 +543,7 @@ try {
   }
   if (offlineMode) {
     const { checkOffline } = await import("./offline-browser-checks.mjs");
-    await checkOffline({ send, evaluate, navigatePage, ready, until, pause, results, profile, output, appPort });
+    await checkOffline({ send, evaluate, navigatePage, ready, until, pause, results, profile, output, appPort, mockPort });
   }
   if (notificationsMode) {
     const { checkNotifications } = await import("./notifications-browser-checks.mjs");

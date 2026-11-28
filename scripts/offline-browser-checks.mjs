@@ -8,7 +8,7 @@ import sharp from "sharp";
  * in the outbox, and the "+" greys out what needs the network. Nothing is sent: the outbox
  * is emptied before the network comes back, so the harness still sees no writes.
  */
-export async function checkOffline({ send, evaluate, navigatePage, ready, until: waitUntil, pause, results, profile, output, appPort }) {
+export async function checkOffline({ send, evaluate, navigatePage, ready, until: waitUntil, pause, results, profile, output, appPort, mockPort }) {
   const result = results.offline = { screenshots: [] };
   const until = (check, label, timeout = 20000) => waitUntil(check, label, timeout);
   const go = async (route) => { await navigatePage(`http://127.0.0.1:${appPort}${route}`); await ready(route.split("?")[0]); };
@@ -21,6 +21,9 @@ export async function checkOffline({ send, evaluate, navigatePage, ready, until:
   const network = (offline) => send("Network.emulateNetworkConditions", { offline, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
 
   profile.language = "fr"; profile.theme = "dark";
+  // A profile photo in (mock) Supabase Storage, another origin than the app.
+  const avatar = `http://127.0.0.1:${mockPort}/storage/v1/object/public/avatars/qa/avatar.jpg`;
+  profile.avatar_url = avatar;
   await send("Network.enable", {});
   await send("Emulation.setDeviceMetricsOverride", { width: 375, height: 844, deviceScaleFactor: 1, mobile: true });
 
@@ -33,6 +36,7 @@ export async function checkOffline({ send, evaluate, navigatePage, ready, until:
     await until(() => evaluate(`caches.open('track-perso-pages').then((c) => c.match(location.origin + '${route}')).then(Boolean)`), `copy of ${route} kept`);
   }
   assert.equal(await evaluate("!!document.querySelector('[data-offline-bar]')"), false, "no bar online");
+  await until(() => evaluate(`caches.open('track-perso-pages').then((c) => c.match(${JSON.stringify(avatar)})).then(Boolean)`), "profile photo kept", 25000);
   const errorsBefore = results.consoleErrors.length;
 
   // Network cut.
@@ -54,6 +58,8 @@ export async function checkOffline({ send, evaluate, navigatePage, ready, until:
   await until(() => evaluate(`!!document.querySelector('[data-habit-card="${name}"]') && document.querySelector('[data-offline-bar]')?.innerText.includes('Données de')`), "page from the copy, with its time");
   await until(() => evaluate(`document.querySelector('[data-habit-card="${name}"]')?.dataset.habitWaiting === 'true'`), "still waiting after reload", 8000);
   await shot("habits-reload-375");
+  // The photo is answered from the copy (a network error would leave no response at all).
+  assert.ok(await evaluate(`fetch(${JSON.stringify(avatar)}, { mode: "no-cors" }).then(() => true, () => false)`), "photo served offline");
 
   // The "+": food needs the network.
   await evaluate("document.querySelector('.quick-add-button')?.click()");
@@ -71,4 +77,5 @@ export async function checkOffline({ send, evaluate, navigatePage, ready, until:
   await until(() => evaluate("navigator.onLine && !document.querySelector('[data-offline-bar]')"), "bar gone online");
   // The failed fetches while offline are expected.
   result.offlineErrors = results.consoleErrors.splice(errorsBefore).length;
+  profile.avatar_url = null;
 }

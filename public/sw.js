@@ -69,7 +69,27 @@ self.addEventListener("fetch", (event) => {
   const request = event.request;
   if (request.method !== "GET") return;
   const url = new URL(request.url);
-  if (url.origin !== self.location.origin) return;
+
+  // The profile photo lives in Supabase Storage (another origin): network first, the copy
+  // offline. Kept with the pages, so it is deleted at sign-out too.
+  if (url.origin !== self.location.origin) {
+    if (url.pathname.startsWith("/storage/v1/object/public/avatars/")) {
+      event.respondWith((async () => {
+        try {
+          const response = await fetch(request);
+          if (response.ok || response.type === "opaque") {
+            const copy = response.clone();
+            event.waitUntil(caches.open(PAGES).then((cache) => cache.put(request, copy)).catch(() => {}));
+          }
+          return response;
+        } catch {
+          const cache = await caches.open(PAGES);
+          return (await cache.match(request)) || (await cache.match(request, { ignoreSearch: true })) || Response.error();
+        }
+      })());
+    }
+    return;
+  }
 
   if (request.mode === "navigate") {
     const keep = !NO_CACHE.test(url.pathname);
@@ -99,7 +119,8 @@ self.addEventListener("fetch", (event) => {
   // Built files never change under the same name: the phone's copy first.
   if (STATIC_FILE.test(url.pathname) && url.pathname !== "/sw.js" && !url.searchParams.has("_rsc")) {
     event.respondWith((async () => {
-      const cached = await caches.match(request);
+      // Built files carry ?dpl=<deploy> in the address; their names already change with content.
+      const cached = (await caches.match(request)) || (url.pathname.startsWith("/_next/static/") ? await caches.match(request, { ignoreSearch: true }) : undefined);
       if (cached) return cached;
       const response = await fetch(request);
       event.waitUntil(storeStatic(request, response.clone()).catch(() => {}));
@@ -107,6 +128,19 @@ self.addEventListener("fetch", (event) => {
     })());
   }
 });
+
+/** Keeps a copy of the profile photo (another origin, so an opaque response is fine). */
+async function keepPhotos(photos) {
+  const cache = await caches.open(PAGES);
+  for (const photo of photos) {
+    try {
+      const url = new URL(photo);
+      if (!url.pathname.startsWith("/storage/v1/object/public/avatars/")) continue;
+      const response = await fetch(url.toString(), { mode: "no-cors" });
+      if (response.ok || response.type === "opaque") await cache.put(url.toString(), response);
+    } catch { /* next time */ }
+  }
+}
 
 /** Refreshes the copies of the main pages and the files they load, one at a time. */
 async function warm(urls) {
@@ -132,7 +166,12 @@ async function warm(urls) {
 
 self.addEventListener("message", (event) => {
   const data = event.data || {};
-  if (data.type === "warm" && Array.isArray(data.urls)) event.waitUntil(warm(data.urls.slice(0, 12)));
+  if (data.type === "warm" && Array.isArray(data.urls)) {
+    event.waitUntil(Promise.all([
+      warm(data.urls.slice(0, 12)),
+      Array.isArray(data.photos) ? keepPhotos(data.photos.slice(0, 4)) : Promise.resolve(),
+    ]));
+  }
   else if (data.type === "cache-info" && event.ports[0]) event.ports[0].postMessage({ at: servedFromCache.get(pageKey(new URL(String(data.url), self.location.origin).toString())) ?? null });
   else if (data.type === "clear") {
     servedFromCache.clear();

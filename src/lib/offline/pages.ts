@@ -13,7 +13,9 @@ function worker() {
 
 /** Asks the service worker to refresh its copies of the main pages (it skips if done recently). */
 export function warmPages() {
-  worker()?.postMessage({ type: "warm", urls: WARM_PAGES });
+  // The profile photo on screen, which may come from the browser's memory without reaching the worker.
+  const photos = [...new Set([...document.images].map((img) => img.currentSrc || img.src).filter((src) => src.includes("/storage/v1/object/public/avatars/")))];
+  worker()?.postMessage({ type: "warm", urls: WARM_PAGES, photos });
 }
 
 /** When the page on screen came from the phone's copy: the time of that copy, else null. */
