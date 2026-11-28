@@ -14,6 +14,7 @@ import { sleepAr, sleepEn, sleepFr } from "./modules/sleep";
 import { reviewAr, reviewEn, reviewFr } from "./modules/review";
 import { notifyAr, notifyEn, notifyFr } from "./modules/notify";
 import { offlineAr, offlineEn, offlineFr } from "./modules/offline";
+import { privacyAr, privacyEn, privacyFr } from "./modules/privacy";
 import {
   dashboardExtraAr,
   dashboardExtraEn,
@@ -210,6 +211,7 @@ const fr = {
   review: reviewFr,
   notify: notifyFr,
   offline: offlineFr,
+  privacy: privacyFr,
   profile: profileFr,
 };
 
@@ -400,6 +402,7 @@ const en: Dictionary = {
   review: reviewEn,
   notify: notifyEn,
   offline: offlineEn,
+  privacy: privacyEn,
   profile: profileEn,
 };
 
@@ -590,6 +593,7 @@ const ar: Dictionary = {
   review: reviewAr,
   notify: notifyAr,
   offline: offlineAr,
+  privacy: privacyAr,
   profile: profileAr,
 };
 

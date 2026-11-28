@@ -1,5 +1,6 @@
 "use client";
 
+import { track } from "@/lib/analytics";
 import { useEffect, useState, useTransition, type CSSProperties } from "react";
 import { useLanguage } from "@/components/language-provider";
 import { useToast } from "@/components/toast/toast-provider";
@@ -47,6 +48,7 @@ export function PushInvite() {
     const saved = await savePushSubscription(result.subscription as never, deviceTimezone());
     if (saved.error) { toast.error(t(saved.error === "schema" ? "notify.schema" : "notify.error")); return; }
     toast.success(n("done"));
+    track("push_enabled", { from: "invite" });
     hide();
   });
 

@@ -11,6 +11,7 @@ import { MotionConfig } from "framer-motion";
 import { PerformanceMetrics } from "@/components/performance-metrics";
 import { AppStars } from "@/components/app-stars";
 import { OfflineStatus } from "@/components/offline/offline-status";
+import { AnalyticsRoot } from "@/components/analytics/analytics-root";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const user = await getCurrentUser();
@@ -31,6 +32,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       <LanguageProvider initialLanguage={language}>
         <MotionConfig reducedMotion="user">
           <AppStars />
+          <AnalyticsRoot userId={user.id} />
           <div className="app-shell flex min-h-dvh min-w-0 flex-col md:flex-row">
             {process.env.NEXT_PUBLIC_PERFORMANCE_DEBUG === "true" && <PerformanceMetrics />}
             <SidebarNav displayName={displayName} avatarUrl={profile?.avatar_url ?? null} />

@@ -1,5 +1,6 @@
 "use client";
 
+import { track } from "@/lib/analytics";
 import Link from "next/link";
 import { useState, useTransition, type CSSProperties } from "react";
 import { useLanguage } from "@/components/language-provider";
@@ -275,7 +276,7 @@ export function WeeklyReviewView({ review, today, prevWeek, nextWeek, goalCheck,
           </section>}
 
           <div className="grid grid-cols-2 gap-2.5">
-            <button type="button" onClick={() => setStory(true)} className="flex min-h-[52px] items-center justify-center gap-2 rounded-[18px] bg-accent px-3 text-[15px] font-bold text-white transition hover:opacity-90" data-review-story-open>
+            <button type="button" onClick={() => { setStory(true); track("review_story_opened"); }} className="flex min-h-[52px] items-center justify-center gap-2 rounded-[18px] bg-accent px-3 text-[15px] font-bold text-white transition hover:opacity-90" data-review-story-open>
               <svg className="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M7 4v16l13-8z" /></svg>{r("story.open")}
             </button>
             <button type="button" onClick={share} className="flex min-h-[52px] items-center justify-center gap-2 rounded-[18px] border border-border bg-surface px-3 text-[15px] font-bold transition hover:bg-surface-muted" data-review-share>

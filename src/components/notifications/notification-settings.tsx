@@ -1,5 +1,6 @@
 "use client";
 
+import { track } from "@/lib/analytics";
 import { useEffect, useRef, useState, useTransition, type CSSProperties } from "react";
 import { useLanguage } from "@/components/language-provider";
 import { useToast } from "@/components/toast/toast-provider";
@@ -78,6 +79,7 @@ export function NotificationSettings({ initial, schemaReady }: { initial: Notify
     setDevice(true);
     setSettings((s) => ({ ...s, enabled: true, timezone: deviceTimezone() }));
     toast.success(n("invite.done"));
+    track("push_enabled", { from: "settings" });
   });
 
   const test = () => startTransition(async () => {

@@ -2,6 +2,9 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentUser } from "@/lib/supabase/read-context";
 import { ReminderSettings } from "@/components/reminder-settings";
+import { PrivacySettings } from "@/components/analytics/privacy-settings";
+import { analyticsErasable } from "@/lib/actions/privacy";
+import { ANALYTICS_KEY } from "@/lib/analytics-config";
 import { ThemeSelector } from "@/components/theme-selector";
 import { EmailSetting, IdentityCard, NameSetting, PasswordSetting, ReportSetting, SettingsRow, SettingsSection } from "@/components/account-settings";
 import { LanguageSelector } from "@/components/language-selector";
@@ -68,6 +71,13 @@ export default async function ProfilSettingsPage() {
         </SettingsRow>
         <SettingsRow><ReminderSettings initialTime={profile?.reminder_time ?? null} email={email} /></SettingsRow>
       </SettingsSection>
+
+      {/* Only when usage statistics are set up. */}
+      {ANALYTICS_KEY && (
+        <SettingsSection id="settings-privacy" title={t("privacy.section")}>
+          <SettingsRow><PrivacySettings erasable={await analyticsErasable()} /></SettingsRow>
+        </SettingsSection>
+      )}
 
       <SettingsSection id="settings-security" title={t("profile.settingsPage.securitySection")}>
         <SettingsRow className="py-2"><PasswordSetting /></SettingsRow>

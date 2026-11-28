@@ -567,3 +567,16 @@ input[type="password"]::-ms-clear {
 .offline-bar-offline { background: color-mix(in srgb, #fbbf24 18%, var(--surface)); color: var(--mood-text); border-color: color-mix(in srgb, #fbbf24 35%, transparent); }
 .offline-bar-sending { background: color-mix(in srgb, var(--accent) 16%, var(--surface)); color: var(--accent); border-color: color-mix(in srgb, var(--accent) 30%, transparent); }
 .offline-pending { border-style: dashed !important; border-color: color-mix(in srgb, #fbbf24 60%, var(--border)) !important; }
+
+/* Usage statistics: the one-time consent sheet, on the night background in both themes. */
+.consent-sheet {
+  position: fixed; z-index: 71; left: 0; right: 0; bottom: 0;
+  max-height: 92dvh; overflow-y: auto; box-sizing: border-box;
+  display: flex; flex-direction: column; gap: 14px;
+  padding: 12px 18px calc(env(safe-area-inset-bottom) + 24px);
+  border-radius: 28px 28px 0 0; border-top: 1px solid #2a2a38;
+  background: #15151d; color: #ededf2;
+  animation: sleep-sheet-in .25s ease-out;
+}
+@media (min-width: 768px) { .consent-sheet { left: 50%; right: auto; bottom: 50%; width: 440px; transform: translate(-50%, 50%); border-radius: 28px; border: 1px solid #2a2a38; animation: none; } }
+@media (prefers-reduced-motion: reduce) { .consent-sheet { animation: none; } }

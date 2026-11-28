@@ -1,4 +1,5 @@
 "use client";
+import { track } from "@/lib/analytics";
 
 import { useActionToast } from "@/components/toast/use-action-toast";
 import { useMemo, useRef, useState, useTransition } from "react";
@@ -143,6 +144,7 @@ export function MealForm({ foods, quickFoods = [], initialMealType = "dejeuner",
             failure: t("nutrition.common.addFailure"),
           });
           if (!r || r.error) return;
+          track("meal_logged");
           reset();
           onAdded?.();
           setJustAdded(true);

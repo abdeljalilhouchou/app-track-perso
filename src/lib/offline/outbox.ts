@@ -2,6 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import { addEntry, parseOutbox, type NewEntry, type OutboxEntry } from "./outbox-core";
+import { track } from "@/lib/analytics";
 
 const KEY = "track-perso:outbox";
 const EMPTY: OutboxEntry[] = [];
@@ -80,13 +81,18 @@ export function isNetworkFailure(error: unknown) {
  * queued action as done; the outbox sends it when the network is back.
  */
 export function queueable<T>(entry: NewEntry, call: () => Promise<T>): () => Promise<T | Queued> {
+  // Usage statistics (with consent): the kind of action only, never what was logged.
+  const event = { habit: "habit_toggled", water: "water_added", mood: "mood_logged", sleep: "sleep_logged" }[entry.kind];
   return async () => {
-    if (typeof navigator !== "undefined" && !navigator.onLine) { enqueue(entry); return { error: null, queued: true }; }
+    if (typeof navigator !== "undefined" && !navigator.onLine) { enqueue(entry); track(event, { offline: true }); return { error: null, queued: true }; }
     try {
-      return await call();
+      const result = await call();
+      if (!(result && typeof result === "object" && "error" in result && result.error)) track(event, { offline: false });
+      return result;
     } catch (error) {
       if (!isNetworkFailure(error)) throw error;
       enqueue(entry);
+      track(event, { offline: true });
       return { error: null, queued: true };
     }
   };

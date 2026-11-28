@@ -18,6 +18,9 @@ const mood = process.argv.includes("--mood");
 const reviewMode = process.argv.includes("--review");
 const notificationsMode = process.argv.includes("--notifications");
 const offlineMode = process.argv.includes("--offline");
+const analyticsMode = process.argv.includes("--analytics");
+/** What the app sent to the (mock) analytics service: path and body. */
+const analyticsRequests = [];
 const nutrition = process.argv.includes("--nutrition") || process.argv.includes("--home") || process.argv.includes("--review");
 const home = process.argv.includes("--home");
 const musculation = process.argv.includes("--musculation");
@@ -27,7 +30,7 @@ if (retired.length) {
   console.error(`Retired campaign(s): ${retired.join(", ")}. The strength session is now checked by --musculation.`);
   process.exit(2);
 }
-const habitsMode = process.argv.includes("--habits") || home || reviewMode || notificationsMode || offlineMode;
+const habitsMode = process.argv.includes("--habits") || home || reviewMode || notificationsMode || offlineMode || analyticsMode;
 const exerciseExperienceV3 = process.argv.includes("--exercise-experience-v3");
 const exerciseMediaV3 = process.argv.includes("--exercise-media-v3") || exerciseExperienceV3;
 const exerciseMediaV2 = process.argv.includes("--exercise-media-v2") || exerciseMediaV3;
@@ -191,6 +194,17 @@ const mock = http.createServer((request, response) => {
   if (request.method === "OPTIONS") { response.end(); return; }
   requests.push({ method: request.method, resource: url.pathname, params: Object.fromEntries(url.searchParams) });
   if (url.pathname === "/auth/v1/user") { response.end(JSON.stringify(user)); return; }
+  // The analytics service (PostHog's routes), answered and recorded so a check can read what was sent.
+  if (analyticsMode && /^\/(e|i|batch|flags|decide|array|s)(\/|$)/.test(url.pathname)) {
+    const chunks = [];
+    request.on("data", (chunk) => chunks.push(chunk));
+    request.on("end", () => {
+      analyticsRequests.push({ method: request.method, path: url.pathname, body: Buffer.concat(chunks).toString("utf8") });
+      if (url.pathname.startsWith("/array/")) { response.setHeader("Content-Type", url.pathname.endsWith(".js") ? "application/javascript" : "application/json"); response.end(url.pathname.endsWith(".js") ? "" : "{}"); return; }
+      response.end(url.pathname.startsWith("/flags") || url.pathname.startsWith("/decide") ? JSON.stringify({ featureFlags: {}, errorsWhileComputingFlags: false }) : JSON.stringify({ status: 1 }));
+    });
+    return;
+  }
   // Profile photos in Storage: a real 1×1 PNG, as Supabase serves an image.
   if (url.pathname.startsWith("/storage/v1/object/public/avatars/")) { response.setHeader("Content-Type", "image/png"); response.end(Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64")); return; }
   if (url.pathname === "/cgi/search.pl") { response.end(JSON.stringify({ products: [{ code: "3017620422003", product_name: "Pâte à tartiner QA", brands: "QA Foods", nutriments: { "energy-kcal_100g": 539, proteins_100g: 6.3, carbohydrates_100g: 57.5, fat_100g: 30.9, sugars_100g: 56.3, fiber_100g: 0, sodium_100g: 0.04 } }] })); return; }
@@ -221,7 +235,7 @@ const output = path.resolve(".next/qa");
 const designSystem = process.argv.includes("--design-system");
 await mkdir(output, { recursive: true });
 const browserProfile = await mkdtemp(path.join(output, "edge-"));
-const env = { ...process.env, NEXT_PUBLIC_SUPABASE_URL: `http://127.0.0.1:${mockPort}`, NEXT_PUBLIC_SUPABASE_ANON_KEY: "local-fixture-key", CALISTHENICS_SCHEMA_READY: sportModules ? "true" : "false", RUNNING_SCHEMA_READY: sportModules ? "true" : "false", NEXT_PUBLIC_PERFORMANCE_DEBUG: "true", PERFORMANCE_DEBUG: "true", OPENFOODFACTS_BASE_URL: `http://127.0.0.1:${mockPort}` };
+const env = { ...process.env, NEXT_PUBLIC_SUPABASE_URL: `http://127.0.0.1:${mockPort}`, NEXT_PUBLIC_SUPABASE_ANON_KEY: "local-fixture-key", CALISTHENICS_SCHEMA_READY: sportModules ? "true" : "false", RUNNING_SCHEMA_READY: sportModules ? "true" : "false", NEXT_PUBLIC_PERFORMANCE_DEBUG: "true", PERFORMANCE_DEBUG: "true", OPENFOODFACTS_BASE_URL: `http://127.0.0.1:${mockPort}`, ...(analyticsMode ? { NEXT_PUBLIC_POSTHOG_KEY: "phc_qa_fixture", NEXT_PUBLIC_POSTHOG_HOST: `http://127.0.0.1:${mockPort}` } : { NEXT_PUBLIC_POSTHOG_KEY: "" }) };
 if (designSystem) env.SPORT_UI_PREVIEW = "true";
 let appLog = "";
 const log = (data) => { appLog = (appLog + data).slice(-150000); };
@@ -310,7 +324,7 @@ try {
   await navigatePage(`http://127.0.0.1:${appPort}/sport`);
   await ready("/sport");
   console.log("Sport Hub loaded with local fixtures.");
-  if (!anatomyOnly && !exerciseMedia && !exercisePremiumV4 && !sportModules && !accountMenu && !authIntro && !sessionCards && !mood && !nutrition && !habitsMode && !home && !musculation && !reviewMode && !notificationsMode && !offlineMode) {
+  if (!anatomyOnly && !exerciseMedia && !exercisePremiumV4 && !sportModules && !accountMenu && !authIntro && !sessionCards && !mood && !nutrition && !habitsMode && !home && !musculation && !reviewMode && !notificationsMode && !offlineMode && !analyticsMode) {
   assert.ok(await evaluate("document.body.innerText.includes('QA Dos & Biceps')"));
   for (const width of [320, 360, 375, 390, 430, 768, 1440]) {
     await send("Emulation.setDeviceMetricsOverride", { width, height: 900, deviceScaleFactor: 1, mobile: width < 768 });
@@ -533,13 +547,17 @@ try {
   if (home) {
     const { checkHome } = await import("./home-browser-checks.mjs");
     await checkHome({ send, evaluate, navigatePage, ready, until, pause, results, profile, output, appPort, setFixture: (value) => { fixtureState = value; } });
-  } else if (habitsMode && !reviewMode && !notificationsMode && !offlineMode) {
+  } else if (habitsMode && !reviewMode && !notificationsMode && !offlineMode && !analyticsMode) {
     const { checkHabits } = await import("./habits-browser-checks.mjs");
     await checkHabits({ send, evaluate, navigatePage, ready, until, pause, results, profile, output, appPort, setFixture: (value) => { fixtureState = value; } });
   }
   if (nutrition && !home && !reviewMode) {
     const { checkNutrition } = await import("./nutrition-browser-checks.mjs");
     await checkNutrition({ send, evaluate, navigatePage, ready, until, pause, results, profile, output, appPort, setFixture: (value) => { fixtureState = value; } });
+  }
+  if (analyticsMode) {
+    const { checkAnalytics } = await import("./analytics-browser-checks.mjs");
+    await checkAnalytics({ send, evaluate, navigatePage, ready, until, pause, results, profile, output, appPort, analyticsRequests });
   }
   if (offlineMode) {
     const { checkOffline } = await import("./offline-browser-checks.mjs");
@@ -569,7 +587,7 @@ try {
     const { checkExerciseExperience } = await import("./exercise-experience-v3-browser-checks.mjs");
     await checkExerciseExperience({ send, evaluate, navigatePage, ready, until, pause, results, profile, requests, networkRequests, output, appPort });
   }
-  results.writes = requests.filter((request) => !["GET", "HEAD"].includes(request.method) && !(authIntro && ["/auth/v1/logout", "/auth/v1/token", "/auth/v1/recover"].includes(request.resource)));
+  results.writes = requests.filter((request) => !["GET", "HEAD"].includes(request.method) && !(analyticsMode && /^\/(e|i|batch|flags|decide|s)(\/|$)/.test(request.resource)) && !(authIntro && ["/auth/v1/logout", "/auth/v1/token", "/auth/v1/recover"].includes(request.resource)));
   assert.deepEqual(results.writes, []);
   if (!sportModules && !reviewMode) assert.ok(!requests.some((request) => /calisthenics_|running_/.test(request.resource)), "Disabled disciplines queried their schema");
   assert.deepEqual(results.consoleErrors, []);
