@@ -15,6 +15,7 @@ import { reviewAr, reviewEn, reviewFr } from "./modules/review";
 import { notifyAr, notifyEn, notifyFr } from "./modules/notify";
 import { offlineAr, offlineEn, offlineFr } from "./modules/offline";
 import { privacyAr, privacyEn, privacyFr } from "./modules/privacy";
+import { guideAr, guideEn, guideFr } from "./modules/guide";
 import {
   dashboardExtraAr,
   dashboardExtraEn,
@@ -212,6 +213,7 @@ const fr = {
   notify: notifyFr,
   offline: offlineFr,
   privacy: privacyFr,
+  guide: guideFr,
   profile: profileFr,
 };
 
@@ -403,6 +405,7 @@ const en: Dictionary = {
   notify: notifyEn,
   offline: offlineEn,
   privacy: privacyEn,
+  guide: guideEn,
   profile: profileEn,
 };
 
@@ -594,6 +597,7 @@ const ar: Dictionary = {
   notify: notifyAr,
   offline: offlineAr,
   privacy: privacyAr,
+  guide: guideAr,
   profile: profileAr,
 };
 

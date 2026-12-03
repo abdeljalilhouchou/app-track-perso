@@ -19,3 +19,12 @@ export const getProfilePreferences = cache(async () => {
     .eq("id", user.id)
     .maybeSingle();
 });
+
+/** What the person has seen of the app guide; null when it can't be read (migration not run yet). */
+export const getOnboarding = cache(async (): Promise<unknown> => {
+  const user = await getCurrentUser();
+  if (!user) return null;
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("profiles").select("onboarding").eq("id", user.id).maybeSingle();
+  return error ? null : (data?.onboarding ?? null);
+});

@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { getCurrentUser, getProfilePreferences } from "@/lib/supabase/read-context";
+import { getCurrentUser, getOnboarding, getProfilePreferences } from "@/lib/supabase/read-context";
 import { SidebarNav } from "@/components/sidebar-nav";
 import { PageTransition } from "@/components/page-transition";
 import { ThemeProvider } from "@/components/theme-provider";
@@ -12,6 +12,7 @@ import { PerformanceMetrics } from "@/components/performance-metrics";
 import { AppStars } from "@/components/app-stars";
 import { OfflineStatus } from "@/components/offline/offline-status";
 import { AnalyticsRoot } from "@/components/analytics/analytics-root";
+import { OnboardingRoot } from "@/components/onboarding/onboarding-root";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const user = await getCurrentUser();
@@ -20,7 +21,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     redirect("/login");
   }
 
-  const { data: profile } = await getProfilePreferences();
+  const [{ data: profile }, onboarding] = await Promise.all([getProfilePreferences(), getOnboarding()]);
 
   const displayName = profile?.display_name || user.email?.split("@")[0] || "toi";
   const theme = isTheme(profile?.theme) ? profile.theme : "system";
@@ -33,6 +34,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         <MotionConfig reducedMotion="user">
           <AppStars />
           <AnalyticsRoot userId={user.id} />
+          <OnboardingRoot userId={user.id} initial={onboarding}>
           <div className="app-shell flex min-h-dvh min-w-0 flex-col md:flex-row">
             {process.env.NEXT_PUBLIC_PERFORMANCE_DEBUG === "true" && <PerformanceMetrics />}
             <SidebarNav displayName={displayName} avatarUrl={profile?.avatar_url ?? null} />
@@ -44,6 +46,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
               </div>
             </main>
           </div>
+          </OnboardingRoot>
         </MotionConfig>
       </LanguageProvider>
       </ThemeProvider>

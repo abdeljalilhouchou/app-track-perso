@@ -53,6 +53,7 @@ export function NutritionTabs({
     <div>
       <div
         role="tablist"
+        data-nutrition-tabs
         aria-label={t("pages.nutrition.title")}
         className="mb-6 grid w-full grid-cols-4 gap-1 rounded-xl border border-nutrition/40 bg-surface-muted p-1 sm:inline-grid sm:w-auto"
       >

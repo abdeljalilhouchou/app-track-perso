@@ -10,6 +10,7 @@ export type Database = {
           avatar_url: string | null;
           reminder_time: string | null;
           reminder_timezone: string | null;
+          onboarding: Json;
           reminded_date: string | null;
           height_cm: number | null;
           weight_kg: number | null;

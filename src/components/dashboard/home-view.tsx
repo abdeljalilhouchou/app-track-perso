@@ -8,6 +8,8 @@ import { toggleHabitLog } from "@/lib/actions/habits";
 import { addWater } from "@/lib/actions/nutrition";
 import { localToday, queueable } from "@/lib/offline/outbox";
 import { nextActions, type NextAction, type PendingHabit } from "@/lib/home";
+import { orderedTiles } from "@/lib/onboarding";
+import { useOnboarding } from "@/components/onboarding/onboarding-root";
 
 const card = "rounded-3xl border border-border bg-surface";
 const formatL = (ml: number, locale: string) => `${new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(ml / 1000)} L`;
@@ -134,10 +136,13 @@ export function ModuleTiles({ data }: { data: TilesData }) {
   const empty = "flex min-w-0 flex-col gap-2 rounded-3xl border border-dashed border-border p-4";
   const head = (label: string) => <span className="flex items-center justify-between text-xs text-foreground-muted">{label}<span aria-hidden className="rtl:rotate-180">›</span></span>;
   const left = data.meals.goal ? data.meals.goal - data.meals.kcal : null;
+  // The modules chosen in the welcome screens come first.
+  const tiles = orderedTiles(["habits", "meals", "sport", "mood"] as const, useOnboarding()?.state.focus);
+  const order = (tile: (typeof tiles)[number]) => tiles.indexOf(tile);
   return (
     <section aria-label={t("home.tiles.label")} className="grid grid-cols-2 gap-2.5" data-home-tiles>
       {data.habits.total ? (
-        <Link href="/habits" className={tile} data-home-tile="habits">
+        <Link href="/habits" className={tile} style={{ order: order("habits") }} data-home-tile="habits">
           {head(t("home.tiles.habits"))}
           <span className="text-2xl font-bold tabular-nums">{data.habits.done}<span className="text-sm font-medium text-foreground-muted"> / {data.habits.total}</span></span>
           <span className="grid gap-1" style={{ gridTemplateColumns: `repeat(${Math.min(data.habits.total, 8)}, minmax(0, 1fr))` }} aria-hidden>
@@ -146,70 +151,39 @@ export function ModuleTiles({ data }: { data: TilesData }) {
           {data.habits.joker && <span className="truncate text-xs" style={{ color: "var(--habit)" }}>{t("home.tiles.joker")}</span>}
         </Link>
       ) : (
-        <Link href="/habits" className={empty} data-home-tile="habits"><span className="text-xs text-foreground-muted">{t("home.tiles.habits")}</span><span className="text-sm font-semibold">{t("home.tiles.noHabits")}</span><span className="text-xs text-accent">{t("home.tiles.createFirst")} ›</span></Link>
+        <Link href="/habits" className={empty} style={{ order: order("habits") }} data-home-tile="habits"><span className="text-xs text-foreground-muted">{t("home.tiles.habits")}</span><span className="text-sm font-semibold">{t("home.tiles.noHabits")}</span><span className="text-xs text-accent">{t("home.tiles.createFirst")} ›</span></Link>
       )}
       {data.meals.logged ? (
-        <Link href="/nutrition" className={tile} data-home-tile="meals">
+        <Link href="/nutrition" className={tile} style={{ order: order("meals") }} data-home-tile="meals">
           {head(t("home.tiles.meals"))}
           <span className="text-2xl font-bold tabular-nums">{number(left !== null ? Math.abs(left) : data.meals.kcal)}<span className="text-sm font-medium text-foreground-muted"> kcal</span></span>
           <span className="h-2 overflow-hidden rounded-full bg-surface-muted" aria-hidden><span className="block h-full rounded-full" style={{ width: `${data.meals.goal ? Math.min(100, (data.meals.kcal / data.meals.goal) * 100) : 100}%`, background: left !== null && left < 0 ? "var(--danger)" : "var(--nutrition)" }} /></span>
           <span className="truncate text-xs text-foreground-muted">{left === null ? t("home.tiles.kcalEaten") : left < 0 ? t("home.tiles.kcalOver") : t("home.tiles.kcalLeft")}{data.meals.proteinGoal ? ` · ${t("home.tiles.protein", { value: number(data.meals.protein), goal: data.meals.proteinGoal })}` : ""}</span>
         </Link>
       ) : (
-        <Link href="/nutrition" className={empty} data-home-tile="meals"><span className="text-xs text-foreground-muted">{t("home.tiles.meals")}</span><span className="text-sm font-semibold">{t("home.tiles.noMeals")}</span><span className="text-xs text-accent">{t("home.tiles.addMeal")} ›</span></Link>
+        <Link href="/nutrition" className={empty} style={{ order: order("meals") }} data-home-tile="meals"><span className="text-xs text-foreground-muted">{t("home.tiles.meals")}</span><span className="text-sm font-semibold">{t("home.tiles.noMeals")}</span><span className="text-xs text-accent">{t("home.tiles.addMeal")} ›</span></Link>
       )}
       {data.sport.done || data.sport.last ? (
-        <Link href="/sport" className={tile} data-home-tile="sport">
+        <Link href="/sport" className={tile} style={{ order: order("sport") }} data-home-tile="sport">
           {head(t("home.tiles.sport"))}
           <span className="text-2xl font-bold tabular-nums">{data.sport.done}<span className="text-sm font-medium text-foreground-muted"> / {data.sport.goal}</span></span>
           <span className="grid grid-cols-7 gap-1" aria-hidden>{data.sport.days.map((on, i) => <span key={i} className="h-2 rounded" style={{ background: on ? "var(--sport)" : "var(--surface-muted)" }} />)}</span>
           {data.sport.last && <span className="truncate text-xs text-foreground-muted">{t("home.tiles.lastSession", { name: data.sport.last })}</span>}
         </Link>
       ) : (
-        <Link href="/sport" className={empty} data-home-tile="sport"><span className="text-xs text-foreground-muted">{t("home.tiles.sport")}</span><span className="text-sm font-semibold">{t("home.tiles.noSport")}</span><span className="text-xs text-accent">{t("home.tiles.logSport")} ›</span></Link>
+        <Link href="/sport" className={empty} style={{ order: order("sport") }} data-home-tile="sport"><span className="text-xs text-foreground-muted">{t("home.tiles.sport")}</span><span className="text-sm font-semibold">{t("home.tiles.noSport")}</span><span className="text-xs text-accent">{t("home.tiles.logSport")} ›</span></Link>
       )}
       {data.mood.average !== null ? (
-        <Link href="/humeur" className={tile} data-home-tile="mood">
+        <Link href="/humeur" className={tile} style={{ order: order("mood") }} data-home-tile="mood">
           {head(t("home.tiles.mood"))}
           <span className="text-2xl font-bold tabular-nums">{number(data.mood.average)}<span className="text-sm font-medium text-foreground-muted"> / 5</span></span>
           <span className="grid h-6 grid-cols-7 items-end gap-1" aria-hidden>{data.mood.days.map((score, i) => <span key={i} className="rounded-sm" style={{ height: `${score ? (score / 5) * 100 : 15}%`, background: score ? "var(--mood)" : "var(--surface-muted)" }} />)}</span>
           <span className="truncate text-xs text-foreground-muted">{t("home.tiles.moodAverage")}</span>
         </Link>
       ) : (
-        <Link href="/humeur#checkin" className={empty} data-home-tile="mood"><span className="text-xs text-foreground-muted">{t("home.tiles.mood")}</span><span className="text-sm font-semibold">{t("home.tiles.noMood")}</span><span className="text-xs text-accent">{t("home.tiles.logMood")} ›</span></Link>
+        <Link href="/humeur#checkin" className={empty} style={{ order: order("mood") }} data-home-tile="mood"><span className="text-xs text-foreground-muted">{t("home.tiles.mood")}</span><span className="text-sm font-semibold">{t("home.tiles.noMood")}</span><span className="text-xs text-accent">{t("home.tiles.logMood")} ›</span></Link>
       )}
     </section>
   );
 }
 
-export function StartCard({ hasHabit, hasGoals, goalsHref }: { hasHabit: boolean; hasGoals: boolean; goalsHref: string }) {
-  const { t } = useLanguage();
-  const steps = [
-    { key: "account", done: true, title: t("home.start.account") },
-    { key: "habit", done: hasHabit, title: t("home.start.habit"), hint: t("home.start.habitHint"), href: "/habits", cta: t("home.start.habitCta") },
-    { key: "goals", done: hasGoals, title: t("home.start.goals"), hint: t("home.start.goalsHint"), href: goalsHref, cta: t("home.start.goalsCta") },
-  ];
-  const done = steps.filter((step) => step.done).length;
-  const nextKey = steps.find((step) => !step.done)?.key;
-  return (
-    <section aria-labelledby="home-start" className={`${card} space-y-4 p-5`} style={{ borderColor: "color-mix(in srgb, var(--accent) 35%, var(--border))" }} data-home-start>
-      <div className="flex items-baseline justify-between">
-        <h2 id="home-start" className="font-semibold">{t("home.start.title")}</h2>
-        <span className="text-xs text-foreground-muted tabular-nums">{done} / {steps.length}</span>
-      </div>
-      <div className="h-1.5 overflow-hidden rounded-full bg-surface-muted" aria-hidden><div className="h-full rounded-full bg-accent" style={{ width: `${(done / steps.length) * 100}%` }} /></div>
-      <ol className="space-y-3">
-        {steps.map((step, i) => (
-          <li key={step.key} className="flex items-center gap-3">
-            <span aria-hidden className={`grid h-8 w-8 shrink-0 place-items-center rounded-full text-sm font-bold ${step.done ? "bg-accent text-on-accent" : "border-2 border-border"}`}>{step.done ? "✓" : i + 1}</span>
-            <div className="min-w-0 flex-1">
-              <p className={`text-sm font-semibold ${step.done ? "text-foreground-muted line-through" : ""}`}>{step.title}</p>
-              {!step.done && step.hint && <p className="text-xs text-foreground-muted">{step.hint}</p>}
-            </div>
-            {!step.done && step.href && <Link href={step.href} className={`inline-flex min-h-10 shrink-0 items-center rounded-full px-4 text-sm font-semibold ${step.key === nextKey ? "bg-accent text-on-accent" : "border border-border"}`}>{step.cta}</Link>}
-          </li>
-        ))}
-      </ol>
-    </section>
-  );
-}

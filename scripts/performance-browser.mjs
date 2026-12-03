@@ -17,6 +17,7 @@ const accountMenu = process.argv.includes("--account-menu");
 const mood = process.argv.includes("--mood");
 const reviewMode = process.argv.includes("--review");
 const notificationsMode = process.argv.includes("--notifications");
+const guideMode = process.argv.includes("--guide");
 const offlineMode = process.argv.includes("--offline");
 const analyticsMode = process.argv.includes("--analytics");
 const exercise3dMode = process.argv.includes("--exercise-3d");
@@ -31,7 +32,7 @@ if (retired.length) {
   console.error(`Retired campaign(s): ${retired.join(", ")}. The strength session is now checked by --musculation.`);
   process.exit(2);
 }
-const habitsMode = process.argv.includes("--habits") || home || reviewMode || notificationsMode || offlineMode || analyticsMode;
+const habitsMode = process.argv.includes("--habits") || home || reviewMode || notificationsMode || offlineMode || analyticsMode || guideMode;
 const exerciseExperienceV3 = process.argv.includes("--exercise-experience-v3");
 const exerciseMediaV3 = process.argv.includes("--exercise-media-v3") || exerciseExperienceV3;
 const exerciseMediaV2 = process.argv.includes("--exercise-media-v2") || exerciseMediaV3;
@@ -46,6 +47,8 @@ const uid = "11111111-1111-4111-8111-111111111111";
 const today = new Date().toLocaleDateString("sv-SE");
 const user = { id: uid, aud: "authenticated", role: "authenticated", email: "qa@example.invalid", created_at: "2026-01-01T12:00:00Z", app_metadata: {}, user_metadata: {} };
 const profile = { id: uid, display_name: "QA local", language: "fr", theme: "light", avatar_url: null, sport_weekly_goal: 3, water_goal_ml: 2000, caffeine_limit_mg: 400, sugar_limit_g: 50, goal_protein: 100, created_at: user.created_at };
+const SEEN_GUIDE = { welcome: "2026-01-01", tours: Object.fromEntries(["dashboard", "habits", "sport", "nutrition", "humeur", "sommeil", "bilan", "profil"].map((key) => [key, "2026-01-01"])) };
+profile.onboarding = SEEN_GUIDE;
 const workouts = [{ id: "22222222-2222-4222-8222-222222222222", user_id: uid, workout_date: today, activity: "QA Dos & Biceps", duration_minutes: 28, intensity: 3, notes: null, muscle_groups: ["Dos"], template_id: null, discipline: "strength", created_at: `${today}T12:00:00Z` }];
 const sets = [{ id: "33333333-3333-4333-8333-333333333333", user_id: uid, workout_id: workouts[0].id, exercise_name: "Rowing haltère", muscle_group: "Dos", exercise_position: 0, set_number: 1, reps: 12, weight_kg: 25, created_at: workouts[0].created_at }];
 const requests = [];
@@ -325,7 +328,7 @@ try {
   await navigatePage(`http://127.0.0.1:${appPort}/sport`);
   await ready("/sport");
   console.log("Sport Hub loaded with local fixtures.");
-  if (!anatomyOnly && !exerciseMedia && !exercisePremiumV4 && !sportModules && !accountMenu && !authIntro && !sessionCards && !mood && !nutrition && !habitsMode && !home && !musculation && !reviewMode && !notificationsMode && !offlineMode && !analyticsMode && !exercise3dMode) {
+  if (!anatomyOnly && !exerciseMedia && !exercisePremiumV4 && !sportModules && !accountMenu && !authIntro && !sessionCards && !mood && !nutrition && !habitsMode && !home && !musculation && !reviewMode && !notificationsMode && !offlineMode && !analyticsMode && !exercise3dMode && !guideMode) {
   assert.ok(await evaluate("document.body.innerText.includes('QA Dos & Biceps')"));
   for (const width of [320, 360, 375, 390, 430, 768, 1440]) {
     await send("Emulation.setDeviceMetricsOverride", { width, height: 900, deviceScaleFactor: 1, mobile: width < 768 });
@@ -548,7 +551,7 @@ try {
   if (home) {
     const { checkHome } = await import("./home-browser-checks.mjs");
     await checkHome({ send, evaluate, navigatePage, ready, until, pause, results, profile, output, appPort, setFixture: (value) => { fixtureState = value; } });
-  } else if (habitsMode && !reviewMode && !notificationsMode && !offlineMode && !analyticsMode) {
+  } else if (habitsMode && !reviewMode && !notificationsMode && !offlineMode && !analyticsMode && !guideMode) {
     const { checkHabits } = await import("./habits-browser-checks.mjs");
     await checkHabits({ send, evaluate, navigatePage, ready, until, pause, results, profile, output, appPort, setFixture: (value) => { fixtureState = value; } });
   }
@@ -567,6 +570,10 @@ try {
   if (offlineMode) {
     const { checkOffline } = await import("./offline-browser-checks.mjs");
     await checkOffline({ send, evaluate, navigatePage, ready, until, pause, results, profile, output, appPort, mockPort });
+  }
+  if (guideMode) {
+    const { checkGuide } = await import("./guide-browser-checks.mjs");
+    await checkGuide({ send, evaluate, navigatePage, ready, until, pause, results, profile, output, appPort });
   }
   if (notificationsMode) {
     const { checkNotifications } = await import("./notifications-browser-checks.mjs");
@@ -592,7 +599,7 @@ try {
     const { checkExerciseExperience } = await import("./exercise-experience-v3-browser-checks.mjs");
     await checkExerciseExperience({ send, evaluate, navigatePage, ready, until, pause, results, profile, requests, networkRequests, output, appPort });
   }
-  results.writes = requests.filter((request) => !["GET", "HEAD"].includes(request.method) && !(analyticsMode && /^\/(e|i|batch|flags|decide|s)(\/|$)/.test(request.resource)) && !(authIntro && ["/auth/v1/logout", "/auth/v1/token", "/auth/v1/recover"].includes(request.resource)));
+  results.writes = requests.filter((request) => !["GET", "HEAD"].includes(request.method) && !(analyticsMode && /^\/(e|i|batch|flags|decide|s)(\/|$)/.test(request.resource)) && !(authIntro && ["/auth/v1/logout", "/auth/v1/token", "/auth/v1/recover"].includes(request.resource)) && !(guideMode && request.method === "PATCH" && request.resource === "/rest/v1/profiles"));
   assert.deepEqual(results.writes, []);
   if (!sportModules && !reviewMode) assert.ok(!requests.some((request) => /calisthenics_|running_/.test(request.resource)), "Disabled disciplines queried their schema");
   assert.deepEqual(results.consoleErrors, []);

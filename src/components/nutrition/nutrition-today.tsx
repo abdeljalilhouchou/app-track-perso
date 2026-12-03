@@ -119,6 +119,7 @@ export function AddFoodButton({ foods, quickFoods }: { foods: Food[]; quickFoods
       <div className="sticky bottom-[calc(5.75rem+env(safe-area-inset-bottom)+0.75rem)] z-10 md:bottom-4">
         <button
           type="button"
+          data-meal-add
           onClick={() => setSheet(momentNow())}
           className="flex min-h-14 w-full items-center justify-center gap-2 rounded-[20px] text-base font-extrabold text-[#1f0d00] shadow-lg transition hover:opacity-90" style={{ background: "linear-gradient(135deg, #fb923c, #ea580c)", boxShadow: "0 12px 30px rgba(234,88,12,.32)" }}
           data-add-food

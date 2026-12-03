@@ -11,6 +11,10 @@ import { AnimatedCounter } from "@/components/ui/animated-counter";
 import { AwardIcon, SettingsIcon } from "@/components/ui/nav-icons";
 import { getDictionary, getT } from "@/lib/i18n/get-dictionary";
 
+function GuideIcon({ className }: { className?: string }) {
+  return <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M4 19.5V5a2 2 0 0 1 2-2h13v16H6.5A2.5 2.5 0 0 0 4 21.5v-2z" /><path d="M9 8h6M9 12h4" /></svg>;
+}
+
 export default async function ProfilPage() {
   const supabase = await createClient();
   const user = await getCurrentUser();
@@ -36,6 +40,7 @@ export default async function ProfilPage() {
   const subpages = [
     { href: "/profil/parametres", label: dict.nav.settings, Icon: SettingsIcon },
     { href: "/profil/badges", label: dict.nav.badges, Icon: AwardIcon, detail: t("profile.badgesUnlocked", { unlocked: unlockedBadges.length, total: BADGES.length }) },
+    { href: "/profil/guide", label: t("guide.page.title"), Icon: GuideIcon, detail: t("guide.page.linkHint") },
   ];
 
   return (
@@ -79,12 +84,13 @@ export default async function ProfilPage() {
         ]}
       />
 
-      <nav aria-label={dict.pages.profile.title} className="overflow-hidden rounded-2xl border border-border bg-surface">
+      <nav aria-label={dict.pages.profile.title} className="overflow-hidden rounded-2xl border border-border bg-surface" data-profile-links>
         {subpages.map(({ href, label, Icon, detail }) => (
           <Link
             key={href}
             href={href}
             className="flex min-h-14 items-center gap-3 border-b border-border px-4 last:border-b-0 transition hover:bg-surface-muted"
+            data-profile-guide={href === "/profil/guide" ? "" : undefined}
           >
             <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-accent-soft text-accent">
               <Icon className="h-5 w-5" />

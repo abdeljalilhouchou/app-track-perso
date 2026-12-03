@@ -8,9 +8,10 @@ import { computeProfileStats, summarizeProgress } from "@/lib/profile-stats";
 import { BADGES } from "@/lib/gamification";
 import { addDays, currentStreak, dayState, indexLogs, isFlexible, jokerLeftThisWeek, keptDates, weekStart as habitWeekStart } from "@/lib/habits-v2";
 import { dayProgress, type PendingHabit } from "@/lib/home";
-import { ModuleTiles, NextActions, QuickActions, StartCard, type DayBar, type TilesData } from "@/components/dashboard/home-view";
+import { ModuleTiles, NextActions, QuickActions, type DayBar, type TilesData } from "@/components/dashboard/home-view";
 import { SkyHero } from "@/components/dashboard/sky-hero";
 import { PushInvite } from "@/components/notifications/push-invite";
+import { FirstSteps } from "@/components/onboarding/first-steps";
 import { getLanguage, getT } from "@/lib/i18n/get-dictionary";
 import { fetchAllRows } from "@/lib/paging";
 
@@ -73,6 +74,19 @@ export default async function DashboardPage() {
         .order("entry_date").order("id").range(from, to)
     ),
     computeProfileStats(supabase, user.id),
+  ]);
+
+  // First steps: has the person ever done each of these? (One row is enough to know.)
+  const ever = async (table: "mood_entries" | "workouts" | "meal_entries" | "sleep_logs" | "push_subscriptions") => {
+    const { data, error } = await supabase.from(table).select("id").eq("user_id", user.id).limit(1);
+    return !error && (data?.length ?? 0) > 0;
+  };
+  const [everMood, everWorkout, everMeal, everSleep, everPush] = await Promise.all([
+    moodEntries.length > 0 || ever("mood_entries"),
+    workouts.length > 0 || ever("workouts"),
+    meals.length > 0 || ever("meal_entries"),
+    ever("sleep_logs"),
+    ever("push_subscriptions"),
   ]);
 
   if (profileResult.error) throw new Error("Impossible de charger le profil.");
@@ -141,7 +155,6 @@ export default async function DashboardPage() {
   );
   const tip = insights[0] ?? null;
   const isNew = habits.length === 0 && meals.length === 0 && moodEntries.length === 0 && workouts.length === 0;
-  const goalsHref = `/nutrition?date=${todayStr}#goals`;
 
   const dayBars: DayBar[] = [
               { key: "habits", share: dueToday.length ? habitsDone / dueToday.length : 0, value: `${habitsDone}/${dueToday.length}`, muted: !dueToday.length },
@@ -167,9 +180,8 @@ export default async function DashboardPage() {
       <div className="home-columns">
       <div className="space-y-5" data-home-main>
       {!isNew && <PushInvite />}
-      {isNew ? (
-        <StartCard hasHabit={habits.length > 0} hasGoals={Boolean(kcalGoal)} goalsHref={goalsHref} />
-      ) : (
+      <FirstSteps done={{ habit: habits.length > 0, mood: everMood, workout: everWorkout, meal: everMeal, sleep: everSleep, reminders: everPush }} />
+      {!isNew && (
         <>
           <NextActions today={todayStr} habits={pendingHabits} moodLogged={moodToday !== null} waterMl={waterMl} waterGoal={waterGoal} mealsLogged={todayMeals.length} sportDone={weekWorkouts.length} sportGoal={sportGoal} isoWeekday={isoDay} />
         </>

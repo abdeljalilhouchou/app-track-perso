@@ -119,7 +119,7 @@ function CheckinForm({ date, existing, onSaved }: { date: string; existing: Chec
           <span className="pointer-events-none absolute inset-x-0 bottom-3 mx-auto w-fit rounded-full bg-black/40 px-3 py-1 text-[11px] text-white/70">{t("mood.v2.holoHint")}</span>
           <p className={`pointer-events-none absolute inset-x-0 bottom-11 px-4 text-center font-black text-white ${mood ? "text-[28px]" : "text-base text-white/80"}`} style={{ color: mood ? particleColor(mood) : undefined, textShadow: `0 0 24px ${particleColor(mood)}` }} aria-live="polite">{mood ? t(`mood.v2.moodLevels.l${mood}`) : t("mood.v2.holoPick")}</p>
         </div>
-        <div role="radiogroup" aria-label={t("mood.v2.moodQuestion")} className="grid grid-cols-5 gap-2">
+        <div role="radiogroup" aria-label={t("mood.v2.moodQuestion")} className="grid grid-cols-5 gap-2" data-mood-levels>
           {LEVELS.map((level) => {
             const selected = mood === level;
             return (
@@ -172,7 +172,7 @@ function CheckinForm({ date, existing, onSaved }: { date: string; existing: Chec
       <fieldset>
         <legend className="text-sm font-medium">{t("mood.v2.tagsQuestion")}</legend>
         <p className="mb-3 mt-1 text-xs text-foreground-muted">{t("mood.v2.tagsHint")}</p>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-2" data-mood-tags>
           {MOOD_TAGS.map((tag) => {
             const on = tags.includes(tag);
             return (
