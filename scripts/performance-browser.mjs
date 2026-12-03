@@ -19,6 +19,7 @@ const reviewMode = process.argv.includes("--review");
 const notificationsMode = process.argv.includes("--notifications");
 const offlineMode = process.argv.includes("--offline");
 const analyticsMode = process.argv.includes("--analytics");
+const exercise3dMode = process.argv.includes("--exercise-3d");
 /** What the app sent to the (mock) analytics service: path and body. */
 const analyticsRequests = [];
 const nutrition = process.argv.includes("--nutrition") || process.argv.includes("--home") || process.argv.includes("--review");
@@ -256,7 +257,7 @@ app.stdout.on("data", log); app.stderr.on("data", log);
 // The Meals campaign gives Edge a fake camera filming an EAN-13, so the scanner reads a real code.
 // Written outside .next, which the production build clears.
 const fakeCamera = nutrition ? await (await import("./qa-barcode.mjs")).writeBarcodeVideo("4006381333931", path.join(await mkdtemp(path.join((await import("node:os")).tmpdir(), "qa-camera-")), "barcode.mjpeg")) : null;
-const browser = spawn(edge, ["--headless=new", "--disable-gpu", ...(fakeCamera ? ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream", `--use-file-for-fake-video-capture=${fakeCamera}`] : []), ...(anatomy || exerciseMedia || exercisePremiumV4 || authIntro ? ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"] : []), "--disable-extensions", "--disable-background-networking", "--no-first-run", "--no-default-browser-check", `--remote-debugging-port=${debugPort}`, `--user-data-dir=${browserProfile}`, "about:blank"], { windowsHide: true, stdio: "ignore" });
+const browser = spawn(edge, ["--headless=new", "--disable-gpu", ...(fakeCamera ? ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream", `--use-file-for-fake-video-capture=${fakeCamera}`] : []), ...(anatomy || exerciseMedia || exercisePremiumV4 || authIntro || exercise3dMode ? ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"] : []), "--disable-extensions", "--disable-background-networking", "--no-first-run", "--no-default-browser-check", `--remote-debugging-port=${debugPort}`, `--user-data-dir=${browserProfile}`, "about:blank"], { windowsHide: true, stdio: "ignore" });
 let socket;
 let inspectPage;
 let capturePage;
@@ -324,7 +325,7 @@ try {
   await navigatePage(`http://127.0.0.1:${appPort}/sport`);
   await ready("/sport");
   console.log("Sport Hub loaded with local fixtures.");
-  if (!anatomyOnly && !exerciseMedia && !exercisePremiumV4 && !sportModules && !accountMenu && !authIntro && !sessionCards && !mood && !nutrition && !habitsMode && !home && !musculation && !reviewMode && !notificationsMode && !offlineMode && !analyticsMode) {
+  if (!anatomyOnly && !exerciseMedia && !exercisePremiumV4 && !sportModules && !accountMenu && !authIntro && !sessionCards && !mood && !nutrition && !habitsMode && !home && !musculation && !reviewMode && !notificationsMode && !offlineMode && !analyticsMode && !exercise3dMode) {
   assert.ok(await evaluate("document.body.innerText.includes('QA Dos & Biceps')"));
   for (const width of [320, 360, 375, 390, 430, 768, 1440]) {
     await send("Emulation.setDeviceMetricsOverride", { width, height: 900, deviceScaleFactor: 1, mobile: width < 768 });
@@ -554,6 +555,10 @@ try {
   if (nutrition && !home && !reviewMode) {
     const { checkNutrition } = await import("./nutrition-browser-checks.mjs");
     await checkNutrition({ send, evaluate, navigatePage, ready, until, pause, results, profile, output, appPort, setFixture: (value) => { fixtureState = value; } });
+  }
+  if (exercise3dMode) {
+    const { checkExercise3D } = await import("./exercise-3d-browser-checks.mjs");
+    await checkExercise3D({ send, evaluate, navigatePage, ready, until, pause, results, profile, output, appPort });
   }
   if (analyticsMode) {
     const { checkAnalytics } = await import("./analytics-browser-checks.mjs");

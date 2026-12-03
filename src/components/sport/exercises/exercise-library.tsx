@@ -14,6 +14,8 @@ import { createExercise, deleteExercise, updateExercise } from "@/lib/actions/st
 import { formatLocalizedDate } from "@/lib/format-date";
 import type { LibraryExercise } from "@/lib/exercises/types";
 import { SportMedia } from "../ui/sport-media";
+import { Exercise3DStill } from "./exercise-3d-still";
+import { motionFor } from "@/lib/exercises/motion/library";
 import { SportIcon } from "../ui/sport-icons";
 import { SportEmptyState, SportLink } from "../ui/sport-primitives";
 
@@ -175,7 +177,7 @@ function LibraryCard({ item }: { item: LibraryExercise }) {
   const meta = [item.equipment.map((value) => l(`materials.${value}`)).join(" · "), item.level ? l(`levels.${item.level}`) : null].filter(Boolean).join(" · ");
   return <article className="overflow-hidden rounded-[20px] border" style={{ ...tint(family.color), borderColor: `color-mix(in srgb, ${family.color} 38%, var(--border))` }} data-exercise-card="builtin" data-family={family.id}>
     <Link href={`/sport/exercises/${encodeURIComponent(item.key)}`} prefetch={false} className="flex items-center gap-3 p-3">
-      <span className="h-16 w-16 shrink-0 overflow-hidden rounded-2xl bg-[#f4f4f6]"><SportMedia image={image} ratio="square" sizes="64px" icon="exercise" decorative /></span>
+      <span className="h-16 w-16 shrink-0 overflow-hidden rounded-2xl bg-[#f4f4f6]">{item.origin === "builtin" && motionFor(item.key) ? <Exercise3DStill exerciseKey={item.key} alt="" /> : <SportMedia image={image} ratio="square" sizes="64px" icon="exercise" decorative />}</span>
       <span className="min-w-0 flex-1">
         <h3 className="truncate text-[15px] font-bold">{item.name}</h3>
         {meta && <span className="mt-0.5 block truncate text-xs text-foreground-muted">{meta}</span>}

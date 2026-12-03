@@ -233,3 +233,8 @@
   .sport-ui .exercise-session-set > button[aria-pressed="true"], .sport-ui .exercise-session-menu > div { animation: none; }
   .sport-ui .exercise-premium-tab-indicator, .sport-ui .exercise-gallery-dots span, .sport-ui .exercise-session-head > .exercise-photo-trigger, .sport-ui .exercise-session-quick-actions > .sport-button, .sport-ui .exercise-session-add-set, .sport-ui .exercise-premium-3d .anatomy-open-button { transition: none; }
 }
+
+/* The 3D figure: always on its night stage, whatever the theme. */
+.exercise-3d-stage { position: relative; width: 100%; aspect-ratio: 4 / 5; max-height: 70vh; overflow: hidden; border-radius: 24px; border: 1px solid color-mix(in srgb, #818cf8 22%, var(--border)); background: radial-gradient(80% 70% at 50% 35%, #1f1c40 0%, #0d0d15 75%); }
+@media (min-width: 720px) { .exercise-3d-stage { aspect-ratio: 16 / 10; } }
+.exercise-3d-thumb { display: block; width: 100%; height: 100%; object-fit: cover; background: radial-gradient(80% 70% at 50% 35%, #1f1c40 0%, #0d0d15 75%); }

@@ -8,6 +8,7 @@ import { SportBadge, SportCard } from "../ui/sport-primitives";
 import { ExerciseMuscleButton } from "../anatomy/exercise-muscle-button";
 import { ExercisePhotoGallery } from "./exercise-photo-gallery";
 import { ExercisePerformance } from "./exercise-performance";
+import { Exercise3D } from "./exercise-3d";
 import { SportIcon, type SportIconName } from "../ui/sport-icons";
 
 const tabs = ["demonstration", "technique", "muscles", "advice"] as const;
@@ -30,8 +31,9 @@ export function ExercisePremiumDetail({ data, initialTab }: { data: ExerciseDeta
   }
   return <div className="exercise-detail exercise-premium-detail" data-exercise-detail data-premium-exercise={exercise.key}>
     <div className="exercise-premium-meta">{exercise.primary.map((group) => <SportBadge key={group} tone="sport">{muscleLabel(group)}</SportBadge>)}{media.illustratedEquipment.map((item) => <SportBadge key={item}>{l(`materials.${item}`)}</SportBadge>)}{exercise.level && <SportBadge>{l(`levels.${exercise.level}`)}</SportBadge>}</div>
-    <div className="exercise-premium-tabs" role="tablist" aria-label={l("guide")} style={{ "--tab-index": tabs.indexOf(tab) } as CSSProperties}><span className="exercise-premium-tab-indicator" aria-hidden="true" />{tabs.map((value, index) => <button key={value} id={`${id}-tab-${value}`} role="tab" type="button" aria-selected={tab === value} aria-controls={`${id}-panel-${value}`} tabIndex={tab === value ? 0 : -1} onClick={() => setTab(value)} onKeyDown={(event) => navigate(event, index)} data-premium-tab={value}><SportIcon name={tabIcons[value]} className="h-5 w-5" /><span>{l(value === "demonstration" ? "photos" : value === "advice" ? "mistakesAndTips" : value)}</span></button>)}</div>
+    <div className="exercise-premium-tabs" role="tablist" aria-label={l("guide")} style={{ "--tab-index": tabs.indexOf(tab) } as CSSProperties}><span className="exercise-premium-tab-indicator" aria-hidden="true" />{tabs.map((value, index) => <button key={value} id={`${id}-tab-${value}`} role="tab" type="button" aria-selected={tab === value} aria-controls={`${id}-panel-${value}`} tabIndex={tab === value ? 0 : -1} onClick={() => setTab(value)} onKeyDown={(event) => navigate(event, index)} data-premium-tab={value}><SportIcon name={tabIcons[value]} className="h-5 w-5" /><span>{l(value === "advice" ? "mistakesAndTips" : value)}</span></button>)}</div>
     <div id={`${id}-panel-demonstration`} role="tabpanel" tabIndex={0} aria-labelledby={`${id}-tab-demonstration`} hidden={tab !== "demonstration"}>
+      <Exercise3D exerciseKey={exercise.key} name={exercise.name} />
       <ExercisePhotoGallery key={media.exerciseId} media={media} guideId={exercise.guideId} name={exercise.name} />
       <p className="sport-description exercise-premium-variant">{media.variant[language]}</p>
     </div>
