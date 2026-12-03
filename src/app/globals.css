@@ -534,6 +534,7 @@ input[type="password"]::-ms-clear {
 /* Mood: the holographic head always sits on its own night stage, in both themes. */
 .holo-stage { --tint: #fbbf24; position: relative; display: block; overflow: hidden; background: radial-gradient(80% 60% at 50% 42%, color-mix(in srgb, var(--tint) 22%, transparent), #05050b 72%); border: 1px solid color-mix(in srgb, var(--tint) 35%, #262636); transition: background .8s, border-color .8s; }
 .holo-stage::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(180deg, rgba(255,255,255,.025) 0 1px, transparent 1px 3px); }
+.particle-stage { --tint: #5eead4; position: relative; display: block; overflow: hidden; background: #03060a; border: 1px solid color-mix(in srgb, var(--tint) 35%, #1c2a30); box-shadow: 0 12px 40px -18px color-mix(in srgb, var(--tint) 55%, transparent); transition: border-color .8s, box-shadow .8s; }
 
 /* Weekly review: two columns from desktop width, a score ring and day bars that grow in. */
 .review-columns { display: grid; gap: 1rem; }

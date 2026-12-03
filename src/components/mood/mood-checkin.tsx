@@ -9,7 +9,7 @@ import { useToast } from "@/components/toast/toast-provider";
 import { useLanguage } from "@/components/language-provider";
 import { composeMoodNote, MOOD_TAGS, parseMoodNote, type MoodTag } from "@/lib/mood-tags";
 import { formatDay } from "./mood-scale";
-import { HoloFace } from "./holo-face";
+import { ParticleMood, particleColor } from "./particle-mood";
 import { HOLO_MOODS } from "@/lib/holo-face";
 
 export type CheckinEntry = { mood_score: number; energy_level: number; notes: string | null } | null;
@@ -66,7 +66,7 @@ function Summary({ entry, onEdit }: { entry: NonNullable<CheckinEntry>; onEdit: 
   const { text, tags } = parseMoodNote(entry.notes);
   return (
     <div className="mt-4 flex items-start gap-4" data-mood-summary>
-      <span className="holo-stage h-24 w-24 shrink-0 rounded-2xl" style={{ "--tint": HOLO_MOODS[entry.mood_score]?.color } as CSSProperties}><HoloFace score={entry.mood_score} compact label={t(`mood.v2.moodLevels.l${entry.mood_score}`)} /></span>
+      <span className="particle-stage h-24 w-24 shrink-0 rounded-2xl" style={{ "--tint": particleColor(entry.mood_score) } as CSSProperties}><ParticleMood score={entry.mood_score} compact label={t(`mood.v2.moodLevels.l${entry.mood_score}`)} /></span>
       <div className="min-w-0 flex-1">
         <p className="text-xs font-semibold uppercase tracking-wide" style={{ color: "var(--mood-text)" }}>{t("mood.v2.doneTitle")}</p>
         <p className="mt-0.5 text-lg font-semibold">{t(`mood.v2.moodLevels.l${entry.mood_score}`)}</p>
@@ -114,10 +114,10 @@ function CheckinForm({ date, existing, onSaved }: { date: string; existing: Chec
     <form className="mt-5 space-y-6" onSubmit={(event) => { event.preventDefault(); submit(); }}>
       <fieldset>
         <legend className="sr-only">{t("mood.v2.moodQuestion")}</legend>
-        <div className="holo-stage mb-3 rounded-3xl" style={{ "--tint": HOLO_MOODS[mood]?.color } as CSSProperties} data-holo-stage>
-          <HoloFace score={mood} label={t("mood.v2.holoLabel")} />
-          <span className="pointer-events-none absolute end-4 top-3 text-[11px] text-white/60">{t("mood.v2.holoHint")}</span>
-          <p className={`pointer-events-none absolute inset-x-0 bottom-4 px-4 text-center font-black text-white ${mood ? "text-[28px]" : "text-base text-white/80"}`} style={{ textShadow: `0 0 24px ${HOLO_MOODS[mood]?.color}` }} aria-live="polite">{mood ? t(`mood.v2.moodLevels.l${mood}`) : t("mood.v2.holoPick")}</p>
+        <div className="particle-stage mb-3 rounded-3xl" style={{ "--tint": particleColor(mood) } as CSSProperties} data-holo-stage>
+          <ParticleMood score={mood} label={t("mood.v2.holoLabel")} />
+          <span className="pointer-events-none absolute inset-x-0 bottom-3 mx-auto w-fit rounded-full bg-black/40 px-3 py-1 text-[11px] text-white/70">{t("mood.v2.holoHint")}</span>
+          <p className={`pointer-events-none absolute inset-x-0 bottom-11 px-4 text-center font-black text-white ${mood ? "text-[28px]" : "text-base text-white/80"}`} style={{ color: mood ? particleColor(mood) : undefined, textShadow: `0 0 24px ${particleColor(mood)}` }} aria-live="polite">{mood ? t(`mood.v2.moodLevels.l${mood}`) : t("mood.v2.holoPick")}</p>
         </div>
         <div role="radiogroup" aria-label={t("mood.v2.moodQuestion")} className="grid grid-cols-5 gap-2">
           {LEVELS.map((level) => {

@@ -13,6 +13,8 @@ export async function checkMood({ send, evaluate, navigatePage, ready, until: wa
   const go = async (route) => { await navigatePage(`http://127.0.0.1:${appPort}${route}`); await ready(route.split("?")[0]); };
   const shot = async (name) => {
     await pause(300);
+    // The particle face assembles for about 1.5 s after it appears.
+    if (await evaluate("!!document.querySelector('[data-mood-particles]')")) await pause(2600);
     const { data } = await send("Page.captureScreenshot", { format: "png", captureBeyondViewport: false });
     await sharp(Buffer.from(data, "base64")).webp({ quality: 86 }).toFile(path.join(output, `mood-${name}.webp`));
     result.screenshots.push(`mood-${name}.webp`);
@@ -37,6 +39,9 @@ export async function checkMood({ send, evaluate, navigatePage, ready, until: wa
   assert.ok(await evaluate("document.querySelector('[data-mood-save]').disabled"), "save waits for a mood");
   await evaluate("document.querySelector('[data-mood-level=\"4\"]').click()");
   await until(() => evaluate("!document.querySelector('[data-mood-save]').disabled"), "save enabled once a mood is picked");
+  await until(() => evaluate("document.querySelector('[data-mood-particles]')?.dataset.moodParticles === 'ready'"), "particle face drawn (WebGL)", 30000);
+  assert.ok(await evaluate("(() => { const c = document.querySelector('[data-mood-particles]'); return c.width > 100 && c.height > c.width; })()"), "particle stage sized, portrait");
+  await pause(2200);
   assert.equal(await evaluate("document.querySelector('[data-mood-level=\"4\"]').getAttribute('aria-checked')"), "true", "mood selected");
   await evaluate("document.querySelector('[data-mood-tag=sleep]').click()");
   assert.equal(await evaluate("document.querySelector('[data-mood-tag=sleep]').getAttribute('aria-pressed')"), "true", "factor toggled");
