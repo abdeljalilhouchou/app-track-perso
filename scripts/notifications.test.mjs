@@ -96,3 +96,12 @@ test("Budget kinds: only when the module is on, alerts and expected incomes writ
   assert.match(n.messageFor("income", { incomes: ["Salaire"] }, t, num).body, /income\.one\|name=Salaire/);
   assert.match(n.messageFor("income", { incomes: ["A", "B", "C"] }, t, num).body, /income\.many\|count=3,names=A, B…/);
 });
+
+test("an income added by itself is announced, an expected one comes first", () => {
+  const t = (path, vars = {}) => `${path}|${Object.entries(vars).map(([k, v]) => `${k}=${v}`).join(",")}`;
+  const num = (x) => String(x);
+  const added = n.messageFor("income", { incomes: [], incomesAdded: ["Salaire (12 500 MAD)"] }, t, num);
+  assert.match(added.title, /addedTitle/);
+  assert.match(added.body, /addedOne\|name=Salaire \(12 500 MAD\)/);
+  assert.match(n.messageFor("income", { incomes: ["Prime"], incomesAdded: ["Salaire"] }, t, num).body, /income\.one\|name=Prime/);
+});

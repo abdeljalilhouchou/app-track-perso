@@ -336,3 +336,10 @@ export function nextBudgetAlert(alerts: BudgetAlert[], sent: readonly { category
 export function incomesDueToday(templates: IncomeTemplate[], movements: Movement[], today: string): IncomeTemplate[] {
   return dueTemplates(templates, movements, today).filter((template) => template.day_of_month !== null && dayIn(today.slice(0, 7), template.day_of_month) === today);
 }
+
+/** Automatic incomes added on today's date (by the server or when Budget opened), for the notification. */
+export function incomesAddedToday(templates: IncomeTemplate[], movements: Movement[], today: string): { name: string; movement: Movement }[] {
+  const auto = new Map(templates.filter((template) => template.mode === "auto").map((template) => [template.id, template]));
+  return movements.filter((movement) => movement.kind === "income" && movement.template_id && auto.has(movement.template_id) && movement.occurred_on === today)
+    .map((movement) => ({ name: auto.get(movement.template_id as string)!.name, movement }));
+}

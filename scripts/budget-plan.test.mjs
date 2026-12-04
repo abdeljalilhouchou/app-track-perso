@@ -163,3 +163,14 @@ test("push: each budget alert once a month, incomes on their very day", () => {
   const short = [p.toTemplate({ id: "t4", name: "Fin de mois", category: "salary", amount: 1, account_id: "a", day_of_month: 31, mode: "remind" })];
   assert.deepEqual(p.incomesDueToday(short, [], "2026-02-28").map((t) => t.name), ["Fin de mois"], "the 31st falls on the last day");
 });
+
+test("automatic incomes added today, for the notification", () => {
+  const p = plan;
+  const templates = [
+    p.toTemplate({ id: "t1", name: "Salaire", category: "salary", amount: 9000, account_id: "a", day_of_month: 4, mode: "auto" }),
+    p.toTemplate({ id: "t2", name: "Prime", category: "bonus", amount: 500, account_id: "a", day_of_month: 4, mode: "remind" }),
+  ];
+  const income = (template_id, occurred_on) => ({ id: `${template_id}${occurred_on}`, kind: "income", account_id: "a", to_account_id: null, amount: 9000, to_amount: null, fee: 0, category: "salary", note: null, occurred_on, created_at: `${occurred_on}T00:05:00Z`, template_id });
+  assert.deepEqual(p.incomesAddedToday(templates, [income("t1", "2026-12-04"), income("t2", "2026-12-04"), income("t1", "2026-11-04")], "2026-12-04").map((item) => item.name), ["Salaire"], "only automatic ones, only today");
+  assert.deepEqual(p.dueTemplates(templates, [income("t1", "2026-12-04")], "2026-12-04").map((t) => t.id), ["t2"], "added once a month");
+});

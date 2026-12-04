@@ -121,6 +121,8 @@ export type DayFacts = {
   budget?: { category: string; name: string; kind: "level" | "over" | "pace"; level?: number; value: string; days: number } | null;
   /** Names of the incomes expected today. */
   incomes?: string[];
+  /** Automatic incomes added today: "name · amount". */
+  incomesAdded?: string[];
 };
 
 export type Message = { title: string; body: string; url: string };
@@ -159,6 +161,8 @@ export function messageFor(kind: NotifyKind, facts: DayFacts, t: T, number: (n: 
     }
     case "income": {
       const names = facts.incomes ?? [];
+      const added = facts.incomesAdded ?? [];
+      if (!names.length && added.length) return { title: m("addedTitle"), body: added.length === 1 ? m("addedOne", { name: added[0] }) : m("addedMany", { count: added.length, names: added.slice(0, 2).join(", ") + (added.length > 2 ? "…" : "") }), url: "/budget" };
       if (!names.length) return null;
       return { title: m("title"), body: names.length === 1 ? m("one", { name: names[0] }) : m("many", { count: names.length, names: names.slice(0, 2).join(", ") + (names.length > 2 ? "…" : "") }), url: "/budget" };
     }

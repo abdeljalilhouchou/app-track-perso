@@ -5,10 +5,10 @@ import { fetchAllRows } from "@/lib/paging";
 import { addDays, currentStreak, dayState, indexLogs, isFlexible } from "@/lib/habits-v2";
 import { translate } from "@/lib/i18n/translate";
 import { isLanguage } from "@/lib/language";
-import { BUDGET_KINDS, dueKinds, localNow, messageFor, parseSettings, STREAK_MIN, type DayFacts, type NotifyKind } from "@/lib/notifications";
+import { BUDGET_KINDS, DEFAULT_SETTINGS, dueKinds, localNow, messageFor, parseSettings, STREAK_MIN, type DayFacts, type NotifyKind } from "@/lib/notifications";
 import { pushReady, sendPush } from "@/lib/push";
 import { formatMoney, sanitizeSettings, toAccount, toMovement } from "@/lib/budget";
-import { alertKey, budgetAlerts, incomesDueToday, monthBudgets, nextBudgetAlert, shiftMonth, toLimit, toLimitMove, toTemplate } from "@/lib/budget-plan";
+import { alertKey, budgetAlerts, dayIn, dueTemplates, incomesAddedToday, incomesDueToday, monthBudgets, nextBudgetAlert, shiftMonth, toLimit, toLimitMove, toMovementTemplateRow, toTemplate } from "@/lib/budget-plan";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -28,7 +28,7 @@ type Translate = (path: string, vars?: Record<string, string | number>) => strin
  * The Budget facts: the alert to send and the incomes expected today. Nothing when the module
  * is off or its tables are missing (migrations 0028 and 0029), so nothing is sent by mistake.
  */
-async function budgetFacts(supabase: Admin, userId: string, date: string, kinds: NotifyKind[], language: string, t: Translate): Promise<Pick<DayFacts, "budget" | "incomes"> & { alertKey?: string }> {
+async function budgetFacts(supabase: Admin, userId: string, date: string, kinds: NotifyKind[], language: string, t: Translate): Promise<Pick<DayFacts, "budget" | "incomes" | "incomesAdded"> & { alertKey?: string }> {
   const { data: settingsRow, error: settingsError } = await supabase.from("budget_settings").select("*").eq("user_id", userId).maybeSingle();
   if (settingsError || !settingsRow) return {};
   const settings = sanitizeSettings(settingsRow);
@@ -42,7 +42,7 @@ async function budgetFacts(supabase: Admin, userId: string, date: string, kinds:
   ]);
   const accounts = accountRows.map(toAccount);
   const movements = movementRows.map(toMovement);
-  const facts: Pick<DayFacts, "budget" | "incomes"> & { alertKey?: string } = {};
+  const facts: Pick<DayFacts, "budget" | "incomes" | "incomesAdded"> & { alertKey?: string } = {};
   if (kinds.includes("budget")) {
     const [limitRows, moveRows] = await Promise.all([
       fetchAllRows<Record<string, unknown>>((f, to) => supabase.from("budget_limits").select("*").eq("user_id", userId).order("id").range(f, to)),
@@ -61,7 +61,11 @@ async function budgetFacts(supabase: Admin, userId: string, date: string, kinds:
   }
   if (kinds.includes("income")) {
     const templateRows = await fetchAllRows<Record<string, unknown>>((f, to) => supabase.from("budget_income_templates").select("*").eq("user_id", userId).order("position").order("id").range(f, to));
-    facts.incomes = incomesDueToday(templateRows.map(toTemplate), movements, date).map((template) => template.name);
+    const templates = templateRows.map(toTemplate);
+    facts.incomes = incomesDueToday(templates, movements, date).map((template) => template.name);
+    const currencyOf = new Map(accounts.map((account) => [account.id, account.currency]));
+    facts.incomesAdded = incomesAddedToday(templates, movements, date)
+      .map(({ name, movement }) => `${name} (${formatMoney(movement.amount, currencyOf.get(movement.account_id) ?? settings.currency, language, { decimals: false })})`);
   }
   return facts;
 }
@@ -102,6 +106,38 @@ async function factsFor(supabase: Admin, userId: string, date: string, kinds: No
 }
 
 /**
+ * Automatic incomes (templates in "auto" mode) are added on their day in each person's time
+ * zone, even if Budget is never opened. The unique index on (template, month) keeps it to once
+ * a month, also when the app adds it at the same moment. Returns how many were added.
+ */
+async function addAutoIncomes(supabase: Admin, now: Date): Promise<number> {
+  const { data: templateRows, error } = await supabase.from("budget_income_templates").select("*").eq("mode", "auto").not("amount", "is", null).not("day_of_month", "is", null);
+  if (error || !templateRows?.length) return 0;
+  const byUser = new Map<string, Record<string, unknown>[]>();
+  for (const row of templateRows) byUser.set(row.user_id, [...(byUser.get(row.user_id) ?? []), row]);
+  let added = 0;
+  for (const [userId, rows] of byUser) {
+    const [{ data: budget }, { data: notify }, { data: accountRows }] = await Promise.all([
+      supabase.from("budget_settings").select("enabled").eq("user_id", userId).maybeSingle(),
+      supabase.from("notification_settings").select("timezone").eq("user_id", userId).maybeSingle(),
+      supabase.from("budget_accounts").select("id, archived").eq("user_id", userId),
+    ]);
+    if (budget?.enabled !== true) continue;
+    const { date } = localNow(parseSettings({ timezone: notify?.timezone ?? DEFAULT_SETTINGS.timezone }).timezone, now);
+    const month = date.slice(0, 7);
+    const open = new Set((accountRows ?? []).filter((account) => !account.archived).map((account) => account.id));
+    const { data: used, error: usedError } = await supabase.from("budget_transactions").select("*").eq("user_id", userId).not("template_id", "is", null).gte("occurred_on", `${month}-01`);
+    if (usedError) continue;
+    const due = dueTemplates(rows.map(toTemplate), (used ?? []).map(toMovement), date).filter((template) => template.mode === "auto" && open.has(template.account_id));
+    for (const template of due) {
+      const { error: insertError } = await supabase.from("budget_transactions").insert(toMovementTemplateRow(template, userId, dayIn(month, template.day_of_month as number)));
+      if (!insertError) added += 1;
+    }
+  }
+  return added;
+}
+
+/**
  * Called every 15 minutes (Supabase pg_cron). For each person with notifications on, sends
  * what is due in their own time zone, at most once per kind and day.
  */
@@ -109,6 +145,9 @@ export async function GET(request: NextRequest) {
   const secret = process.env.PUSH_CRON_SECRET?.trim() || process.env.CRON_SECRET?.trim();
   if (!secret) return NextResponse.json({ error: "cron is not configured" }, { status: 500 });
   if (!authorized(request, secret)) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  // Before anything about push: automatic incomes are due even for people without notifications.
+  let incomesAdded = 0;
+  try { incomesAdded = await addAutoIncomes(createAdminClient(), new Date()); } catch {}
   if (!pushReady()) return NextResponse.json({ error: "push is not configured" }, { status: 500 });
 
   const debug = request.nextUrl.searchParams.get("debug") === "1";
@@ -158,7 +197,7 @@ export async function GET(request: NextRequest) {
       }
       step.done = true;
     }
-    return NextResponse.json({ ok: true, sent, ...(debug ? { people: rows.length, trace } : {}) });
+    return NextResponse.json({ ok: true, sent, incomesAdded, ...(debug ? { people: rows.length, trace } : {}) });
   } catch {
     return NextResponse.json({ error: "push processing failed" }, { status: 500 });
   }
