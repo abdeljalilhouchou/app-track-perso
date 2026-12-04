@@ -90,11 +90,17 @@ export async function addMovement(input: Record<string, unknown>): Promise<Actio
   const { supabase, user } = await signedIn();
   if (!user) return fail("auth");
 
-  const { data, error } = await supabase.from("budget_transactions").insert({
+  const row = {
     user_id: user.id, kind: value.kind, account_id: value.accountId, to_account_id: value.toAccountId,
     amount: value.amount, to_amount: value.toAmount, fee: value.fee, category: value.category, note: value.note,
     occurred_on: value.date,
-  }).select("id").single();
+  };
+  // An income from an expected template (salary…) is linked to it, so it counts as this month's.
+  const templateId = value.kind === "income" && isId(input.templateId) ? input.templateId : null;
+  const linked: typeof row & { template_id?: string } = templateId ? { ...row, template_id: templateId } : row;
+  let { data, error } = await supabase.from("budget_transactions").insert(linked).select("id").single();
+  // Already received this month (or migration 0028 not run yet): saved without the link.
+  if (error && templateId && (error.code === "23505" || error.code === "PGRST204" || error.code === "42703")) ({ data, error } = await supabase.from("budget_transactions").insert(row).select("id").single());
   if (error) return budgetFail(error);
   revalidateBudgetViews();
   return { error: null, id: data?.id };

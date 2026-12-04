@@ -3,11 +3,31 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getBudgetSettings, getCurrentUser } from "@/lib/supabase/read-context";
 import { fetchAllRows } from "@/lib/paging";
+import { toGoal, toLimit, toLimitMove, toPlan, toTemplate, type Goal, type IncomeTemplate, type Limit, type LimitMove, type SavingsPlan } from "@/lib/budget-plan";
 import { balances, monthFlows, orderAccounts, sanitizeSettings, toAccount, toMovement, totalIn, type Account, type BudgetSettings, type Currency, type Movement } from "@/lib/budget";
+
+/** Step 2 (migration 0028): budgets, their moves, income templates, savings plans and goals. */
+export type PlanData = { limits: Limit[]; moves: LimitMove[]; templates: IncomeTemplate[]; plans: SavingsPlan[]; goals: Goal[] };
 
 export type BudgetData =
   | { state: "schema" }
-  | { state: "ready"; settings: BudgetSettings; accounts: Account[]; movements: Movement[] };
+  | { state: "ready"; settings: BudgetSettings; accounts: Account[]; movements: Movement[]; plan: PlanData | null };
+
+/** Null while migration 0028 has not been run: the step 1 screens keep working without it. */
+async function loadPlan(supabase: Awaited<ReturnType<typeof createClient>>, userId: string): Promise<PlanData | null> {
+  try {
+    const [limits, moves, templates, plans, goals] = await Promise.all([
+      fetchAllRows<Record<string, unknown>>((from, to) => supabase.from("budget_limits").select("*").eq("user_id", userId).order("category").range(from, to)),
+      fetchAllRows<Record<string, unknown>>((from, to) => supabase.from("budget_limit_moves").select("*").eq("user_id", userId).order("created_at").order("id").range(from, to)),
+      fetchAllRows<Record<string, unknown>>((from, to) => supabase.from("budget_income_templates").select("*").eq("user_id", userId).order("position").order("id").range(from, to)),
+      fetchAllRows<Record<string, unknown>>((from, to) => supabase.from("budget_savings_plans").select("*").eq("user_id", userId).order("account_id").range(from, to)),
+      fetchAllRows<Record<string, unknown>>((from, to) => supabase.from("budget_goals").select("*").eq("user_id", userId).order("position").order("id").range(from, to)),
+    ]);
+    return { limits: limits.map(toLimit), moves: moves.map(toLimitMove), templates: templates.map(toTemplate), plans: plans.map(toPlan), goals: goals.map(toGoal) };
+  } catch {
+    return null;
+  }
+}
 
 /**
  * Everything the Budget pages need: the settings, the accounts and every movement (balances are
@@ -23,16 +43,17 @@ export async function loadBudget(): Promise<BudgetData> {
 
   const supabase = await createClient();
   try {
-    const [accountRows, movementRows] = await Promise.all([
+    const [accountRows, movementRows, plan] = await Promise.all([
       fetchAllRows<Record<string, unknown>>((from, to) => supabase.from("budget_accounts")
         .select("id, name, kind, currency, opening_balance, last4, style, position, archived, created_at")
         .eq("user_id", user.id).order("position").order("created_at").order("id").range(from, to)),
       fetchAllRows<Record<string, unknown>>((from, to) => supabase.from("budget_transactions")
-        .select("id, kind, account_id, to_account_id, amount, to_amount, fee, category, note, occurred_on, created_at")
+        .select("*")
         .eq("user_id", user.id).order("occurred_on", { ascending: false }).order("created_at", { ascending: false }).order("id").range(from, to)),
+      loadPlan(supabase, user.id),
     ]);
     return {
-      state: "ready", settings,
+      state: "ready", settings, plan,
       accounts: orderAccounts(accountRows.map(toAccount)).filter((account) => !account.archived),
       movements: movementRows.map(toMovement),
     };
@@ -57,7 +78,7 @@ export async function loadBudgetSummary(month: string): Promise<BudgetSummary | 
       fetchAllRows<Record<string, unknown>>((from, to) => supabase.from("budget_accounts")
         .select("id, name, kind, currency, opening_balance, last4, style, position, archived, created_at").eq("user_id", user.id).order("id").range(from, to)),
       fetchAllRows<Record<string, unknown>>((from, to) => supabase.from("budget_transactions")
-        .select("id, kind, account_id, to_account_id, amount, to_amount, fee, category, note, occurred_on, created_at").eq("user_id", user.id).order("id").range(from, to)),
+        .select("*").eq("user_id", user.id).order("id").range(from, to)),
     ]);
     const accounts = accountRows.map(toAccount).filter((account) => !account.archived);
     const movements = movementRows.map(toMovement);

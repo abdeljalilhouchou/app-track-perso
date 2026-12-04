@@ -10,5 +10,5 @@ export default async function BudgetPage({ searchParams }: { searchParams: Promi
   if (data.state === "schema") return <BudgetSchema title={t("budget.title")} text={t("budget.schema")} />;
   const add = typeof params.add === "string" && isMovementKind(params.add) ? params.add : null;
   // The key opens the add sheet again when the + menu links here from the wallet itself.
-  return <WalletView key={add ?? "wallet"} settings={data.settings} accounts={data.accounts} movements={data.movements} serverToday={format(new Date(), "yyyy-MM-dd")} initialAdd={add} />;
+  return <WalletView key={add ?? "wallet"} settings={data.settings} accounts={data.accounts} movements={data.movements} plan={data.plan} serverToday={format(new Date(), "yyyy-MM-dd")} initialAdd={add} />;
 }

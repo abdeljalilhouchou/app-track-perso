@@ -1,12 +1,17 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useLanguage } from "@/components/language-provider";
 import { Amount, BankCard, useHiddenAmounts } from "@/components/budget/bank-card";
 import { MovementRow, useDayLabel } from "@/components/budget/movement-list";
 import { MovementSheet } from "@/components/budget/movement-sheet";
+import { AlertCard, Ring, STATUS_COLOR, useBudgetRows } from "@/components/budget/plan-ui";
+import { useToast } from "@/components/toast/toast-provider";
+import { applyAutoIncomes } from "@/lib/actions/budget-plan";
+import { dueTemplates, monthTotals } from "@/lib/budget-plan";
+import type { PlanData } from "@/lib/budget-data";
 import { useLocalToday } from "@/lib/offline/outbox";
 import {
   balances as computeBalances, CURRENCIES, formatMoney, monthFlows, monthOf, movementsOf, sortMovements, totalIn,
@@ -51,8 +56,8 @@ const ACTIONS: { kind: MovementKind; color: string; path: string }[] = [
 ];
 
 /** The Budget home: the total, the pile of cards (one opens with an animation), quick actions and the latest movements. */
-export function WalletView({ settings, accounts, movements, serverToday, initialAdd }: {
-  settings: BudgetSettings; accounts: Account[]; movements: Movement[]; serverToday: string; initialAdd: MovementKind | null;
+export function WalletView({ settings, accounts, movements, plan = null, serverToday, initialAdd }: {
+  settings: BudgetSettings; accounts: Account[]; movements: Movement[]; plan?: PlanData | null; serverToday: string; initialAdd: MovementKind | null;
 }) {
   const { t, language } = useLanguage();
   const router = useRouter();
@@ -60,7 +65,7 @@ export function WalletView({ settings, accounts, movements, serverToday, initial
   const today = useLocalToday() || serverToday;
   const [currency, setCurrency] = useState<Currency>(settings.currency);
   const [openId, setOpenId] = useState<string | null>(null);
-  const [sheet, setSheet] = useState<{ kind: MovementKind; accountId?: string } | null>(() => initialAdd && accounts.length ? { kind: initialAdd } : null);
+  const [sheet, setSheet] = useState<{ kind: MovementKind; accountId?: string; templateId?: string } | null>(() => initialAdd && accounts.length ? { kind: initialAdd } : null);
   const dayLabel = useDayLabel(today);
 
   const balanceById = useMemo(() => computeBalances(accounts, movements), [accounts, movements]);
@@ -69,6 +74,18 @@ export function WalletView({ settings, accounts, movements, serverToday, initial
   const flows = monthFlows(movements, accounts, month, currency, settings.rates);
   const recent = useMemo(() => sortMovements(movements).slice(0, 6), [movements]);
   const open = accounts.find((account) => account.id === openId) ?? null;
+  const toast = useToast();
+  const { rows, alerts } = useBudgetRows(plan, movements, accounts, settings, month, today);
+  const totals = monthTotals(rows);
+  const expected = useMemo(() => plan ? dueTemplates(plan.templates, movements, today).filter((template) => template.mode === "remind") : [], [plan, movements, today]);
+
+  // Automatic incomes (salary on the 1st…) are added once their day has come, when Budget opens.
+  const autoAsked = useRef(false);
+  useEffect(() => {
+    if (!plan || autoAsked.current || !today || !dueTemplates(plan.templates, movements, today).some((template) => template.mode === "auto")) return;
+    autoAsked.current = true;
+    void applyAutoIncomes(today).then((result) => { if (result.added?.length) toast.success(t("budgetPlan.template.autoAdded", { names: result.added.join(", ") })); }).catch(() => {});
+  }, [plan, movements, today, toast, t]);
 
   useEffect(() => {
     if (!openId) return;
@@ -147,6 +164,28 @@ export function WalletView({ settings, accounts, movements, serverToday, initial
             </span>{t("budget.home.addAccount")}
           </Link>
         </nav>
+
+        {expected.map((template) => <div key={template.id} className="bk-in flex items-center gap-3 rounded-2xl border border-[#fbbf24]/35 bg-[#fbbf24]/10 p-3" data-budget-expected={template.id}>
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#fbbf24]/20 text-[#d97706]" aria-hidden>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>
+          </span>
+          <span className="min-w-0 flex-1"><span className="block truncate text-sm font-bold">{t("budgetPlan.template.expectedBanner", { name: template.name })}</span>
+            {template.amount !== null && <Amount hidden={hidden} className="block text-xs text-foreground-muted">{formatMoney(template.amount, accounts.find((account) => account.id === template.account_id)?.currency ?? settings.currency, language)}</Amount>}</span>
+          <button type="button" tabIndex={open ? -1 : 0} onClick={() => setSheet({ kind: "income", templateId: template.id })} className="min-h-10 shrink-0 rounded-xl bg-foreground px-3.5 text-sm font-bold text-background" data-budget-expected-add>{t("budgetPlan.template.add")}</button>
+        </div>)}
+
+        {plan && accounts.length > 0 && <Link href="/budget/mois" tabIndex={open ? -1 : 0} className="bk-in flex items-center gap-3.5 rounded-[22px] border border-border bg-surface p-3.5 transition hover:bg-surface-muted" style={{ ["--i" as string]: 2 } as CSSProperties} data-budget-month-entry>
+          {rows.length > 0
+            ? <Ring share={totals.share} size={52} stroke={6} color={totals.share > 1 ? STATUS_COLOR.over : totals.share >= 0.8 ? STATUS_COLOR.near : "#818cf8"}><span className="text-[11px] font-black">{Math.round(totals.share * 100)}%</span></Ring>
+            : <span className="grid h-[52px] w-[52px] place-items-center rounded-full border-2 border-dashed border-border text-lg text-foreground-muted" aria-hidden>+</span>}
+          <span className="min-w-0 flex-1">
+            <span className="block text-[15px] font-bold">{t("budgetPlan.month.entry")}</span>
+            <span className="block text-xs text-foreground-muted">{rows.length > 0 ? t("budgetPlan.month.entryText", { share: `${Math.round(totals.share * 100)} %` }) : t("budgetPlan.month.entryNone")}</span>
+          </span>
+          {rows.length > 0 && <Amount hidden={hidden} className="shrink-0 text-end text-sm font-bold">{formatMoney(totals.left, settings.currency, language, { decimals: false })}</Amount>}
+          <span aria-hidden className="text-foreground-muted rtl:rotate-180">›</span>
+        </Link>}
+        {alerts[0] && <Link href="/budget/mois" tabIndex={open ? -1 : 0} className="block" data-budget-wallet-alert><AlertCard alert={alerts[0]} currency={settings.currency} hidden={hidden} /></Link>}
       </div>
     </div>
 
@@ -205,6 +244,7 @@ export function WalletView({ settings, accounts, movements, serverToday, initial
       {t("budget.privacy")}
     </p>
 
-    {sheet && <MovementSheet initialKind={sheet.kind} initialAccountId={sheet.accountId} accounts={accounts} balances={balanceById} rates={settings.rates} onClose={closeSheet} />}
+    {sheet && <MovementSheet initialKind={sheet.kind} initialAccountId={sheet.accountId} initialTemplateId={sheet.templateId} accounts={accounts} balances={balanceById} rates={settings.rates}
+      budget={{ plan, movements, settings }} onClose={closeSheet} />}
   </div>;
 }

@@ -6,10 +6,13 @@ import { useLanguage } from "@/components/language-provider";
 import { useToast } from "@/components/toast/toast-provider";
 import { BankCard } from "@/components/budget/bank-card";
 import { addMovement } from "@/lib/actions/budget";
+import { moveLimit, saveTemplate } from "@/lib/actions/budget-plan";
+import { checkExpense, dueTemplates, monthBudgets, type ExpenseCheck } from "@/lib/budget-plan";
+import type { PlanData } from "@/lib/budget-data";
 import { localToday, useOnline } from "@/lib/offline/outbox";
 import {
-  categoriesFor, formatMoney, parseAmount, rateBetween, SYMBOL,
-  type Account, type MovementKind, type Rates,
+  categoriesFor, convert, formatMoney, parseAmount, rateBetween, SYMBOL,
+  type Account, type BudgetSettings, type Movement, type MovementKind, type Rates,
 } from "@/lib/budget";
 
 const TINT: Record<MovementKind, string> = { expense: "#fb7185", income: "#34d399", transfer: "#818cf8" };
@@ -92,29 +95,42 @@ export function TransferAnimation({ show, onClose }: { show: TransferShow; onClo
  * Adds an expense, an income or a transfer. Amounts are typed in the chosen account's currency;
  * a transfer between currencies uses an editable rate.
  */
-export function MovementSheet({ initialKind, accounts, balances, rates, initialAccountId, onClose }: {
-  initialKind: MovementKind; accounts: Account[]; balances: Record<string, number>; rates: Rates; initialAccountId?: string; onClose: () => void;
+export function MovementSheet({ initialKind, accounts, balances, rates, initialAccountId, initialToAccountId, initialTemplateId, budget, onClose }: {
+  initialKind: MovementKind; accounts: Account[]; balances: Record<string, number>; rates: Rates; initialAccountId?: string; initialToAccountId?: string;
+  initialTemplateId?: string;
+  /** Step 2: budgets to check an expense against, and income templates. */
+  budget?: { plan: PlanData | null; movements: Movement[]; settings: BudgetSettings };
+  onClose: () => void;
 }) {
   const { t, language } = useLanguage();
   const m = (key: string, vars?: Record<string, string | number>) => t(`budget.move.${key}`, vars);
   const toast = useToast();
   const online = useOnline();
-  const [kind, setKind] = useState<MovementKind>(accounts.length < 2 && initialKind === "transfer" ? "expense" : initialKind);
+  // Opened from an "expected" template (salary…): everything filled in from it.
+  const preset = initialTemplateId ? budget?.plan?.templates.find((item) => item.id === initialTemplateId && accounts.some((acc) => acc.id === item.account_id)) : undefined;
+  const [kind, setKind] = useState<MovementKind>(preset ? "income" : accounts.length < 2 && initialKind === "transfer" ? "expense" : initialKind);
   // The account chosen on screen, else the first current account (where most spending happens).
   const firstId = initialAccountId && accounts.some((account) => account.id === initialAccountId) ? initialAccountId
     : (accounts.find((account) => account.kind === "current") ?? accounts[0])?.id ?? "";
-  const [accountId, setAccountId] = useState(firstId);
-  const [toAccountId, setToAccountId] = useState(() => accounts.find((account) => account.id !== firstId)?.id ?? "");
-  const [amountText, setAmountText] = useState("");
+  const [accountId, setAccountId] = useState(preset?.account_id ?? firstId);
+  const [toAccountId, setToAccountId] = useState(() => initialToAccountId && initialToAccountId !== firstId ? initialToAccountId : accounts.find((account) => account.id !== firstId)?.id ?? "");
+  const [amountText, setAmountText] = useState(preset?.amount ? String(preset.amount).replace(".", ",") : "");
   const [rateText, setRateText] = useState<string | null>(null);
   const [feeText, setFeeText] = useState("");
-  const [category, setCategory] = useState<string>(initialKind === "income" ? "salary" : "groceries");
-  const [note, setNote] = useState("");
+  const [category, setCategory] = useState<string>(preset?.category ?? (initialKind === "income" ? "salary" : "groceries"));
+  const [note, setNote] = useState(preset?.name ?? "");
   const [today] = useState(localToday);
   const [date, setDate] = useState(today);
   const [pending, startTransition] = useTransition();
   const [burst, setBurst] = useState<string | null>(null);
   const [show, setShow] = useState<TransferShow | null>(null);
+  const plan = budget?.plan ?? null;
+  const templates = useMemo(() => plan?.templates.filter((template) => accounts.some((item) => item.id === template.account_id)) ?? [], [plan, accounts]);
+  const due = useMemo(() => new Set(dueTemplates(templates, budget?.movements ?? [], today).map((template) => template.id)), [templates, budget, today]);
+  const [templateId, setTemplateId] = useState<string | null>(preset?.id ?? null);
+  const [keepAsTemplate, setKeepAsTemplate] = useState(false);
+  const [ask, setAsk] = useState<ExpenseCheck | null>(null);
+  const template = templates.find((item) => item.id === templateId) ?? null;
 
   useEffect(() => {
     if (show) return;
@@ -137,17 +153,37 @@ export function MovementSheet({ initialKind, accounts, balances, rates, initialA
   const categories = useMemo(() => categoriesFor(kind), [kind]);
   const canSave = online && !!account && amount !== null && (kind !== "transfer" || (!!target && toAmount !== null && fee !== null));
 
+  const pickTemplate = (id: string) => {
+    const chosen = templates.find((item) => item.id === id);
+    if (!chosen) return;
+    setTemplateId(chosen.id);
+    setAmountText(chosen.amount === null ? "" : String(chosen.amount).replace(".", ","));
+    setAccountId(chosen.account_id);
+    setCategory(chosen.category);
+    setNote(chosen.name);
+  };
   const chooseKind = (next: MovementKind) => {
     setKind(next);
+    setTemplateId(null);
     if (next !== "transfer") setCategory(next === "income" ? "salary" : "groceries");
   };
 
-  const save = () => startTransition(async () => {
+  // Where the expense lands among the month's budgets (only for this month's expenses).
+  const budgetCheck = (): ExpenseCheck | null => {
+    if (kind !== "expense" || !plan || !budget || !account || amount === null || date.slice(0, 7) !== today.slice(0, 7)) return null;
+    const rows = monthBudgets(plan.limits, plan.moves, budget.movements, accounts, today.slice(0, 7), today, budget.settings.currency, budget.settings.rates);
+    return checkExpense(rows, category, convert(amount, account.currency, budget.settings.currency, budget.settings.rates));
+  };
+
+  const save = (confirmed = false) => startTransition(async () => {
     if (!account || amount === null) return;
+    const check = budgetCheck();
+    if (check && check.over > 0 && check.row.limit.on_exceed === "ask" && !confirmed) { setAsk(check); return; }
     const input = {
       kind, accountId: account.id, toAccountId: kind === "transfer" ? target?.id : undefined,
       amount: amountText, toAmount: kind === "transfer" ? toAmount : undefined, fee: kind === "transfer" ? feeText : undefined,
       category: kind === "transfer" ? undefined : category, note, date,
+      templateId: kind === "income" && template && template.mode !== "keep" ? template.id : undefined,
     };
     try {
       const result = await addMovement(input);
@@ -156,7 +192,19 @@ export function MovementSheet({ initialKind, accounts, balances, rates, initialA
         setShow({ from: account, to: target, amount, toAmount, fee: fee ?? 0, fromBefore: balances[account.id] ?? 0, toBefore: balances[target.id] ?? 0 });
         return;
       }
-      toast.success(m(kind === "income" ? "savedIncome" : "savedExpense"));
+      let saved = m(kind === "income" ? "savedIncome" : "savedExpense");
+      if (kind === "income" && keepAsTemplate && !template && plan) {
+        const kept = await saveTemplate({ name: note.trim() || t(`budget.categories.${category}`), category, amount: amountText, accountId: account.id, mode: "keep" });
+        if (!kept.error) saved = t("budgetPlan.template.savedFromSheet");
+      }
+      toast.success(saved);
+      // A budget crossed one of its alert levels: say so, with what is left.
+      if (check && budget) {
+        const name = t(`budget.categories.${check.row.category}`);
+        const money = (value: number) => formatMoney(value, budget.settings.currency, language, { decimals: false });
+        if (check.after > check.row.amount && check.row.limit.alert_at.includes(100)) toast.warning(t("budgetPlan.alert.toastOver", { name, over: money(check.after - check.row.amount) }));
+        else if (check.level) toast.warning(t("budgetPlan.alert.toastLevel", { name, level: check.level, left: money(Math.max(0, check.row.amount - check.after)) }));
+      }
       // The sheet gives way to the coins, then closes.
       setBurst(SYMBOL[account.currency] === "MAD" ? "DH" : SYMBOL[account.currency]);
     } catch {
@@ -164,8 +212,47 @@ export function MovementSheet({ initialKind, accounts, balances, rates, initialA
     }
   });
 
+  /** "Take 60 MAD from Transport", then save the expense. */
+  const takeFrom = (from: string, over: number) => startTransition(async () => {
+    const result = await moveLimit({ month: today.slice(0, 7), from, to: category, amount: over });
+    if (result.error) { toast.error(t("budgetPlan.error")); return; }
+    setAsk(null);
+    save(true);
+  });
+
   if (show) return <TransferAnimation show={show} onClose={onClose} />;
   if (burst) return <CoinBurst symbol={burst} onDone={onClose} />;
+
+  if (ask && budget) {
+    const name = t(`budget.categories.${ask.row.category}`);
+    const money = (value: number) => formatMoney(value, budget.settings.currency, language, { decimals: false });
+    const donor = ask.donors[0];
+    return <>
+      <button type="button" aria-label={m("close")} onClick={() => setAsk(null)} className="fixed inset-0 z-[70] bg-black/55 backdrop-blur-[2px]" />
+      <section role="alertdialog" aria-modal="true" aria-labelledby="budget-ask-title" aria-describedby="budget-ask-text" className="budget-sheet" data-budget-ask>
+        <span aria-hidden className="mx-auto block h-[5px] w-10 rounded-full bg-[#3a3a52]" />
+        <div className="flex items-center gap-3">
+          <span className="bk-shake grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-[#fb7185]/20 text-[#fb7185]" aria-hidden>
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round"><path d="M12 9v4M12 17h.01" /><path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" /></svg>
+          </span>
+          <div><h2 id="budget-ask-title" className="text-xl font-extrabold text-white">{t("budgetPlan.ask.title", { name })}</h2><p className="text-sm text-[#a1a1b5]">{t(`budget.categories.${category}`)} · {account ? formatMoney(amount ?? 0, account.currency, language) : ""}</p></div>
+        </div>
+        <div className="rounded-2xl bg-[#181822] p-4">
+          <p className="flex items-baseline justify-between text-sm text-[#a1a1b5]"><span>{t("budgetPlan.ask.after")}</span><span className="budget-amount"><b className="text-[#fb7185]">{money(ask.after)}</b> / {money(ask.row.amount)}</span></p>
+          <span className="mt-2.5 block h-2.5 overflow-hidden rounded-full bg-white/10" aria-hidden><span className="block h-full rounded-full" style={{ width: "100%", background: "repeating-linear-gradient(135deg, #fb7185 0 6px, #be123c 6px 12px)" }} /></span>
+        </div>
+        <p id="budget-ask-text" className="text-sm leading-relaxed text-[#d4d4e2]">{t("budgetPlan.ask.text", { over: money(ask.over), days: ask.row.daysLeft })}</p>
+        {donor && <button type="button" disabled={pending} onClick={() => takeFrom(donor.category, ask.over)} className="flex min-h-14 items-center justify-between gap-3 rounded-[18px] border border-[#34d399]/40 bg-[#34d399]/10 px-4 text-start disabled:opacity-50" data-budget-take={donor.category}>
+          <span><span className="block text-[15px] font-bold text-white">{t("budgetPlan.ask.take", { over: money(ask.over), name: t(`budget.categories.${donor.category}`) })}</span><span className="block text-xs text-[#a1a1b5]">{t("budgetPlan.ask.takeHint", { left: money(donor.room), name: t(`budget.categories.${donor.category}`) })}</span></span>
+          <span aria-hidden className="text-[#34d399] rtl:rotate-180">›</span>
+        </button>}
+        <div className="grid grid-cols-2 gap-2.5">
+          <button type="button" onClick={() => setAsk(null)} className="min-h-12 rounded-2xl border border-white/15 text-sm font-bold text-white" data-budget-ask-edit>{t("budgetPlan.ask.edit")}</button>
+          <button type="button" disabled={pending} onClick={() => { setAsk(null); save(true); }} className="min-h-12 rounded-2xl text-sm font-bold text-white disabled:opacity-50" style={{ background: GRADIENT.expense }} data-budget-ask-anyway>{t("budgetPlan.ask.anyway")}</button>
+        </div>
+      </section>
+    </>;
+  }
 
   const accountPicker = (value: string, onPick: (id: string) => void, exclude?: string, label = m("account")) => <fieldset>
     <legend className="mb-2 text-xs font-bold tracking-[.04em] text-[#a1a1b5]">{label}</legend>
@@ -192,6 +279,17 @@ export function MovementSheet({ initialKind, accounts, balances, rates, initialA
       </div>
 
       {accounts.length === 0 ? <p className="rounded-2xl bg-[#181822] p-4 text-sm text-[#c6c6d4]">{m("noAccount")}</p> : <>
+        {kind === "income" && plan && templates.length > 0 && <div>
+          <div className="mb-2 flex items-center justify-between"><span className="text-xs font-bold tracking-[.04em] text-[#a1a1b5]">{t("budgetPlan.template.mine")}</span>
+            <a href="/budget/modeles" className="text-xs font-semibold text-[#a5b4fc]">{t("budgetPlan.template.manage")}</a></div>
+          <div className="bk-chips -mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
+            {templates.map((item) => <button key={item.id} type="button" aria-pressed={templateId === item.id} onClick={() => pickTemplate(item.id)}
+              className="flex min-h-[64px] min-w-[132px] shrink-0 flex-col items-start justify-center rounded-2xl border px-3 py-2 text-start transition" style={templateId === item.id ? { borderColor: "#34d399", background: "rgba(52,211,153,.14)" } : { borderColor: "#2b2b37" }} data-budget-template={item.id}>
+              <span className="flex items-center gap-1.5 text-[14px] font-bold text-white">{item.name}{due.has(item.id) && <span className="rounded-full bg-[#fbbf24]/20 px-1.5 text-[10px] font-bold text-[#fde68a]">{t("budgetPlan.template.expected")}</span>}</span>
+              <span className="text-[11.5px] text-[#a1a1b5]">{item.amount === null ? t("budgetPlan.template.free") : item.day_of_month ? t("budgetPlan.template.fixed", { amount: formatMoney(item.amount, accounts.find((acc) => acc.id === item.account_id)?.currency ?? "MAD", language, { decimals: false }), day: item.day_of_month }) : formatMoney(item.amount, accounts.find((acc) => acc.id === item.account_id)?.currency ?? "MAD", language, { decimals: false })}</span>
+            </button>)}
+          </div>
+        </div>}
         <label className="flex flex-col items-center gap-1 rounded-[22px] border p-4" style={{ borderColor: `color-mix(in srgb, ${TINT[kind]} 35%, transparent)`, background: `color-mix(in srgb, ${TINT[kind]} 9%, transparent)` }}>
           <span className="text-xs font-bold tracking-[.04em] text-[#c6c6d4]">{m("amount")} · {account ? SYMBOL[account.currency] : ""}</span>
           <input inputMode="decimal" autoComplete="off" placeholder="0,00" value={amountText} onChange={(event) => setAmountText(event.target.value)} className="budget-big-input" aria-invalid={amountText !== "" && amount === null} data-budget-amount autoFocus />
@@ -231,8 +329,13 @@ export function MovementSheet({ initialKind, accounts, balances, rates, initialA
           <input maxLength={120} placeholder={m("notePlaceholder")} value={note} onChange={(event) => setNote(event.target.value)} className="budget-input" /></label>
       </>}
 
+      {kind === "income" && template && <p className="-mt-2 text-center text-xs text-[#6ee7b7]" data-budget-template-filled>{t("budgetPlan.template.filled")}</p>}
+      {kind === "income" && plan && !template && accounts.length > 0 && <button type="button" role="switch" aria-checked={keepAsTemplate} onClick={() => setKeepAsTemplate((value) => !value)} className="flex items-center gap-3 rounded-2xl border border-[#2b2b37] p-3 text-start" data-budget-keep-template>
+        <span className="min-w-0 flex-1"><span className="block text-sm font-semibold text-white">{t("budgetPlan.template.saveAs")}</span><span className="block text-xs text-[#a1a1b5]">{t("budgetPlan.template.saveAsHint")}</span></span>
+        <span className="bk-switch" aria-checked={keepAsTemplate} aria-hidden />
+      </button>}
       {!online && <p className="text-center text-xs text-[#fbbf24]">{t("budget.offline")}</p>}
-      <button type="button" onClick={save} disabled={pending || !canSave} className="min-h-14 rounded-[18px] text-base font-extrabold text-white transition active:scale-[.98] disabled:opacity-50" style={{ background: GRADIENT[kind], boxShadow: `0 18px 30px -18px ${TINT[kind]}` }} data-budget-save>
+      <button type="button" onClick={() => save()} disabled={pending || !canSave} className="min-h-14 rounded-[18px] text-base font-extrabold text-white transition active:scale-[.98] disabled:opacity-50" style={{ background: GRADIENT[kind], boxShadow: `0 18px 30px -18px ${TINT[kind]}` }} data-budget-save>
         {pending ? m("saving") : m("save")}
       </button>
     </section>

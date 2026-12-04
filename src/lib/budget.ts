@@ -35,6 +35,8 @@ export type Movement = {
   id: string; kind: MovementKind; account_id: string; to_account_id: string | null;
   amount: number; to_amount: number | null; fee: number; category: string | null; note: string | null;
   occurred_on: string; created_at: string;
+  /** The income template it came from (migration 0028); null otherwise. */
+  template_id?: string | null;
 };
 
 export type BudgetSettings = { enabled: boolean; currency: Currency; rates: Rates };
@@ -86,6 +88,7 @@ export function toMovement(row: Record<string, unknown>): Movement {
     amount: num(row.amount), to_amount: row.to_amount === null || row.to_amount === undefined ? null : num(row.to_amount), fee: num(row.fee),
     category: typeof row.category === "string" ? row.category : null, note: typeof row.note === "string" ? row.note : null,
     occurred_on: String(row.occurred_on ?? ""), created_at: String(row.created_at ?? ""),
+    template_id: typeof row.template_id === "string" ? row.template_id : null,
   };
 }
 

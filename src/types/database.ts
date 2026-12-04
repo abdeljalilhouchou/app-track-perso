@@ -455,10 +455,40 @@ export type Database = {
         Row: {
           id: string; user_id: string; kind: string; account_id: string; to_account_id: string | null;
           amount: number; to_amount: number | null; fee: number; category: string | null; note: string | null;
-          occurred_on: string; created_at: string;
+          occurred_on: string; created_at: string; template_id: string | null;
         };
         Insert: Partial<Database["public"]["Tables"]["budget_transactions"]["Row"]> & { user_id: string; kind: string; account_id: string; amount: number; occurred_on: string };
         Update: Partial<Database["public"]["Tables"]["budget_transactions"]["Row"]>;
+        Relationships: [];
+      };
+      budget_limits: {
+        Row: { id: string; user_id: string; category: string; amount: number; on_exceed: string; alert_at: number[]; pace_alert: boolean; carry_over: boolean; created_at: string; updated_at: string };
+        Insert: Partial<Database["public"]["Tables"]["budget_limits"]["Row"]> & { user_id: string; category: string; amount: number };
+        Update: Partial<Database["public"]["Tables"]["budget_limits"]["Row"]>;
+        Relationships: [];
+      };
+      budget_limit_moves: {
+        Row: { id: string; user_id: string; month: string; from_category: string; to_category: string; amount: number; created_at: string };
+        Insert: Partial<Database["public"]["Tables"]["budget_limit_moves"]["Row"]> & { user_id: string; month: string; from_category: string; to_category: string; amount: number };
+        Update: Partial<Database["public"]["Tables"]["budget_limit_moves"]["Row"]>;
+        Relationships: [];
+      };
+      budget_income_templates: {
+        Row: { id: string; user_id: string; name: string; icon: string; category: string; amount: number | null; account_id: string; day_of_month: number | null; mode: string; position: number; created_at: string; updated_at: string };
+        Insert: Partial<Database["public"]["Tables"]["budget_income_templates"]["Row"]> & { user_id: string; name: string; account_id: string };
+        Update: Partial<Database["public"]["Tables"]["budget_income_templates"]["Row"]>;
+        Relationships: [];
+      };
+      budget_savings_plans: {
+        Row: { account_id: string; user_id: string; amount: number; day_of_month: number; start_on: string; end_on: string | null; created_at: string; updated_at: string };
+        Insert: Partial<Database["public"]["Tables"]["budget_savings_plans"]["Row"]> & { account_id: string; user_id: string; amount: number; start_on: string };
+        Update: Partial<Database["public"]["Tables"]["budget_savings_plans"]["Row"]>;
+        Relationships: [];
+      };
+      budget_goals: {
+        Row: { id: string; user_id: string; name: string; target: number; saved: number; due_on: string | null; account_id: string | null; position: number; created_at: string; updated_at: string };
+        Insert: Partial<Database["public"]["Tables"]["budget_goals"]["Row"]> & { user_id: string; name: string; target: number };
+        Update: Partial<Database["public"]["Tables"]["budget_goals"]["Row"]>;
         Relationships: [];
       };
       push_subscriptions: {

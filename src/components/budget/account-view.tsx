@@ -7,6 +7,8 @@ import { Amount, BankCard, useHiddenAmounts } from "@/components/budget/bank-car
 import { MovementRow, useDayLabel } from "@/components/budget/movement-list";
 import { MovementSheet } from "@/components/budget/movement-sheet";
 import { EyeButton } from "@/components/budget/wallet-view";
+import { SavingsSection } from "@/components/budget/savings-section";
+import type { PlanData } from "@/lib/budget-data";
 import { useLocalToday } from "@/lib/offline/outbox";
 import {
   balances as computeBalances, balanceSeries, formatMoney, groupByDay, monthFlows, monthOf, movementsOf,
@@ -29,14 +31,14 @@ function BalanceLine({ series, color }: { series: number[]; color: string }) {
 
 const LINE: Record<string, string> = { indigo: "#818cf8", emerald: "#34d399", graphite: "#a1a1aa", sand: "#d6b98c", rose: "#fb7185", ocean: "#22d3ee" };
 
-export function AccountView({ account, accounts, movements, settings, serverToday }: {
-  account: Account | null; accounts: Account[]; movements: Movement[]; settings: BudgetSettings; serverToday: string;
+export function AccountView({ account, accounts, movements, settings, plan = null, serverToday }: {
+  account: Account | null; accounts: Account[]; movements: Movement[]; settings: BudgetSettings; plan?: PlanData | null; serverToday: string;
 }) {
   const { t, language } = useLanguage();
   const [hidden, toggleHidden] = useHiddenAmounts();
   const today = useLocalToday() || serverToday;
   const dayLabel = useDayLabel(today);
-  const [sheet, setSheet] = useState<MovementKind | null>(null);
+  const [sheet, setSheet] = useState<{ kind: MovementKind; from?: string; to?: string } | null>(null);
   const balanceById = useMemo(() => computeBalances(accounts, movements), [accounts, movements]);
   const own = useMemo(() => account ? movementsOf(movements, account.id) : [], [account, movements]);
   const days = useMemo(() => groupByDay(own), [own]);
@@ -67,10 +69,15 @@ export function AccountView({ account, accounts, movements, settings, serverToda
     <div className="bk-in" style={{ perspective: "900px" }}><BankCard account={account} balance={balance} hidden={hidden} className="bk-rise" topAmount={false} /></div>
 
     <div className="grid grid-cols-3 gap-2">
-      <button type="button" onClick={() => setSheet("expense")} className="bk-press min-h-12 rounded-2xl bg-foreground text-sm font-bold text-background" data-budget-detail-add>+ {t("budget.open.add")}</button>
-      <button type="button" onClick={() => setSheet("income")} className="bk-press min-h-12 rounded-2xl border border-border bg-surface text-sm font-bold">{t("budget.quick.income")}</button>
-      <button type="button" disabled={accounts.length < 2} onClick={() => setSheet("transfer")} className="bk-press min-h-12 rounded-2xl border border-border bg-surface text-sm font-bold disabled:opacity-40">{t("budget.open.transfer")}</button>
+      <button type="button" onClick={() => setSheet({ kind: "expense" })} className="bk-press min-h-12 rounded-2xl bg-foreground text-sm font-bold text-background" data-budget-detail-add>+ {t("budget.open.add")}</button>
+      <button type="button" onClick={() => setSheet({ kind: "income" })} className="bk-press min-h-12 rounded-2xl border border-border bg-surface text-sm font-bold">{t("budget.quick.income")}</button>
+      <button type="button" disabled={accounts.length < 2} onClick={() => setSheet({ kind: "transfer" })} className="bk-press min-h-12 rounded-2xl border border-border bg-surface text-sm font-bold disabled:opacity-40">{t("budget.open.transfer")}</button>
     </div>
+
+    {account.kind === "savings" && plan && <SavingsSection account={account} balance={balance} plan={plan.plans.find((item) => item.account_id === account.id) ?? null}
+      goals={plan.goals.filter((goal) => goal.account_id === account.id)} today={today} hidden={hidden}
+      onPutAside={() => setSheet({ kind: "transfer", from: (accounts.find((item) => item.kind === "current" && item.id !== account.id) ?? accounts.find((item) => item.id !== account.id))?.id, to: account.id })}
+      onWithdraw={() => setSheet({ kind: "transfer", from: account.id })} />}
 
     <section className="rounded-[22px] border border-border bg-surface p-4" aria-labelledby="budget-line">
       <div className="flex items-baseline justify-between gap-2">
@@ -94,6 +101,7 @@ export function AccountView({ account, accounts, movements, settings, serverToda
       <p className="border-t border-border px-1 py-2.5 text-xs text-foreground-muted">{t("budget.detail.opening", { value: hidden ? "•••" : money(account.opening_balance) })}</p>
     </section>
 
-    {sheet && <MovementSheet initialKind={sheet} initialAccountId={account.id} accounts={accounts} balances={balanceById} rates={settings.rates} onClose={() => setSheet(null)} />}
+    {sheet && <MovementSheet initialKind={sheet.kind} initialAccountId={sheet.from ?? account.id} initialToAccountId={sheet.to} accounts={accounts} balances={balanceById} rates={settings.rates}
+      budget={{ plan, movements, settings }} onClose={() => setSheet(null)} />}
   </div>;
 }

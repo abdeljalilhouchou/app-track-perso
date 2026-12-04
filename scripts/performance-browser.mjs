@@ -201,6 +201,15 @@ if (budgetMode) {
     ["income", current, null, 12500, null, "salary", "Salaire", 3], ["expense", current, null, 180, null, "restaurant", "Dîner", 1], ["expense", cash, null, 15, null, "groceries", "Café", 1],
     ["expense", current, null, 420.5, null, "groceries", null, 2], ["transfer", current, savings, 3000, 3000, null, null, 3], ["expense", euros, null, 12, null, "shopping", null, 2], ["expense", current, null, 250, null, "transport", null, 6],
   ].map(([kind, account_id, to_account_id, amount, to_amount, category, note, offset], index) => ({ id: `fedcba0${index}-0000-4000-8000-000000000000`, user_id: uid, kind, account_id, to_account_id, amount, to_amount, fee: 0, category, note, occurred_on: day(offset), created_at: `${day(offset)}T1${index}:00:00Z` }));
+  // Step 2: three budgets (one over, one that asks first, one with room), two income templates,
+  // a monthly savings plan and a goal on the savings account.
+  tables.budget_limits = [["restaurant", 150, "warn"], ["groceries", 500, "ask"], ["transport", 1500, "warn"]]
+    .map(([category, amount, on_exceed], index) => ({ id: `11111110-0000-4000-8000-00000000000${index}`, user_id: uid, category, amount, on_exceed, alert_at: [80, 100], pace_alert: true, carry_over: false, created_at: user.created_at, updated_at: user.created_at }));
+  tables.budget_limit_moves = [];
+  tables.budget_income_templates = [["Salaire", "salary", 12500, current, 1, "remind"], ["Loyer reçu", "rent", null, current, null, "keep"]]
+    .map(([name, category, amount, account_id, day_of_month, mode], position) => ({ id: `22222220-0000-4000-8000-00000000000${position}`, user_id: uid, name, icon: category, category, amount, account_id, day_of_month, mode, position, created_at: user.created_at, updated_at: user.created_at }));
+  tables.budget_savings_plans = [{ account_id: savings, user_id: uid, amount: 1000, day_of_month: 5, start_on: day(120), end_on: null, created_at: user.created_at, updated_at: user.created_at }];
+  tables.budget_goals = [{ id: "33333330-0000-4000-8000-000000000000", user_id: uid, name: "Voyage", target: 10000, saved: 4000, due_on: null, account_id: savings, position: 0, created_at: user.created_at, updated_at: user.created_at }];
 }
 let fixtureState = "normal";
 const mock = http.createServer((request, response) => {
@@ -229,7 +238,7 @@ const mock = http.createServer((request, response) => {
   // The reset-email request succeeds so the confirmation screen can be checked; nothing is stored.
   if (url.pathname === "/auth/v1/recover" && request.method === "POST") { response.end("{}"); return; }
   // The Budget campaign saves movements and settings: answered with a new id, nothing is stored.
-  if (budgetMode && request.method === "POST" && /^\/rest\/v1\/budget_(transactions|settings|accounts)$/.test(url.pathname)) {
+  if (budgetMode && request.method === "POST" && /^\/rest\/v1\/budget_[a-z_]+$/.test(url.pathname)) {
     request.resume();
     response.writeHead(201);
     const row = { id: `99999999-0000-4000-8000-${String(requests.length).padStart(12, "0")}` };

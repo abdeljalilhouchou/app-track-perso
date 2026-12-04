@@ -8,5 +8,5 @@ export default async function AccountPage({ params }: { params: Promise<{ id: st
   const [t, data, { id }] = await Promise.all([getT(), loadBudget(), params]);
   if (data.state === "schema") return <BudgetSchema title={t("budget.title")} text={t("budget.schema")} />;
   const account = data.accounts.find((item) => item.id === id) ?? null;
-  return <AccountView account={account} accounts={data.accounts} movements={data.movements} settings={data.settings} serverToday={format(new Date(), "yyyy-MM-dd")} />;
+  return <AccountView account={account} accounts={data.accounts} movements={data.movements} settings={data.settings} plan={data.plan} serverToday={format(new Date(), "yyyy-MM-dd")} />;
 }

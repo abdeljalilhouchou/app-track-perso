@@ -771,3 +771,13 @@ input[type="password"]::-ms-clear {
 .bk-rise { animation: bk-rise .9s var(--bk-ease) .1s backwards; transform-origin: 50% 100%; }
 @keyframes bk-rise { from { opacity: 0; transform: perspective(900px) rotateX(28deg) translateY(30px) scale(.94); } }
 @media (prefers-reduced-motion: reduce) { .bk-rise { animation: none; } }
+/* Budget step 2: rings and bars that fill in. */
+.bk-ring-fill { animation: bk-ring-fill 1.4s var(--bk-ease) .2s backwards; }
+@keyframes bk-ring-fill { from { stroke-dasharray: 0 var(--len); } }
+.bk-grow { transform-origin: left center; animation: bk-grow 1.1s var(--bk-ease) backwards; animation-delay: calc(var(--i, 0) * 90ms + 250ms); }
+[dir="rtl"] .bk-grow { transform-origin: right center; }
+@keyframes bk-grow { from { scale: 0 1; } }
+@media (prefers-reduced-motion: reduce) { .bk-ring-fill, .bk-grow { animation: none; } }
+.bk-shake { animation: bk-shake .7s ease .3s backwards; }
+@keyframes bk-shake { 0%, 100% { rotate: 0deg; } 20% { rotate: -12deg; } 40% { rotate: 10deg; } 60% { rotate: -7deg; } 80% { rotate: 4deg; } }
+@media (prefers-reduced-motion: reduce) { .bk-shake { animation: none; } }

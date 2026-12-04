@@ -102,6 +102,105 @@ export async function checkBudget({ send, evaluate, navigatePage, ready, until: 
   assert.ok(await evaluate("document.querySelector('[data-budget-account-form] .bk-card').classList.contains('bk-emerald')"), "savings default to emerald");
   await shot("new-account-fr-dark-390");
 
+  // ---- Step 2: budgets, the month, alerts, templates, savings ----
+  // The wallet shows the expected salary (a reminder template), the month entry and the first alert.
+  await go("/budget");
+  await until(() => evaluate("!!document.querySelector('[data-budget-month-entry]')"), "month entry on the wallet");
+  assert.ok(await evaluate("!!document.querySelector('[data-budget-expected=\"22222220-0000-4000-8000-000000000000\"]')"), "expected salary banner");
+  assert.ok(await evaluate("!!document.querySelector('[data-budget-wallet-alert]')"), "first alert on the wallet");
+  await noOverflow("wallet with plan 390");
+  await shot("wallet-plan-fr-dark-390", 1500);
+
+  // The expected salary opens the income sheet filled from its template.
+  await click("[data-budget-expected-add]");
+  await until(() => evaluate("document.querySelector('[data-budget-sheet]')?.dataset.budgetSheet === 'income' && !!document.querySelector('[data-budget-template-filled]')"), "income filled from the template");
+  assert.equal(await evaluate("document.querySelector('[data-budget-amount]').value.replace(/\\s/g, '')"), "12500", "template amount");
+  await shot("income-template-fr-dark-390");
+  await evaluate("document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))");
+  await until(() => evaluate("!document.querySelector('[data-budget-sheet]')"), "income sheet closed");
+
+  // An expense that goes past a budget set to "ask first": the question, then take it from Transport.
+  await click("[data-budget-action=expense]");
+  await until(() => evaluate("document.querySelector('[data-budget-sheet]')?.dataset.budgetSheet === 'expense'"), "expense sheet (ask)");
+  await type("[data-budget-amount]", "900");
+  await click("[data-budget-category=groceries]");
+  const beforeAsk = posts("budget_transactions");
+  await click("[data-budget-save]");
+  await until(() => evaluate("!!document.querySelector('[data-budget-ask]')"), "ask panel");
+  assert.equal(posts("budget_transactions"), beforeAsk, "nothing saved before the answer");
+  assert.ok(await evaluate("!!document.querySelector('[data-budget-take=transport]')"), "Transport offered as donor");
+  await shot("ask-fr-dark-390");
+  await click("[data-budget-take=transport]");
+  await until(() => evaluate("!!document.querySelector('.bk-burst')"), "coins after taking from Transport");
+  assert.equal(posts("budget_limit_moves"), 1, "budget moved once");
+  assert.equal(posts("budget_transactions"), beforeAsk + 1, "expense saved after the answer");
+  await until(() => evaluate("!document.querySelector('[data-budget-sheet], .bk-burst')"), "sheet closed after ask");
+  result.saved.push("ask-take");
+
+  // The month: three budgets, alerts, the previous month.
+  await go("/budget/mois");
+  await until(() => evaluate("document.querySelectorAll('[data-budget-limit-row]').length === 3"), "three budgets in the month");
+  await noOverflow("month 390");
+  await shot("month-fr-dark-390", 1500);
+  await click("[data-budget-month-prev]");
+  await until(() => evaluate("location.search.includes('m=')"), "previous month");
+  await shot("month-prev-fr-dark-390", 1200);
+
+  // One budget in detail: the restaurant one is over.
+  await go("/budget/budgets/restaurant");
+  await until(() => evaluate("!!document.querySelector('[data-budget-limit=restaurant]')"), "restaurant budget");
+  assert.ok(await evaluate("!!document.querySelector('.bk-line') && !!document.querySelector('[data-budget-limit=restaurant] [data-budget-movement]')"), "pace line and expenses");
+  await noOverflow("limit 390");
+  await shot("limit-fr-dark-390", 1500);
+
+  // A new budget: Shopping, 800, ask first.
+  await go("/budget/budgets/nouveau");
+  assert.ok(await evaluate("document.querySelector('[data-budget-limit-category=restaurant]').disabled"), "taken categories disabled");
+  await click("[data-budget-limit-category=shopping]");
+  await type("[data-budget-limit-amount]", "800");
+  await click("[data-budget-exceed=ask]");
+  await noOverflow("limit form 390");
+  await shot("limit-form-fr-dark-390");
+  await click("[data-budget-limit-save]");
+  await until(() => evaluate("location.pathname === '/budget/budgets/shopping'"), "to the new budget");
+  assert.equal(posts("budget_limits"), 1, "budget sent once");
+  result.saved.push("limit");
+
+  // Income templates: the list, then a new one.
+  await go("/budget/modeles");
+  await until(() => evaluate("document.querySelectorAll('[data-budget-template-row]').length === 2"), "two templates");
+  await shot("templates-fr-dark-390", 1200);
+  await click("[data-budget-template-new]");
+  await until(() => evaluate("!!document.querySelector('[data-budget-template-sheet]')"), "template sheet");
+  await type("[data-budget-template-name]", "Prime");
+  await type("[data-budget-template-amount]", "2000");
+  await click("[data-budget-template-mode=keep]");
+  await shot("template-sheet-fr-dark-390");
+  await click("[data-budget-template-save]");
+  await until(() => evaluate("!document.querySelector('[data-budget-template-sheet]')"), "template sheet closed");
+  assert.equal(posts("budget_income_templates"), 1, "template sent once");
+  result.saved.push("template");
+
+  // The savings account: its monthly plan and a goal, then put money aside.
+  await go(`/budget/compte/${savings}`);
+  await until(() => evaluate("!!document.querySelector('[data-budget-savings] [data-budget-plan]') && document.querySelectorAll('[data-budget-goal]').length === 1"), "plan and goal");
+  await noOverflow("savings 390");
+  await shot("savings-fr-dark-390", 1500);
+  await click("[data-budget-goal-add]");
+  await until(() => evaluate("!!document.querySelector('[data-budget-form-sheet]')"), "goal sheet");
+  await type("[data-budget-goal-name]", "Voiture");
+  await type("[data-budget-goal-target]", "60000");
+  await shot("goal-sheet-fr-dark-390");
+  await click("[data-budget-goal-save]");
+  await until(() => evaluate("!document.querySelector('[data-budget-form-sheet]')"), "goal sheet closed");
+  assert.equal(posts("budget_goals"), 1, "goal sent once");
+  result.saved.push("goal");
+  await click("[data-budget-put-aside]");
+  await until(() => evaluate("document.querySelector('[data-budget-sheet]')?.dataset.budgetSheet === 'transfer'"), "put aside opens a transfer");
+  await shot("put-aside-fr-dark-390");
+  await evaluate("document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))");
+  await until(() => evaluate("!document.querySelector('[data-budget-sheet]')"), "transfer closed");
+
   // The + menu: Money first, and a tile opens the income sheet on the wallet.
   await go("/dashboard");
   await until(() => evaluate("!!document.querySelector('[data-home-tile=budget]')"), "home tile");
@@ -141,6 +240,10 @@ export async function checkBudget({ send, evaluate, navigatePage, ready, until: 
   await until(() => evaluate("document.querySelectorAll('[data-budget-slot]').length === 4"), "arabic wallet");
   await noOverflow("wallet ar 360");
   await shot("wallet-ar-light-360", 2000);
+  await go("/budget/mois");
+  await until(() => evaluate("document.querySelectorAll('[data-budget-limit-row]').length === 3"), "arabic month");
+  await noOverflow("month ar 360");
+  await shot("month-ar-light-360", 1500);
   profile.language = "fr";
   await size(320); await go("/budget");
   await noOverflow("wallet 320");

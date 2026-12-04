@@ -7,7 +7,7 @@ import { Amount } from "@/components/budget/bank-card";
 import { deleteMovement } from "@/lib/actions/budget";
 import { effectOn, formatMoney, type Account, type Movement } from "@/lib/budget";
 
-const COLORS: Record<string, string> = {
+export const CATEGORY_COLORS: Record<string, string> = {
   groceries: "#f59e0b", restaurant: "#fb7185", transport: "#38bdf8", housing: "#a78bfa", bills: "#facc15",
   health: "#f472b6", leisure: "#c084fc", shopping: "#fb923c", sport: "#34d399", other: "#94a3b8",
   salary: "#34d399", bonus: "#6ee7b7", sale: "#5eead4", gift: "#f9a8d4", refund: "#93c5fd",
@@ -45,7 +45,7 @@ export function MovementRow({ movement, accounts, accountId, hidden, subtitle, c
   const title = movement.kind === "transfer"
     ? incoming ? t("budget.move.fromLabel", { name: from?.name ?? "—" }) : t("budget.move.toLabel", { name: to?.name ?? "—" })
     : movement.note || t(`budget.categories.${movement.category ?? "other"}`);
-  const color = movement.kind === "transfer" ? "#93c5fd" : COLORS[movement.category ?? "other"] ?? "#94a3b8";
+  const color = movement.kind === "transfer" ? "#93c5fd" : CATEGORY_COLORS[movement.category ?? "other"] ?? "#94a3b8";
   const remove = () => {
     if (!window.confirm(t("budget.move.removeConfirm"))) return;
     startTransition(async () => {
