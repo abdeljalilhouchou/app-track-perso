@@ -436,6 +436,31 @@ export type Database = {
         Update: Partial<Database["public"]["Tables"]["sleep_logs"]["Row"]>;
         Relationships: [];
       };
+      budget_settings: {
+        Row: { user_id: string; enabled: boolean; currency: string; rates: Json; updated_at: string };
+        Insert: Partial<Database["public"]["Tables"]["budget_settings"]["Row"]> & { user_id: string };
+        Update: Partial<Database["public"]["Tables"]["budget_settings"]["Row"]>;
+        Relationships: [];
+      };
+      budget_accounts: {
+        Row: {
+          id: string; user_id: string; name: string; kind: string; currency: string; opening_balance: number;
+          last4: string | null; style: string; position: number; archived: boolean; created_at: string; updated_at: string;
+        };
+        Insert: Partial<Database["public"]["Tables"]["budget_accounts"]["Row"]> & { user_id: string; name: string; kind: string; currency: string };
+        Update: Partial<Database["public"]["Tables"]["budget_accounts"]["Row"]>;
+        Relationships: [];
+      };
+      budget_transactions: {
+        Row: {
+          id: string; user_id: string; kind: string; account_id: string; to_account_id: string | null;
+          amount: number; to_amount: number | null; fee: number; category: string | null; note: string | null;
+          occurred_on: string; created_at: string;
+        };
+        Insert: Partial<Database["public"]["Tables"]["budget_transactions"]["Row"]> & { user_id: string; kind: string; account_id: string; amount: number; occurred_on: string };
+        Update: Partial<Database["public"]["Tables"]["budget_transactions"]["Row"]>;
+        Relationships: [];
+      };
       push_subscriptions: {
         Row: { id: string; user_id: string; endpoint: string; p256dh: string; auth: string; created_at: string };
         Insert: Partial<Database["public"]["Tables"]["push_subscriptions"]["Row"]> & { user_id: string; endpoint: string; p256dh: string; auth: string };

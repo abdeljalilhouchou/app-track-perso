@@ -93,7 +93,11 @@ export function track(event: string, properties?: Record<string, string | number
   if (client && getConsent() === "yes") client.capture(event, properties);
 }
 
+/** Budget pages are private: not even their visits are counted. */
+export const isPrivatePath = (path: string) => path === "/budget" || path.startsWith("/budget/");
+
 export function trackPage(path: string) {
+  if (isPrivatePath(path)) return;
   if (client && getConsent() === "yes") client.capture("$pageview", { $current_url: location.origin + cleanPath(path) });
 }
 

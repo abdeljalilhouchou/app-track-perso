@@ -21,6 +21,7 @@ const guideMode = process.argv.includes("--guide");
 const offlineMode = process.argv.includes("--offline");
 const analyticsMode = process.argv.includes("--analytics");
 const exercise3dMode = process.argv.includes("--exercise-3d");
+const budgetMode = process.argv.includes("--budget");
 /** What the app sent to the (mock) analytics service: path and body. */
 const analyticsRequests = [];
 const nutrition = process.argv.includes("--nutrition") || process.argv.includes("--home") || process.argv.includes("--review");
@@ -189,6 +190,18 @@ if (sportModules) {
   // Three results on the current step, so the skill offers its next one.
   tables.calisthenics_skill_logs = [[6, 18], [4, 22], [2, 25]].map(([offset, hold], index) => ({ id: `acacaca0-0000-4000-8000-00000000000${index}`, user_id: uid, skill_id: tables.calisthenics_skills[0].id, logged_on: day(offset), step_index: 0, reps: null, hold_seconds: hold, notes: "", created_at: `${day(offset)}T19:00:00Z` }));
 }
+if (budgetMode) {
+  const day = (offset) => { const date = new Date(); date.setDate(date.getDate() - offset); return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`; };
+  tables.budget_settings = [{ user_id: uid, enabled: true, currency: "MAD", rates: { EUR: 10.8, USD: 9.9 }, updated_at: user.created_at }];
+  // The current account is last, so it sits in front of the pile.
+  tables.budget_accounts = [["Épargne", "savings", "MAD", 22000, null, "emerald"], ["Compte en euros", "other", "EUR", 340, "0937", "graphite"], ["Espèces", "cash", "MAD", 1500, null, "sand"], ["Compte courant", "current", "MAD", 15000, "4821", "indigo"]]
+    .map(([name, kind, currency, opening_balance, last4, style], position) => ({ id: `abcdef0${position}-0000-4000-8000-000000000000`, user_id: uid, name, kind, currency, opening_balance, last4, style, position, archived: false, created_at: user.created_at, updated_at: user.created_at }));
+  const [savings, euros, cash, current] = tables.budget_accounts.map((account) => account.id);
+  tables.budget_transactions = [
+    ["income", current, null, 12500, null, "salary", "Salaire", 3], ["expense", current, null, 180, null, "restaurant", "Dîner", 1], ["expense", cash, null, 15, null, "groceries", "Café", 1],
+    ["expense", current, null, 420.5, null, "groceries", null, 2], ["transfer", current, savings, 3000, 3000, null, null, 3], ["expense", euros, null, 12, null, "shopping", null, 2], ["expense", current, null, 250, null, "transport", null, 6],
+  ].map(([kind, account_id, to_account_id, amount, to_amount, category, note, offset], index) => ({ id: `fedcba0${index}-0000-4000-8000-000000000000`, user_id: uid, kind, account_id, to_account_id, amount, to_amount, fee: 0, category, note, occurred_on: day(offset), created_at: `${day(offset)}T1${index}:00:00Z` }));
+}
 let fixtureState = "normal";
 const mock = http.createServer((request, response) => {
   const url = new URL(request.url, "http://localhost");
@@ -215,6 +228,14 @@ const mock = http.createServer((request, response) => {
   if (url.pathname.startsWith("/api/v2/product/")) { const known = url.pathname.includes("3017620422003"); response.end(JSON.stringify(known ? { status: 1, product: { code: "3017620422003", product_name: "Pâte à tartiner QA", brands: "QA Foods", serving_quantity: 15, nutriments: { "energy-kcal_100g": 539, proteins_100g: 6.3, carbohydrates_100g: 57.5, fat_100g: 30.9, sugars_100g: 56.3, fiber_100g: 0, sodium_100g: 0.04 } } } : { status: 0 })); return; }
   // The reset-email request succeeds so the confirmation screen can be checked; nothing is stored.
   if (url.pathname === "/auth/v1/recover" && request.method === "POST") { response.end("{}"); return; }
+  // The Budget campaign saves movements and settings: answered with a new id, nothing is stored.
+  if (budgetMode && request.method === "POST" && /^\/rest\/v1\/budget_(transactions|settings|accounts)$/.test(url.pathname)) {
+    request.resume();
+    response.writeHead(201);
+    const row = { id: `99999999-0000-4000-8000-${String(requests.length).padStart(12, "0")}` };
+    response.end(JSON.stringify(request.headers.accept?.includes("application/vnd.pgrst.object+json") ? row : [row]));
+    return;
+  }
   if (request.method !== "GET" && request.method !== "HEAD") { response.writeHead(405); response.end("{}"); return; }
   const table = url.pathname.split("/")[3];
   if (fixtureState === "failure" && table === "workouts") { response.writeHead(503); response.end(JSON.stringify({ message: "QA_LOCAL_READ_FAILURE" })); return; }
@@ -328,7 +349,7 @@ try {
   await navigatePage(`http://127.0.0.1:${appPort}/sport`);
   await ready("/sport");
   console.log("Sport Hub loaded with local fixtures.");
-  if (!anatomyOnly && !exerciseMedia && !exercisePremiumV4 && !sportModules && !accountMenu && !authIntro && !sessionCards && !mood && !nutrition && !habitsMode && !home && !musculation && !reviewMode && !notificationsMode && !offlineMode && !analyticsMode && !exercise3dMode && !guideMode) {
+  if (!anatomyOnly && !exerciseMedia && !exercisePremiumV4 && !sportModules && !accountMenu && !authIntro && !sessionCards && !mood && !nutrition && !habitsMode && !home && !musculation && !reviewMode && !notificationsMode && !offlineMode && !analyticsMode && !exercise3dMode && !guideMode && !budgetMode) {
   assert.ok(await evaluate("document.body.innerText.includes('QA Dos & Biceps')"));
   for (const width of [320, 360, 375, 390, 430, 768, 1440]) {
     await send("Emulation.setDeviceMetricsOverride", { width, height: 900, deviceScaleFactor: 1, mobile: width < 768 });
@@ -571,6 +592,10 @@ try {
     const { checkOffline } = await import("./offline-browser-checks.mjs");
     await checkOffline({ send, evaluate, navigatePage, ready, until, pause, results, profile, output, appPort, mockPort });
   }
+  if (budgetMode) {
+    const { checkBudget } = await import("./budget-browser-checks.mjs");
+    await checkBudget({ send, evaluate, navigatePage, ready, until, pause, results, profile, tables, requests, output, appPort });
+  }
   if (guideMode) {
     const { checkGuide } = await import("./guide-browser-checks.mjs");
     await checkGuide({ send, evaluate, navigatePage, ready, until, pause, results, profile, output, appPort });
@@ -599,7 +624,7 @@ try {
     const { checkExerciseExperience } = await import("./exercise-experience-v3-browser-checks.mjs");
     await checkExerciseExperience({ send, evaluate, navigatePage, ready, until, pause, results, profile, requests, networkRequests, output, appPort });
   }
-  results.writes = requests.filter((request) => !["GET", "HEAD"].includes(request.method) && !(analyticsMode && /^\/(e|i|batch|flags|decide|s)(\/|$)/.test(request.resource)) && !(authIntro && ["/auth/v1/logout", "/auth/v1/token", "/auth/v1/recover"].includes(request.resource)) && !(guideMode && request.method === "PATCH" && request.resource === "/rest/v1/profiles"));
+  results.writes = requests.filter((request) => !["GET", "HEAD"].includes(request.method) && !(analyticsMode && /^\/(e|i|batch|flags|decide|s)(\/|$)/.test(request.resource)) && !(authIntro && ["/auth/v1/logout", "/auth/v1/token", "/auth/v1/recover"].includes(request.resource)) && !(guideMode && request.method === "PATCH" && request.resource === "/rest/v1/profiles") && !(budgetMode && request.method === "POST" && /^\/rest\/v1\/budget_/.test(request.resource)));
   assert.deepEqual(results.writes, []);
   if (!sportModules && !reviewMode) assert.ok(!requests.some((request) => /calisthenics_|running_/.test(request.resource)), "Disabled disciplines queried their schema");
   assert.deepEqual(results.consoleErrors, []);

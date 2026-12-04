@@ -11,6 +11,7 @@ import { nutritionAr, nutritionEn, nutritionFr } from "./modules/nutrition";
 import { moodAr, moodEn, moodFr } from "./modules/mood";
 import { homeAr, homeEn, homeFr } from "./modules/home";
 import { sleepAr, sleepEn, sleepFr } from "./modules/sleep";
+import { budgetAr, budgetEn, budgetFr } from "./modules/budget";
 import { reviewAr, reviewEn, reviewFr } from "./modules/review";
 import { notifyAr, notifyEn, notifyFr } from "./modules/notify";
 import { offlineAr, offlineEn, offlineFr } from "./modules/offline";
@@ -209,6 +210,7 @@ const fr = {
   mood: moodFr,
   home: homeFr,
   sleep: sleepFr,
+  budget: budgetFr,
   review: reviewFr,
   notify: notifyFr,
   offline: offlineFr,
@@ -401,6 +403,7 @@ const en: Dictionary = {
   mood: moodEn,
   home: homeEn,
   sleep: sleepEn,
+  budget: budgetEn,
   review: reviewEn,
   notify: notifyEn,
   offline: offlineEn,
@@ -593,6 +596,7 @@ const ar: Dictionary = {
   mood: moodAr,
   home: homeAr,
   sleep: sleepAr,
+  budget: budgetAr,
   review: reviewAr,
   notify: notifyAr,
   offline: offlineAr,

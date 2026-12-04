@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useState, useTransition, type CSSProperties } from "react";
 import Link from "next/link";
 import { useT } from "@/components/language-provider";
 import { useActionToast } from "@/components/toast/use-action-toast";
@@ -17,7 +17,13 @@ const PATHS = {
 const Icon = ({ name, color }: { name: keyof typeof PATHS; color: string }) => <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden>{PATHS[name]}</svg>;
 
 /** The centre "+" of the floating menu: log last night, note the mood, add a food, or +250 ml of water. */
-export function QuickAddMenu() {
+const MONEY = [
+  { kind: "expense", path: "M12 5v14M6 13l6 6 6-6", gradient: "linear-gradient(160deg, #fb7185 0%, #e11d48 100%)", glow: "#e11d48" },
+  { kind: "income", path: "M12 19V5M6 11l6-6 6 6", gradient: "linear-gradient(160deg, #4ade80 0%, #059669 100%)", glow: "#059669" },
+  { kind: "transfer", path: "M4 8h14l-3-3M20 16H6l3 3", gradient: "linear-gradient(160deg, #818cf8 0%, #4338ca 100%)", glow: "#4338ca" },
+] as const;
+
+export function QuickAddMenu({ budgetEnabled = false }: { budgetEnabled?: boolean }) {
   const t = useT();
   const run = useActionToast();
   const online = useOnline();
@@ -44,6 +50,20 @@ export function QuickAddMenu() {
       <button type="button" aria-label={t("home.quick.close")} onClick={close} className="fixed inset-0 z-40 bg-black/35 backdrop-blur-[2px] md:hidden" />
       <div id="quick-add-panel" role="dialog" aria-label={t("home.quick.label")} className="quick-add-panel md:hidden" data-quick-add-panel>
         <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-foreground-muted">{t("home.quick.label")}</p>
+        {/* Money first when the Budget module is on: three coloured tiles that open the add sheet. */}
+        {budgetEnabled && <p className="mb-2 text-[11px] font-bold uppercase tracking-[.1em] text-foreground-muted">{t("budget.quick.money")}</p>}
+        {budgetEnabled && <div className="mb-4 grid grid-cols-3 gap-2.5" data-quick-money>
+          {MONEY.map(({ kind, path, gradient, glow }, index) => online
+            ? <Link key={kind} href={`/budget?add=${kind}`} onClick={close} className="quick-money-tile" style={{ background: gradient, boxShadow: `inset 0 1px 0 rgba(255,255,255,.35), 0 18px 30px -18px ${glow}`, ["--i" as string]: index } as CSSProperties} data-quick-budget={kind}>
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={path} /></svg>
+                <span><span className="block text-[15px] font-bold">{t(`budget.quick.${kind}`)}</span><span className="block text-[11px] font-medium opacity-85">{t(`budget.quick.${kind}Hint`)}</span></span>
+              </Link>
+            : <span key={kind} aria-disabled="true" className="quick-money-tile cursor-not-allowed opacity-50" style={{ background: gradient } as CSSProperties}>
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={path} /></svg>
+                <span><span className="block text-[15px] font-bold">{t(`budget.quick.${kind}`)}</span><span className="block text-[11px] font-medium opacity-85">{t("offline.needsNetwork")}</span></span>
+              </span>)}
+        </div>}
+        {budgetEnabled && <p className="mb-2 text-[11px] font-bold uppercase tracking-[.1em] text-foreground-muted">{t("budget.quick.wellbeing")}</p>}
         <div className="grid grid-cols-2 gap-2.5">
           <button type="button" onClick={() => { close(); setSleep(true); }} className={tile} style={{ borderColor: "color-mix(in srgb, #818cf8 40%, var(--border))", background: "color-mix(in srgb, #818cf8 10%, var(--surface))" }} data-quick-sleep><Icon name="night" color="#818cf8" />{t("sleep.quick.night")}<span className={hint}>{t("sleep.quick.nightHint")}</span></button>
           <Link href="/humeur#checkin" onClick={close} className={tile}><Icon name="mood" color="var(--mood)" />{t("home.quick.mood")}<span className={hint}>{t("sleep.quick.moodHint")}</span></Link>

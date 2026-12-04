@@ -15,6 +15,10 @@ function GuideIcon({ className }: { className?: string }) {
   return <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M4 19.5V5a2 2 0 0 1 2-2h13v16H6.5A2.5 2.5 0 0 0 4 21.5v-2z" /><path d="M9 8h6M9 12h4" /></svg>;
 }
 
+function ModulesIcon({ className }: { className?: string }) {
+  return <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden><rect x="3" y="3" width="7" height="7" rx="1.5" /><rect x="14" y="3" width="7" height="7" rx="1.5" /><rect x="3" y="14" width="7" height="7" rx="1.5" /><path d="M17.5 14v7M14 17.5h7" /></svg>;
+}
+
 export default async function ProfilPage() {
   const supabase = await createClient();
   const user = await getCurrentUser();
@@ -41,6 +45,7 @@ export default async function ProfilPage() {
     { href: "/profil/parametres", label: dict.nav.settings, Icon: SettingsIcon },
     { href: "/profil/badges", label: dict.nav.badges, Icon: AwardIcon, detail: t("profile.badgesUnlocked", { unlocked: unlockedBadges.length, total: BADGES.length }) },
     { href: "/profil/guide", label: t("guide.page.title"), Icon: GuideIcon, detail: t("guide.page.linkHint") },
+    { href: "/profil/modules", label: t("budget.modules.link"), Icon: ModulesIcon, detail: t("budget.modules.linkDetail") },
   ];
 
   return (

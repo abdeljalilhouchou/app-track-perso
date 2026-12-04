@@ -28,3 +28,13 @@ export const getOnboarding = cache(async (): Promise<unknown> => {
   const { data, error } = await supabase.from("profiles").select("onboarding").eq("id", user.id).maybeSingle();
   return error ? null : (data?.onboarding ?? null);
 });
+
+/** The Budget module's settings; `{ enabled: false }` when they can't be read (migration not run yet). */
+export const getBudgetSettings = cache(async (): Promise<{ enabled: boolean; currency: unknown; rates: unknown } | null> => {
+  const user = await getCurrentUser();
+  if (!user) return null;
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("budget_settings").select("enabled, currency, rates").eq("user_id", user.id).maybeSingle();
+  if (error) return null;
+  return data ?? { enabled: false, currency: "MAD", rates: null };
+});

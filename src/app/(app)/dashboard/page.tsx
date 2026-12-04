@@ -14,6 +14,8 @@ import { PushInvite } from "@/components/notifications/push-invite";
 import { FirstSteps } from "@/components/onboarding/first-steps";
 import { getLanguage, getT } from "@/lib/i18n/get-dictionary";
 import { fetchAllRows } from "@/lib/paging";
+import { loadBudgetSummary } from "@/lib/budget-data";
+import { BudgetTile } from "@/components/budget/budget-tile";
 
 export default async function DashboardPage() {
   const supabase = await createClient();
@@ -38,6 +40,7 @@ export default async function DashboardPage() {
     todayWaterResult,
     weightLogs,
     stats,
+    budget,
   ] = await Promise.all([
     getT(),
     getLanguage(),
@@ -74,6 +77,7 @@ export default async function DashboardPage() {
         .order("entry_date").order("id").range(from, to)
     ),
     computeProfileStats(supabase, user.id),
+    loadBudgetSummary(todayStr.slice(0, 7)),
   ]);
 
   // First steps: has the person ever done each of these? (One row is enough to know.)
@@ -191,6 +195,7 @@ export default async function DashboardPage() {
       <div className="space-y-5" data-home-side>
       <QuickActions />
       <ModuleTiles data={tiles} />
+      {budget && <BudgetTile summary={budget} />}
       {!isNew && (
         // Monday and Tuesday the review opens as a story; the rest of the week, as the page.
         <Link href={isoDay <= 2 ? "/bilan?story=1" : "/bilan"} className="glass-card glow-left flex items-center gap-3.5 p-4 transition hover:brightness-105" style={{ "--glow": "var(--accent)" } as CSSProperties} data-home-review>
