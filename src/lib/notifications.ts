@@ -4,10 +4,12 @@
  * A notification only goes out when it is useful: once a thing is done, nothing is sent.
  */
 
-export const NOTIFY_KINDS = ["habits", "streak", "mood", "sleep", "water", "review"] as const;
+export const NOTIFY_KINDS = ["habits", "streak", "mood", "sleep", "water", "review", "budget", "income"] as const;
+/** Kinds that belong to the Budget module: offered only when it is on. */
+export const BUDGET_KINDS: readonly NotifyKind[] = ["budget", "income"];
 export type NotifyKind = (typeof NOTIFY_KINDS)[number];
 /** Most useful first: when the daily cap is reached, these win. */
-const PRIORITY: NotifyKind[] = ["streak", "habits", "sleep", "mood", "review", "water"];
+const PRIORITY: NotifyKind[] = ["streak", "income", "budget", "habits", "sleep", "mood", "review", "water"];
 
 export type KindSetting = { on: boolean; time: string };
 export type NotifySettings = {
@@ -33,6 +35,8 @@ export const DEFAULT_KINDS: Record<NotifyKind, KindSetting> = {
   sleep: { on: true, time: "08:30" },
   water: { on: false, time: "15:00" },
   review: { on: true, time: "09:00" },
+  budget: { on: true, time: "19:00" },
+  income: { on: true, time: "09:00" },
 };
 
 export const DEFAULT_SETTINGS: NotifySettings = {
@@ -87,14 +91,16 @@ const isMonday = (date: string) => new Date(`${date}T12:00:00Z`).getUTCDay() ===
 /**
  * The kinds whose time has come (up to two hours late), not sent yet today, outside quiet
  * hours, the weekly review only on Mondays; most useful first and within the daily cap.
+ * `without`: kinds that do not apply to this person (the Budget ones when the module is off),
+ * so they never take a place under the cap.
  */
-export function dueKinds(settings: NotifySettings, date: string, time: string, sentToday: readonly string[]): NotifyKind[] {
+export function dueKinds(settings: NotifySettings, date: string, time: string, sentToday: readonly string[], without: readonly NotifyKind[] = []): NotifyKind[] {
   if (!settings.enabled) return [];
   if (settings.quietOn && inQuietHours(time, settings.quietFrom, settings.quietTo)) return [];
   const now = minutes(time);
   const due = PRIORITY.filter((kind) => {
     const k = settings.kinds[kind];
-    if (!k.on || sentToday.includes(kind)) return false;
+    if (!k.on || sentToday.includes(kind) || without.includes(kind)) return false;
     if (kind === "review" && !isMonday(date)) return false;
     const late = now - minutes(k.time);
     return late >= 0 && late <= CATCH_UP_MINUTES;
@@ -111,6 +117,10 @@ export type DayFacts = {
   moodLogged?: boolean;
   sleepLogged?: boolean;
   water?: { ml: number; goal: number };
+  /** The budget alert to send (amounts already written in the person's currency). */
+  budget?: { category: string; name: string; kind: "level" | "over" | "pace"; level?: number; value: string; days: number } | null;
+  /** Names of the incomes expected today. */
+  incomes?: string[];
 };
 
 export type Message = { title: string; body: string; url: string };
@@ -141,5 +151,16 @@ export function messageFor(kind: NotifyKind, facts: DayFacts, t: T, number: (n: 
     }
     case "review":
       return { title: m("title"), body: m("body"), url: "/bilan?story=1" };
+    case "budget": {
+      const b = facts.budget;
+      if (!b) return null;
+      const vars = { name: b.name, level: b.level ?? 0, value: b.value, days: b.days };
+      return { title: m(`${b.kind}Title`, vars), body: m(`${b.kind}Body`, vars), url: `/budget/budgets/${b.category}` };
+    }
+    case "income": {
+      const names = facts.incomes ?? [];
+      if (!names.length) return null;
+      return { title: m("title"), body: names.length === 1 ? m("one", { name: names[0] }) : m("many", { count: names.length, names: names.slice(0, 2).join(", ") + (names.length > 2 ? "…" : "") }), url: "/budget" };
+    }
   }
 }

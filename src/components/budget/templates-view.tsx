@@ -70,7 +70,7 @@ function TemplateSheet({ template, accounts, onClose }: { template: IncomeTempla
       <label className="budget-field"><span>{m("name")}</span><input maxLength={40} value={name} onChange={(event) => setName(event.target.value)} placeholder={m("namePlaceholder")} className="budget-input" data-budget-template-name /></label>
 
       <fieldset><legend className={legend}>{m("icon")}</legend>
-        <div className="flex flex-wrap gap-1.5">{INCOME_CATEGORIES.map((item) => <button key={item} type="button" aria-pressed={category === item} onClick={() => setCategory(item)} className="budget-chip flex items-center gap-1.5" style={{ ["--chip" as string]: "#34d399" } as CSSProperties}>
+        <div className="flex flex-wrap gap-1.5">{INCOME_CATEGORIES.map((item) => <button key={item} type="button" aria-pressed={category === item} onClick={() => setCategory(item)} className="budget-chip bk-chosen flex items-center gap-1.5" style={{ ["--chip" as string]: "#34d399" } as CSSProperties}>
           <CategoryIcon category={item} size={22} />{t(`budget.categories.${item}`)}</button>)}</div>
       </fieldset>
 
@@ -95,7 +95,7 @@ function TemplateSheet({ template, accounts, onClose }: { template: IncomeTempla
 
       <fieldset className="space-y-2"><legend className={legend}>{m("title")}</legend>
         {TEMPLATE_MODES.map((item) => <button key={item} type="button" disabled={!modeAllowed(item)} aria-pressed={chosenMode === item} onClick={() => setMode(item)}
-          className="flex w-full items-start gap-3 rounded-2xl border p-3 text-start transition disabled:opacity-40" style={chosenMode === item ? { borderColor: "#34d399", background: "rgba(52,211,153,.1)" } : { borderColor: "#2b2b37" }} data-budget-template-mode={item}>
+          className="bk-chosen flex w-full items-start gap-3 rounded-2xl border p-3 text-start transition disabled:opacity-40" style={chosenMode === item ? { borderColor: "#34d399", background: "rgba(52,211,153,.1)" } : { borderColor: "#2b2b37" }} data-budget-template-mode={item}>
           <span className={`mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full border-2 ${chosenMode === item ? "border-[#34d399]" : "border-[#3a3a4a]"}`} aria-hidden>{chosenMode === item && <span className="h-2.5 w-2.5 rounded-full bg-[#34d399]" />}</span>
           <span><span className="block text-sm font-semibold text-white">{m(item)}</span><span className="block text-xs text-[#a1a1b5]">{m(`${item}Hint`)}</span></span>
         </button>)}

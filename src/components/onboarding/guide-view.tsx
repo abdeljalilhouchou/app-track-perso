@@ -8,12 +8,12 @@ import { useOnboarding } from "./onboarding-root";
 
 const COLORS: Record<ModuleKey, string> = {
   dashboard: "var(--accent)", habits: "var(--habit)", sport: "var(--sport)", nutrition: "var(--nutrition)",
-  humeur: "var(--mood)", sommeil: "#818cf8", bilan: "var(--accent)", profil: "var(--foreground-muted)",
+  humeur: "var(--mood)", sommeil: "#818cf8", bilan: "var(--accent)", budget: "#34d399", profil: "var(--foreground-muted)",
 };
 const normalize = (text: string) => text.toLocaleLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
 
 /** The Guide page: replay the welcome screens, search the tips, open a module's tips and replay its tour. */
-export function GuideView() {
+export function GuideView({ budgetEnabled = false }: { budgetEnabled?: boolean }) {
   const { t } = useLanguage();
   const onboarding = useOnboarding();
   const [query, setQuery] = useState("");
@@ -21,7 +21,7 @@ export function GuideView() {
   const p = (key: string, vars?: Record<string, string | number>) => t(`guide.page.${key}`, vars);
   const tips = (module: ModuleKey) => [1, 2, 3].map((n) => p(`modules.${module}.tip${n}`));
   const words = normalize(query).split(/\s+/).filter((word) => word.length > 2);
-  const shown = MODULES.filter((module) => !words.length || words.some((word) => normalize([p(`modules.${module}.name`), ...tips(module)].join(" ")).includes(word)));
+  const shown = MODULES.filter((module) => module !== "budget" || budgetEnabled).filter((module) => !words.length || words.some((word) => normalize([p(`modules.${module}.name`), ...tips(module)].join(" ")).includes(word)));
 
   return (
     <div className="space-y-4">

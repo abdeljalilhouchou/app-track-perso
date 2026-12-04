@@ -5,10 +5,10 @@ import { useEffect, useRef, useState, useTransition, type CSSProperties } from "
 import { useLanguage } from "@/components/language-provider";
 import { useToast } from "@/components/toast/toast-provider";
 import { removePushSubscription, savePushSubscription, saveNotificationSettings, sendTestNotification } from "@/lib/actions/notifications";
-import { NOTIFY_KINDS, type NotifyKind, type NotifySettings } from "@/lib/notifications";
+import { BUDGET_KINDS, NOTIFY_KINDS, type NotifyKind, type NotifySettings } from "@/lib/notifications";
 import { currentSubscription, deviceTimezone, pushSupport, subscribePush, unsubscribePush, type PushSupport } from "@/lib/push-client";
 
-const COLORS: Record<NotifyKind, string> = { habits: "var(--habit)", streak: "var(--nutrition)", mood: "var(--mood)", sleep: "var(--accent)", water: "var(--water)", review: "var(--accent)" };
+const COLORS: Record<NotifyKind, string> = { habits: "var(--habit)", streak: "var(--nutrition)", mood: "var(--mood)", sleep: "var(--accent)", water: "var(--water)", review: "var(--accent)", budget: "#fb923c", income: "#34d399" };
 const ICONS: Record<NotifyKind, string> = {
   habits: "M12 3l2.6 5.6 6 .9-4.4 4.2 1 6-5.2-2.8L6.8 19.7l1-6L3.4 9.5l6-.9z",
   streak: "M12 2c1 4 5 6 5 11a5 5 0 0 1-10 0c0-3 2-4 2-7 2 1 3 3 3 3s1-3 0-7z",
@@ -16,6 +16,8 @@ const ICONS: Record<NotifyKind, string> = {
   sleep: "M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z",
   water: "M12 2.7s6 6.3 6 11.3a6 6 0 0 1-12 0c0-5 6-11.3 6-11.3z",
   review: "M4 20V10M10 20V4M16 20v-7M22 20H2",
+  budget: "M12 9v4M12 17h.01M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z",
+  income: "M12 19V5M5 12l7-7 7 7",
 };
 
 function Switch({ on, label, onChange, disabled, color = "var(--accent)", data }: { on: boolean; label: string; onChange: () => void; disabled?: boolean; color?: string; data?: string }) {
@@ -27,7 +29,7 @@ function Switch({ on, label, onChange, disabled, color = "var(--accent)", data }
 
 const timeInput = "min-h-11 rounded-xl border border-border bg-surface px-3 text-[15px] font-bold tabular-nums text-foreground [color-scheme:light_dark]";
 
-export function NotificationSettings({ initial, schemaReady }: { initial: NotifySettings; schemaReady: boolean }) {
+export function NotificationSettings({ initial, schemaReady, budgetEnabled = false }: { initial: NotifySettings; schemaReady: boolean; budgetEnabled?: boolean }) {
   const { t } = useLanguage();
   const n = (key: string, vars?: Record<string, string | number>) => t(`notify.${key}`, vars);
   const toast = useToast();
@@ -111,7 +113,7 @@ export function NotificationSettings({ initial, schemaReady }: { initial: Notify
       </div>
 
       <div className="space-y-2.5">
-        {NOTIFY_KINDS.map((kind) => {
+        {NOTIFY_KINDS.filter((kind) => budgetEnabled || !BUDGET_KINDS.includes(kind)).map((kind) => {
           const k = settings.kinds[kind];
           const on = k.on && active;
           const color = COLORS[kind];

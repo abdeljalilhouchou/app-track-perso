@@ -21,6 +21,8 @@ export const notifyFr = {
     sleep: { title: "Ta nuit", when: "Le matin, si elle n’est pas notée", example: "Bien dormi ? Note ta nuit en 5 secondes." },
     water: { title: "Eau", when: "L’après-midi, si tu es à moins de la moitié de ton objectif", example: "Tu en es à 0,8 L sur 2 L. Un grand verre maintenant ?" },
     review: { title: "Bilan de la semaine", when: "Le lundi matin", example: "Ton bilan de la semaine est prêt." },
+    budget: { title: "Alertes budget", when: "Le soir, quand un budget atteint un seuil ou va trop vite · une fois par seuil et par mois", example: "Budget Restaurant · 80 % : il te reste 300 MAD pour 12 jours." },
+    income: { title: "Revenus attendus", when: "Le jour où un revenu de tes modèles est attendu", example: "« Salaire » est attendu aujourd’hui. Confirme-le en un geste." },
   },
   calm: "Calme",
   quiet: "Heures calmes",
@@ -56,6 +58,8 @@ export const notifyFr = {
     sleep: { title: "Ta nuit", body: "Bien dormi ? Note ta nuit en 5 secondes." },
     water: { title: "Eau", body: "Tu en es à {done} L sur {goal} L. Un grand verre maintenant ?" },
     review: { title: "Bilan de la semaine", body: "Ton bilan est prêt : ton score, ce qui a marché et ton objectif." },
+    budget: { overTitle: "Budget {name} dépassé", overBody: "{value} au-dessus, avec encore {days} jours dans le mois.", levelTitle: "Budget {name} · {level} %", levelBody: "Il te reste {value} pour {days} jours.", paceTitle: "{name} : ça va vite", paceBody: "À ce rythme, tu dépasses de {value} à la fin du mois." },
+    income: { title: "Revenu attendu", one: "« {name} » est attendu aujourd’hui. Confirme-le en un geste.", many: "{count} revenus attendus aujourd’hui : {names}" },
   },
 };
 
@@ -82,6 +86,8 @@ export const notifyEn: typeof notifyFr = {
     sleep: { title: "Your night", when: "In the morning, if it isn't logged", example: "Slept well? Log your night in 5 seconds." },
     water: { title: "Water", when: "In the afternoon, if you're under half your goal", example: "You're at 0.8 L of 2 L. A big glass now?" },
     review: { title: "Weekly review", when: "Monday morning", example: "Your weekly review is ready." },
+    budget: { title: "Budget alerts", when: "In the evening, when a budget reaches a level or goes too fast · once per level and month", example: "Restaurant budget · 80 %: 300 MAD left for 12 days." },
+    income: { title: "Expected incomes", when: "On the day an income from your templates is expected", example: "“Salary” is expected today. Confirm it in one tap." },
   },
   calm: "Quiet",
   quiet: "Quiet hours",
@@ -117,6 +123,8 @@ export const notifyEn: typeof notifyFr = {
     sleep: { title: "Your night", body: "Slept well? Log your night in 5 seconds." },
     water: { title: "Water", body: "You're at {done} L of {goal} L. A big glass now?" },
     review: { title: "Weekly review", body: "Your review is ready: your score, what worked and your goal." },
+    budget: { overTitle: "{name} budget exceeded", overBody: "{value} over, with {days} days still to go this month.", levelTitle: "{name} budget · {level} %", levelBody: "{value} left for {days} days.", paceTitle: "{name}: going fast", paceBody: "At this pace, you’ll be {value} over by the end of the month." },
+    income: { title: "Income expected", one: "“{name}” is expected today. Confirm it in one tap.", many: "{count} incomes expected today: {names}" },
   },
 };
 
@@ -143,6 +151,8 @@ export const notifyAr: typeof notifyFr = {
     sleep: { title: "ليلتك", when: "في الصباح، إذا لم تُسجَّل", example: "هل نمت جيدًا؟ سجّل ليلتك في 5 ثوانٍ." },
     water: { title: "الماء", when: "بعد الظهر، إذا كنت دون نصف هدفك", example: "شربت 0.8 ل من 2 ل. كوب كبير الآن؟" },
     review: { title: "حصيلة الأسبوع", when: "صباح الاثنين", example: "حصيلة أسبوعك جاهزة." },
+    budget: { title: "تنبيهات الميزانية", when: "مساءً، عندما تبلغ ميزانية عتبة أو تسير بسرعة · مرة لكل عتبة وشهر", example: "ميزانية المطعم · 80 %: يتبقى لك 300 MAD لـ 12 يومًا." },
+    income: { title: "المداخيل المتوقعة", when: "في يوم دخل متوقع من نماذجك", example: "«الراتب» متوقع اليوم. أكّده بلمسة." },
   },
   calm: "الهدوء",
   quiet: "ساعات الهدوء",
@@ -178,5 +188,7 @@ export const notifyAr: typeof notifyFr = {
     sleep: { title: "ليلتك", body: "هل نمت جيدًا؟ سجّل ليلتك في 5 ثوانٍ." },
     water: { title: "الماء", body: "شربت {done} ل من {goal} ل. كوب كبير الآن؟" },
     review: { title: "حصيلة الأسبوع", body: "حصيلتك جاهزة: نتيجتك، ما نجح وهدفك." },
+    budget: { overTitle: "تم تجاوز ميزانية {name}", overBody: "{value} فوقها، مع {days} يومًا متبقية في الشهر.", levelTitle: "ميزانية {name} · {level} %", levelBody: "يتبقى لك {value} لـ {days} يومًا.", paceTitle: "{name}: الإنفاق سريع", paceBody: "بهذا الإيقاع، ستتجاوز بـ {value} في نهاية الشهر." },
+    income: { title: "دخل متوقع", one: "«{name}» متوقع اليوم. أكّده بلمسة.", many: "{count} مداخيل متوقعة اليوم: {names}" },
   },
 };

@@ -509,6 +509,12 @@ export type Database = {
         Update: Partial<Database["public"]["Tables"]["notification_log"]["Row"]>;
         Relationships: [];
       };
+      budget_alert_log: {
+        Row: { user_id: string; month: string; category: string; alert: string; sent_at: string };
+        Insert: Partial<Database["public"]["Tables"]["budget_alert_log"]["Row"]> & { user_id: string; month: string; category: string; alert: string };
+        Update: Partial<Database["public"]["Tables"]["budget_alert_log"]["Row"]>;
+        Relationships: [];
+      };
       weekly_goals: {
         Row: { user_id: string; week_start: string; goal_key: string; target: number; created_at: string; updated_at: string };
         Insert: Partial<Database["public"]["Tables"]["weekly_goals"]["Row"]> & { user_id: string; week_start: string; goal_key: string; target: number };

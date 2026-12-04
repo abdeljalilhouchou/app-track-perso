@@ -315,3 +315,24 @@ export function validateGoalInput(input: Record<string, unknown>): GoalInput | n
 export function toMovementTemplateRow(template: IncomeTemplate, userId: string, date: string) {
   return { user_id: userId, kind: "income", account_id: template.account_id, amount: template.amount ?? 0, category: template.category, note: template.name, occurred_on: date, template_id: template.id };
 }
+
+/* ---------- Push notifications ---------- */
+
+/** How an alert is remembered once sent: each one goes out once per category and month. */
+export function alertKey(alert: BudgetAlert): string {
+  return alert.kind === "level" ? `level-${alert.level}` : alert.kind;
+}
+
+/**
+ * The budget alert worth a notification now: the most urgent one not sent yet this month.
+ * Going over makes the lower levels of the same category old news.
+ */
+export function nextBudgetAlert(alerts: BudgetAlert[], sent: readonly { category: string; alert: string }[]): BudgetAlert | null {
+  const done = new Set(sent.map((item) => `${item.category}:${item.alert}`));
+  return alerts.find((alert) => !done.has(`${alert.category}:${alertKey(alert)}`)) ?? null;
+}
+
+/** Incomes expected exactly today (reminded or automatic) and not added yet this month. */
+export function incomesDueToday(templates: IncomeTemplate[], movements: Movement[], today: string): IncomeTemplate[] {
+  return dueTemplates(templates, movements, today).filter((template) => template.day_of_month !== null && dayIn(today.slice(0, 7), template.day_of_month) === today);
+}

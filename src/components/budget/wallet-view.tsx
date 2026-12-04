@@ -151,7 +151,7 @@ export function WalletView({ settings, accounts, movements, plan = null, serverT
           </div>
         </section>
 
-        <nav aria-label={t("budget.title")} className="grid grid-cols-4 gap-2">
+        <nav aria-label={t("budget.title")} className="grid grid-cols-4 gap-2" data-budget-actions>
           {ACTIONS.map(({ kind, color, path }, index) => <button key={kind} type="button" tabIndex={open ? -1 : 0} disabled={!accounts.length || (kind === "transfer" && accounts.length < 2)}
             onClick={() => setSheet({ kind })} className="bk-press flex flex-col items-center gap-1.5 text-xs font-medium text-foreground disabled:opacity-40" data-budget-action={kind}>
             <span className="bk-pop-in grid h-[52px] w-[52px] place-items-center rounded-[18px]" style={{ ["--i" as string]: index, background: `color-mix(in srgb, ${color} 14%, transparent)`, border: `1px solid color-mix(in srgb, ${color} 32%, transparent)` } as CSSProperties}>
@@ -166,7 +166,7 @@ export function WalletView({ settings, accounts, movements, plan = null, serverT
         </nav>
 
         {expected.map((template) => <div key={template.id} className="bk-in flex items-center gap-3 rounded-2xl border border-[#fbbf24]/35 bg-[#fbbf24]/10 p-3" data-budget-expected={template.id}>
-          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#fbbf24]/20 text-[#d97706]" aria-hidden>
+          <span className="bk-shake grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#fbbf24]/20 text-[#d97706]" aria-hidden>
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>
           </span>
           <span className="min-w-0 flex-1"><span className="block truncate text-sm font-bold">{t("budgetPlan.template.expectedBanner", { name: template.name })}</span>
@@ -198,7 +198,7 @@ export function WalletView({ settings, accounts, movements, plan = null, serverT
         </section>
       : <section aria-label={t("budget.home.cards")}>
           {!open && <p className="mb-2 flex justify-between text-xs text-foreground-muted"><span className={sectionTitle}>{t("budget.home.cards")}</span><span>{t("budget.home.tapHint")}</span></p>}
-          <div className={`bk-pile ${open ? "is-open" : ""}`} style={{ height: pileHeight }}>
+          <div className={`bk-pile ${open ? "is-open" : ""}`} style={{ height: pileHeight }} data-budget-pile>
             {accounts.map((account, index) => {
               const selected = open?.id === account.id;
               return <button key={account.id} type="button" className={`bk-slot ${index === accounts.length - 1 ? "is-front" : ""} ${selected ? "is-selected" : ""}`} style={slotStyle(account, index)}

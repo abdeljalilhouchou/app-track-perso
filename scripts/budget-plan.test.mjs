@@ -139,3 +139,27 @@ test("inputs are checked", () => {
   assert.deepEqual(plan.validatePlanInput({ accountId: S, amount: "3 000", day: "6", start: "2026-10-01", end: "" }), { accountId: S, amount: 3000, day: 6, start: "2026-10-01", end: null });
   assert.deepEqual(plan.validateGoalInput({ name: "Voyage", target: "12 000", saved: "7000", due: "2027-08-01" }), { name: "Voyage", target: 12000, saved: 7000, due: "2027-08-01", accountId: null });
 });
+
+test("push: each budget alert once a month, incomes on their very day", () => {
+  const p = plan;
+  const limits = [p.toLimit({ id: "l1", category: "restaurant", amount: 100, alert_at: [50, 80, 100] }), p.toLimit({ id: "l2", category: "groceries", amount: 1000, alert_at: [80, 100] })];
+  const accounts = [{ id: "a", name: "A", kind: "current", currency: "MAD", opening_balance: 0, last4: null, style: "indigo", position: 0, archived: false }];
+  const spend = (category, amount, date) => ({ id: `${category}${amount}`, kind: "expense", account_id: "a", to_account_id: null, amount, to_amount: null, fee: 0, category, note: null, occurred_on: date, created_at: `${date}T10:00:00Z` });
+  const movements = [spend("restaurant", 120, "2026-12-02"), spend("groceries", 850, "2026-12-03")];
+  const rows = p.monthBudgets(limits, [], movements, accounts, "2026-12", "2026-12-04", "MAD", { MAD: 1, EUR: 10.8, USD: 9.9 });
+  const alerts = p.budgetAlerts(rows);
+  assert.deepEqual(alerts.map(p.alertKey), ["over", "level-80"]);
+  assert.equal(p.nextBudgetAlert(alerts, []).category, "restaurant", "going over first");
+  assert.equal(p.nextBudgetAlert(alerts, [{ category: "restaurant", alert: "over" }]).category, "groceries", "then the next one");
+  assert.equal(p.nextBudgetAlert(alerts, [{ category: "restaurant", alert: "over" }, { category: "groceries", alert: "level-80" }]), null, "never twice");
+
+  const templates = [
+    p.toTemplate({ id: "t1", name: "Salaire", category: "salary", amount: 9000, account_id: "a", day_of_month: 4, mode: "remind" }),
+    p.toTemplate({ id: "t2", name: "Prime", category: "bonus", amount: null, account_id: "a", day_of_month: 1, mode: "remind" }),
+    p.toTemplate({ id: "t3", name: "Loyer", category: "other", amount: 3000, account_id: "a", day_of_month: 31, mode: "keep" }),
+  ];
+  assert.deepEqual(p.incomesDueToday(templates, [], "2026-12-04").map((t) => t.name), ["Salaire"], "only today's");
+  assert.deepEqual(p.incomesDueToday(templates, [{ ...spend("salary", 9000, "2026-12-04"), kind: "income", template_id: "t1" }], "2026-12-04"), [], "already added");
+  const short = [p.toTemplate({ id: "t4", name: "Fin de mois", category: "salary", amount: 1, account_id: "a", day_of_month: 31, mode: "remind" })];
+  assert.deepEqual(p.incomesDueToday(short, [], "2026-02-28").map((t) => t.name), ["Fin de mois"], "the 31st falls on the last day");
+});

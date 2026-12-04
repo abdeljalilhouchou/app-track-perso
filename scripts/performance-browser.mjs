@@ -48,7 +48,7 @@ const uid = "11111111-1111-4111-8111-111111111111";
 const today = new Date().toLocaleDateString("sv-SE");
 const user = { id: uid, aud: "authenticated", role: "authenticated", email: "qa@example.invalid", created_at: "2026-01-01T12:00:00Z", app_metadata: {}, user_metadata: {} };
 const profile = { id: uid, display_name: "QA local", language: "fr", theme: "light", avatar_url: null, sport_weekly_goal: 3, water_goal_ml: 2000, caffeine_limit_mg: 400, sugar_limit_g: 50, goal_protein: 100, created_at: user.created_at };
-const SEEN_GUIDE = { welcome: "2026-01-01", tours: Object.fromEntries(["dashboard", "habits", "sport", "nutrition", "humeur", "sommeil", "bilan", "profil"].map((key) => [key, "2026-01-01"])) };
+const SEEN_GUIDE = { welcome: "2026-01-01", tours: Object.fromEntries(["dashboard", "habits", "sport", "nutrition", "humeur", "sommeil", "bilan", "budget", "profil"].map((key) => [key, "2026-01-01"])) };
 profile.onboarding = SEEN_GUIDE;
 const workouts = [{ id: "22222222-2222-4222-8222-222222222222", user_id: uid, workout_date: today, activity: "QA Dos & Biceps", duration_minutes: 28, intensity: 3, notes: null, muscle_groups: ["Dos"], template_id: null, discipline: "strength", created_at: `${today}T12:00:00Z` }];
 const sets = [{ id: "33333333-3333-4333-8333-333333333333", user_id: uid, workout_id: workouts[0].id, exercise_name: "Rowing haltère", muscle_group: "Dos", exercise_position: 0, set_number: 1, reps: 12, weight_kg: 25, created_at: workouts[0].created_at }];
@@ -633,7 +633,7 @@ try {
     const { checkExerciseExperience } = await import("./exercise-experience-v3-browser-checks.mjs");
     await checkExerciseExperience({ send, evaluate, navigatePage, ready, until, pause, results, profile, requests, networkRequests, output, appPort });
   }
-  results.writes = requests.filter((request) => !["GET", "HEAD"].includes(request.method) && !(analyticsMode && /^\/(e|i|batch|flags|decide|s)(\/|$)/.test(request.resource)) && !(authIntro && ["/auth/v1/logout", "/auth/v1/token", "/auth/v1/recover"].includes(request.resource)) && !(guideMode && request.method === "PATCH" && request.resource === "/rest/v1/profiles") && !(budgetMode && request.method === "POST" && /^\/rest\/v1\/budget_/.test(request.resource)));
+  results.writes = requests.filter((request) => !["GET", "HEAD"].includes(request.method) && !(analyticsMode && /^\/(e|i|batch|flags|decide|s)(\/|$)/.test(request.resource)) && !(authIntro && ["/auth/v1/logout", "/auth/v1/token", "/auth/v1/recover"].includes(request.resource)) && !((guideMode || budgetMode) && request.method === "PATCH" && request.resource === "/rest/v1/profiles") && !(budgetMode && request.method === "POST" && /^\/rest\/v1\/budget_/.test(request.resource)));
   assert.deepEqual(results.writes, []);
   if (!sportModules && !reviewMode) assert.ok(!requests.some((request) => /calisthenics_|running_/.test(request.resource)), "Disabled disciplines queried their schema");
   assert.deepEqual(results.consoleErrors, []);

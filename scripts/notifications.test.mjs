@@ -6,6 +6,8 @@ const n = sourceLoader()("src/lib/notifications.ts");
 const settings = (patch = {}) => ({ ...n.DEFAULT_SETTINGS, ...patch, kinds: { ...n.DEFAULT_KINDS, ...(patch.kinds ?? {}) } });
 // 30 November 2026 is a Monday, 1 December a Tuesday.
 const MON = "2026-11-30", TUE = "2026-12-01";
+// Most people here have Budget off: its kinds are left out unless a test says otherwise.
+const due = (s, date, time, sent) => n.dueKinds(s, date, time, sent, n.BUDGET_KINDS);
 
 test("settings are cleaned: bad values fall back to the defaults", () => {
   const s = n.parseSettings({ enabled: false, timezone: "Mars/Olympus", kinds: { habits: { on: false, time: "25:00" }, water: { on: true, time: "16:15" }, nope: { on: true } }, quiet_from: "23:00", cap_on: "yes" });
@@ -37,28 +39,28 @@ test("local time in a time zone", () => {
 
 test("what is due, when", () => {
   const s = settings();
-  assert.deepEqual(n.dueKinds(s, TUE, "19:59", []), [], "not yet");
-  assert.deepEqual(n.dueKinds(s, TUE, "20:00", []), ["habits"]);
-  assert.deepEqual(n.dueKinds(s, TUE, "21:40", []), ["streak", "habits", "mood"], "most useful first");
-  assert.deepEqual(n.dueKinds(s, TUE, "21:40", ["habits"]), ["streak", "mood"], "never twice a day");
-  assert.deepEqual(n.dueKinds(s, TUE, "22:10", ["habits", "mood"]), ["streak"]);
-  assert.deepEqual(n.dueKinds(s, TUE, "08:30", []), ["sleep"]);
-  assert.deepEqual(n.dueKinds(s, TUE, "11:00", []), [], "more than two hours late");
-  assert.deepEqual(n.dueKinds(s, TUE, "09:00", []), ["sleep"], "the review waits for Monday");
-  assert.deepEqual(n.dueKinds(s, MON, "09:00", []), ["sleep", "review"]);
-  assert.deepEqual(n.dueKinds(settings({ enabled: false }), TUE, "20:00", []), []);
-  assert.deepEqual(n.dueKinds(settings({ kinds: { habits: { on: false, time: "20:00" } } }), TUE, "20:00", []), []);
+  assert.deepEqual(due(s, TUE, "19:59", []), [], "not yet");
+  assert.deepEqual(due(s, TUE, "20:00", []), ["habits"]);
+  assert.deepEqual(due(s, TUE, "21:40", []), ["streak", "habits", "mood"], "most useful first");
+  assert.deepEqual(due(s, TUE, "21:40", ["habits"]), ["streak", "mood"], "never twice a day");
+  assert.deepEqual(due(s, TUE, "22:10", ["habits", "mood"]), ["streak"]);
+  assert.deepEqual(due(s, TUE, "08:30", []), ["sleep"]);
+  assert.deepEqual(due(s, TUE, "11:00", []), [], "more than two hours late");
+  assert.deepEqual(due(s, TUE, "09:00", []), ["sleep"], "the review waits for Monday");
+  assert.deepEqual(due(s, MON, "09:00", []), ["sleep", "review"]);
+  assert.deepEqual(due(settings({ enabled: false }), TUE, "20:00", []), []);
+  assert.deepEqual(due(settings({ kinds: { habits: { on: false, time: "20:00" } } }), TUE, "20:00", []), []);
 });
 
 test("quiet hours and the daily cap", () => {
   const late = settings({ kinds: { habits: { on: true, time: "23:00" } } });
-  assert.deepEqual(n.dueKinds(late, TUE, "23:00", []), [], "inside quiet hours");
-  assert.deepEqual(n.dueKinds(settings({ ...late, quietOn: false, kinds: late.kinds }), TUE, "23:00", []), ["streak", "habits", "mood"], "streak and mood still within their two hours");
+  assert.deepEqual(due(late, TUE, "23:00", []), [], "inside quiet hours");
+  assert.deepEqual(due(settings({ ...late, quietOn: false, kinds: late.kinds }), TUE, "23:00", []), ["streak", "habits", "mood"], "streak and mood still within their two hours");
   const s = settings();
-  assert.deepEqual(n.dueKinds(s, TUE, "21:40", ["sleep", "water"]), ["streak"], "one left of three");
-  assert.deepEqual(n.dueKinds(s, TUE, "21:40", ["sleep", "water", "test"]), ["streak"], "a test does not count");
-  assert.deepEqual(n.dueKinds(s, TUE, "21:40", ["sleep", "water", "review"]), [], "cap reached");
-  assert.deepEqual(n.dueKinds(settings({ capOn: false }), TUE, "21:40", ["sleep", "water", "review"]), ["streak", "habits", "mood"]);
+  assert.deepEqual(due(s, TUE, "21:40", ["sleep", "water"]), ["streak"], "one left of three");
+  assert.deepEqual(due(s, TUE, "21:40", ["sleep", "water", "test"]), ["streak"], "a test does not count");
+  assert.deepEqual(due(s, TUE, "21:40", ["sleep", "water", "review"]), [], "cap reached");
+  assert.deepEqual(due(settings({ capOn: false }), TUE, "21:40", ["sleep", "water", "review"]), ["streak", "habits", "mood"]);
 });
 
 test("messages only when there is something to do", () => {
@@ -76,4 +78,21 @@ test("messages only when there is something to do", () => {
   assert.equal(n.messageFor("water", { water: { ml: 1200, goal: 2000 } }, t, num), null);
   assert.ok(n.messageFor("water", { water: { ml: 800, goal: 2000 } }, t, num).body.includes('"done":"0.8"'));
   assert.equal(n.messageFor("review", {}, t, num).url, "/bilan?story=1");
+});
+
+test("Budget kinds: only when the module is on, alerts and expected incomes written out", () => {
+  const s = settings();
+  assert.deepEqual(n.dueKinds(s, TUE, "19:05", []), ["budget"], "an evening budget alert");
+  assert.deepEqual(n.dueKinds(s, TUE, "19:05", [], n.BUDGET_KINDS), [], "nothing when Budget is off");
+  assert.deepEqual(n.dueKinds(s, TUE, "09:00", []), ["income", "sleep"], "an expected income first");
+  const t = (path, vars = {}) => `${path}|${Object.entries(vars).map(([k, v]) => `${k}=${v}`).join(",")}`;
+  const num = (x) => String(x);
+  assert.equal(n.messageFor("budget", {}, t, num), null);
+  const over = n.messageFor("budget", { budget: { category: "restaurant", name: "Restaurant", kind: "over", value: "30 MAD", days: 12 } }, t, num);
+  assert.equal(over.url, "/budget/budgets/restaurant");
+  assert.match(over.title, /^notify\.messages\.budget\.overTitle\|.*name=Restaurant/);
+  assert.match(over.body, /value=30 MAD.*days=12/);
+  assert.equal(n.messageFor("income", { incomes: [] }, t, num), null);
+  assert.match(n.messageFor("income", { incomes: ["Salaire"] }, t, num).body, /income\.one\|name=Salaire/);
+  assert.match(n.messageFor("income", { incomes: ["A", "B", "C"] }, t, num).body, /income\.many\|count=3,names=A, B…/);
 });

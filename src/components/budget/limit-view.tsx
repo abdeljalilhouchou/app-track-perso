@@ -5,8 +5,8 @@ import Link from "next/link";
 import { useLanguage } from "@/components/language-provider";
 import { Amount, useHiddenAmounts } from "@/components/budget/bank-card";
 import { MovementRow, useDayLabel } from "@/components/budget/movement-list";
-import { EyeButton } from "@/components/budget/wallet-view";
-import { Ring, STATUS_COLOR, useBudgetRows, useMonthLabel } from "@/components/budget/plan-ui";
+import { EyeButton, Odometer } from "@/components/budget/wallet-view";
+import { CountUp, Ring, STATUS_COLOR, useBudgetRows, useMonthLabel } from "@/components/budget/plan-ui";
 import { useLocalToday } from "@/lib/offline/outbox";
 import { convert, formatMoney, sortMovements, type Account, type BudgetSettings, type Movement } from "@/lib/budget";
 import { daysElapsed, daysInMonth } from "@/lib/budget-plan";
@@ -87,11 +87,11 @@ export function LimitView({ category, settings, accounts, movements, plan, month
 
     <section className="bk-in flex items-center gap-5 rounded-[26px] border border-border bg-surface p-5">
       <Ring share={row.share} color={color}>
-        <span><span className="block text-[26px] font-black leading-none" style={{ color: row.status === "over" ? color : undefined }}>{Number.isFinite(row.share) ? Math.round(row.share * 100) : 100}%</span><span className="mt-1 block text-[11px] text-foreground-muted">{d("used")}</span></span>
+        <span><span className="block text-[26px] font-black leading-none" style={{ color: row.status === "over" ? color : undefined }}><CountUp value={Number.isFinite(row.share) ? Math.round(row.share * 100) : 100} suffix="%" /></span><span className="mt-1 block text-[11px] text-foreground-muted">{d("used")}</span></span>
       </Ring>
       <div className="min-w-0">
         <p className="text-sm text-foreground-muted">{row.left < 0 ? d("over") : d("left")}</p>
-        <Amount hidden={hidden} className={`block text-[28px] font-bold leading-tight ${row.left < 0 ? "bk-out-text" : ""}`}>{formatMoney(Math.abs(row.left), settings.currency, language, { decimals: false })}</Amount>
+        <Amount hidden={hidden} className={`block text-[28px] font-bold leading-tight ${row.left < 0 ? "bk-out-text" : ""}`}><Odometer text={formatMoney(Math.abs(row.left), settings.currency, language, { decimals: false })} /></Amount>
         <p className="mt-1 text-xs text-foreground-muted">{d("spentOf", { spent: money(row.spent), amount: money(row.amount) })}</p>
         {current && row.left > 0 && <p className="text-xs text-foreground-muted">{d("perDay", { value: money(row.perDay), days: row.daysLeft })}</p>}
       </div>

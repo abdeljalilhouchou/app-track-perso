@@ -102,6 +102,19 @@ export async function checkBudget({ send, evaluate, navigatePage, ready, until: 
   assert.ok(await evaluate("document.querySelector('[data-budget-account-form] .bk-card').classList.contains('bk-emerald')"), "savings default to emerald");
   await shot("new-account-fr-dark-390");
 
+  // ---- Step 3: the Budget tour, asked again from the Guide ----
+  await go("/budget?tour=1", "/budget");
+  await until(() => evaluate("document.querySelector('[data-guided-tour]')?.dataset.guidedTour === 'budget' && !!document.querySelector('[data-tour-spot]')"), "budget tour");
+  await shot("tour-1-fr-dark-390", 900);
+  await click("[data-tour-next]");
+  await pause(500);
+  await click("[data-tour-next]");
+  await shot("tour-3-fr-dark-390", 900);
+  await click("[data-tour-next]");
+  await shot("tour-4-fr-dark-390", 900);
+  await click("[data-tour-skip]");
+  await until(() => evaluate("!document.querySelector('[data-guided-tour]')"), "tour closed");
+
   // ---- Step 2: budgets, the month, alerts, templates, savings ----
   // The wallet shows the expected salary (a reminder template), the month entry and the first alert.
   await go("/budget");

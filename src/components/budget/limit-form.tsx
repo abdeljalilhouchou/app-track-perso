@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState, useTransition, type CSSProperties } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useLanguage } from "@/components/language-provider";
@@ -55,7 +55,7 @@ export function LimitForm({ limit, taken, initialCategory, settings, accounts, m
   };
 
   const label = "text-xs font-bold uppercase tracking-[.08em] text-foreground-muted";
-  const choice = (active: boolean) => `flex w-full items-start gap-3 rounded-2xl border p-3.5 text-start transition ${active ? "border-accent bg-accent-soft" : "border-border bg-surface"}`;
+  const choice = (active: boolean) => `bk-chosen flex w-full items-start gap-3 rounded-2xl border p-3.5 text-start transition ${active ? "border-accent bg-accent-soft" : "border-border bg-surface"}`;
   const toggle = (on: boolean, set: (value: boolean) => void, title: string, hint: string, data: string) => <button type="button" role="switch" aria-checked={on} onClick={() => set(!on)} className="flex w-full items-center gap-3 rounded-2xl border border-border bg-surface p-3.5 text-start" data-budget-toggle={data}>
     <span className="min-w-0 flex-1"><span className="block text-[14.5px] font-semibold">{title}</span><span className="block text-xs text-foreground-muted">{hint}</span></span>
     <span className="bk-switch" aria-checked={on} aria-hidden />
@@ -67,16 +67,16 @@ export function LimitForm({ limit, taken, initialCategory, settings, accounts, m
       <h1 className="text-2xl font-semibold tracking-tight">{limit ? l("editTitle", { name }) : l("newTitle")}</h1>
     </div>
 
-    {!limit && <fieldset className="space-y-2"><legend className={label}>{l("category")}</legend>
+    {!limit && <fieldset className="bk-in space-y-2" style={{ ["--i" as string]: 0 } as CSSProperties}><legend className={label}>{l("category")}</legend>
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
         {EXPENSE_CATEGORIES.map((item) => { const used = taken.includes(item); return <button key={item} type="button" disabled={used} aria-pressed={category === item} onClick={() => setCategory(item)}
-          className={`flex min-h-12 items-center gap-2 rounded-2xl border px-2.5 text-start text-sm font-semibold transition disabled:opacity-40 ${category === item ? "border-accent bg-accent-soft" : "border-border bg-surface"}`} data-budget-limit-category={item}>
+          className={`bk-chosen flex min-h-12 items-center gap-2 rounded-2xl border px-2.5 text-start text-sm font-semibold transition disabled:opacity-40 ${category === item ? "border-accent bg-accent-soft" : "border-border bg-surface"}`} data-budget-limit-category={item}>
           <CategoryIcon category={item} size={30} /><span className="min-w-0"><span className="block truncate">{t(`budget.categories.${item}`)}</span>{used && <span className="block text-[10.5px] font-medium text-foreground-muted">{l("taken")}</span>}</span>
         </button>; })}
       </div>
     </fieldset>}
 
-    <label className="block space-y-2"><span className={label}>{l("amount")}</span>
+    <label className="bk-in block space-y-2" style={{ ["--i" as string]: 1 } as CSSProperties}><span className={label}>{l("amount")}</span>
       <span className="flex items-baseline gap-2 rounded-[22px] border border-border bg-surface px-4 py-3">
         <input inputMode="decimal" value={amountText} onChange={(event) => setAmountText(event.target.value)} placeholder="1 500" aria-invalid={amountText !== "" && amount === null}
           className="min-w-0 flex-1 bg-transparent text-[34px] font-extrabold tracking-tight outline-none" data-budget-limit-amount />
@@ -85,21 +85,21 @@ export function LimitForm({ limit, taken, initialCategory, settings, accounts, m
       <span className="block text-xs text-foreground-muted" data-budget-limit-history>{history.some((value) => value > 0) ? l("history", { values: `${history.map(money).join(" · ")} ${settings.currency}` }) : l("noHistory")}</span>
     </label>
 
-    <fieldset className="space-y-2"><legend className={label}>{l("exceed")}</legend>
+    <fieldset className="bk-in space-y-2" style={{ ["--i" as string]: 2 } as CSSProperties}><legend className={label}>{l("exceed")}</legend>
       {(["warn", "ask"] as const).map((item) => <button key={item} type="button" aria-pressed={onExceed === item} onClick={() => setOnExceed(item)} className={choice(onExceed === item)} data-budget-exceed={item}>
         <span className={`mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full border-2 ${onExceed === item ? "border-accent" : "border-border"}`} aria-hidden>{onExceed === item && <span className="h-2.5 w-2.5 rounded-full bg-accent" />}</span>
         <span><span className="block text-[14.5px] font-semibold">{l(item)}</span><span className="block text-xs text-foreground-muted">{l(`${item}Hint`)}</span></span>
       </button>)}
     </fieldset>
 
-    <fieldset className="space-y-2"><legend className={label}>{l("alertAt")}</legend>
+    <fieldset className="bk-in space-y-2" style={{ ["--i" as string]: 3 } as CSSProperties}><legend className={label}>{l("alertAt")}</legend>
       <div className="grid grid-cols-3 gap-2">
         {ALERT_LEVELS.map((level) => { const on = levels.includes(level); return <button key={level} type="button" aria-pressed={on} onClick={() => setLevels((current) => on ? current.filter((item) => item !== level) : [...current, level].sort((a, b) => a - b))}
-          className={`min-h-11 rounded-2xl border text-sm font-bold transition ${on ? "border-accent bg-accent-soft" : "border-border bg-surface text-foreground-muted"}`} data-budget-level={level}>{level} %</button>; })}
+          className={`bk-chosen min-h-11 rounded-2xl border text-sm font-bold transition ${on ? "border-accent bg-accent-soft" : "border-border bg-surface text-foreground-muted"}`} data-budget-level={level}>{level} %</button>; })}
       </div>
     </fieldset>
 
-    <div className="space-y-2">
+    <div className="bk-in space-y-2" style={{ ["--i" as string]: 4 } as CSSProperties}>
       {toggle(pace, setPace, l("pace"), l("paceHint"), "pace")}
       {toggle(carry, setCarry, l("carry"), l("carryHint"), "carry")}
     </div>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, type CSSProperties } from "react";
+import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { useLanguage } from "@/components/language-provider";
 import { Amount } from "@/components/budget/bank-card";
 import { CATEGORY_COLORS } from "@/components/budget/movement-list";
@@ -33,6 +33,25 @@ export function useMonthLabel() {
       day: (iso: string) => day.format(new Date(`${iso}T12:00:00`)),
     };
   }, [locale]);
+}
+
+/** A whole number that counts up from 0 as its ring fills (at once when motion is reduced). */
+export function CountUp({ value, suffix = "" }: { value: number; suffix?: string }) {
+  const [shown, setShown] = useState(0);
+  useEffect(() => {
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let frame = 0;
+    const start = performance.now() + (still ? 0 : 200);
+    const duration = still ? 0 : 1300;
+    const step = (now: number) => {
+      const progress = duration ? Math.min(1, Math.max(0, (now - start) / duration)) : 1;
+      setShown(Math.round(value * (1 - Math.pow(1 - progress, 3))));
+      if (progress < 1) frame = requestAnimationFrame(step);
+    };
+    frame = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(frame);
+  }, [value]);
+  return <><span aria-hidden>{shown}{suffix}</span><span className="sr-only">{value}{suffix}</span></>;
 }
 
 /** A ring that fills to `share` (over 100 % it turns red and stays full). */
@@ -86,7 +105,7 @@ export function AlertCard({ alert, currency, hidden }: { alert: BudgetAlert; cur
       ? [t("budgetPlan.alert.level", { name, level: alert.level }), t("budgetPlan.alert.levelText", { left: money(alert.left), days: alert.daysLeft, perDay: money(alert.perDay) })]
       : [t("budgetPlan.alert.pace", { name }), t("budgetPlan.alert.paceText", { extra: money(alert.extra) })];
   return <div className="bk-in flex items-start gap-3 rounded-2xl border p-3.5" style={{ borderColor: `color-mix(in srgb, ${tone} 35%, var(--border))`, background: `color-mix(in srgb, ${tone} 8%, var(--surface))` }} role="status" data-budget-alert={alert.kind}>
-    <span className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-full" style={{ background: `color-mix(in srgb, ${tone} 20%, transparent)`, color: tone }} aria-hidden>
+    <span className={`mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-full ${alert.kind === "pace" ? "bk-zap" : "bk-shake"}`} style={{ background: `color-mix(in srgb, ${tone} 20%, transparent)`, color: tone }} aria-hidden>
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round">{alert.kind === "pace" ? <path d="M13 2L4 14h7l-1 8 9-12h-7z" /> : <><path d="M12 9v4M12 17h.01" /><path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" /></>}</svg>
     </span>
     <span className="min-w-0">

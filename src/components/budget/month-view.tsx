@@ -4,8 +4,8 @@ import type { CSSProperties } from "react";
 import Link from "next/link";
 import { useLanguage } from "@/components/language-provider";
 import { Amount, useHiddenAmounts } from "@/components/budget/bank-card";
-import { EyeButton } from "@/components/budget/wallet-view";
-import { AlertCard, BudgetBar, CategoryIcon, Ring, STATUS_COLOR, useBudgetRows, useMonthLabel } from "@/components/budget/plan-ui";
+import { EyeButton, Odometer } from "@/components/budget/wallet-view";
+import { AlertCard, BudgetBar, CategoryIcon, CountUp, Ring, STATUS_COLOR, useBudgetRows, useMonthLabel } from "@/components/budget/plan-ui";
 import { useLocalToday } from "@/lib/offline/outbox";
 import { formatMoney, type Account, type BudgetSettings, type Movement } from "@/lib/budget";
 import { daysInMonth, monthTotals, savedInMonth, shiftMonth, spentByCategory } from "@/lib/budget-plan";
@@ -46,15 +46,16 @@ export function MonthView({ settings, accounts, movements, plan, month: chosen, 
       </div>
     </div>
 
+    <div key={month} className="space-y-5">
     {!plan && <p className="rounded-2xl border border-border bg-surface p-4 text-sm text-foreground-muted" data-budget-plan-schema>{p("schema")}</p>}
 
     {plan && rows.length > 0 && <section className="bk-in flex items-center gap-5 rounded-[26px] border border-border bg-surface p-5" aria-label={p("month.left")}>
       <Ring key={month} share={totals.share} color={ringColor}>
-        <span><span className="block text-[26px] font-black leading-none">{Math.round(totals.share * 100)}%</span><span className="mt-1 block text-[11px] text-foreground-muted">{p("month.used")}</span></span>
+        <span><span className="block text-[26px] font-black leading-none"><CountUp key={month} value={Math.round(totals.share * 100)} suffix="%" /></span><span className="mt-1 block text-[11px] text-foreground-muted">{p("month.used")}</span></span>
       </Ring>
       <div className="min-w-0">
         <p className="text-sm text-foreground-muted">{p("month.left")}</p>
-        <Amount hidden={hidden} className={`block whitespace-nowrap text-[28px] font-bold leading-tight ${totals.left < 0 ? "bk-out-text" : ""}`}>{money(totals.left)}</Amount>
+        <Amount hidden={hidden} className={`block whitespace-nowrap text-[28px] font-bold leading-tight ${totals.left < 0 ? "bk-out-text" : ""}`}><Odometer key={month} text={money(totals.left)} /></Amount>
         <p className="mt-1 text-xs text-foreground-muted">{current
           ? hidden ? "•••" : p("month.perDay", { value: money(totals.perDay), day: daysInMonth(month) })
           : month < today.slice(0, 7) ? p("month.ended") : ""}</p>
@@ -94,5 +95,6 @@ export function MonthView({ settings, accounts, movements, plan, month: chosen, 
       </div>
       {planned > 0 && <span className="mt-2 block h-2.5 overflow-hidden rounded-full bg-surface-muted" aria-hidden><span className="bk-grow block h-full rounded-full bg-[#34d399]" style={{ width: `${Math.min(100, (saved / planned) * 100)}%` }} /></span>}
     </section>}
+    </div>
   </div>;
 }

@@ -5,8 +5,10 @@ import { fetchAllRows } from "@/lib/paging";
 import { addDays, currentStreak, dayState, indexLogs, isFlexible } from "@/lib/habits-v2";
 import { translate } from "@/lib/i18n/translate";
 import { isLanguage } from "@/lib/language";
-import { dueKinds, localNow, messageFor, parseSettings, STREAK_MIN, type DayFacts, type NotifyKind } from "@/lib/notifications";
+import { BUDGET_KINDS, dueKinds, localNow, messageFor, parseSettings, STREAK_MIN, type DayFacts, type NotifyKind } from "@/lib/notifications";
 import { pushReady, sendPush } from "@/lib/push";
+import { formatMoney, sanitizeSettings, toAccount, toMovement } from "@/lib/budget";
+import { alertKey, budgetAlerts, incomesDueToday, monthBudgets, nextBudgetAlert, shiftMonth, toLimit, toLimitMove, toTemplate } from "@/lib/budget-plan";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -20,6 +22,49 @@ function authorized(request: NextRequest, secret: string) {
 }
 
 type Admin = ReturnType<typeof createAdminClient>;
+type Translate = (path: string, vars?: Record<string, string | number>) => string;
+
+/**
+ * The Budget facts: the alert to send and the incomes expected today. Nothing when the module
+ * is off or its tables are missing (migrations 0028 and 0029), so nothing is sent by mistake.
+ */
+async function budgetFacts(supabase: Admin, userId: string, date: string, kinds: NotifyKind[], language: string, t: Translate): Promise<Pick<DayFacts, "budget" | "incomes"> & { alertKey?: string }> {
+  const { data: settingsRow, error: settingsError } = await supabase.from("budget_settings").select("*").eq("user_id", userId).maybeSingle();
+  if (settingsError || !settingsRow) return {};
+  const settings = sanitizeSettings(settingsRow);
+  if (!settings.enabled) return {};
+  const month = date.slice(0, 7);
+  const { data: sentRows, error: logError } = await supabase.from("budget_alert_log").select("category, alert").eq("user_id", userId).eq("month", month);
+  if (logError) return {};
+  const [accountRows, movementRows] = await Promise.all([
+    fetchAllRows<Record<string, unknown>>((f, to) => supabase.from("budget_accounts").select("*").eq("user_id", userId).order("id").range(f, to)),
+    fetchAllRows<Record<string, unknown>>((f, to) => supabase.from("budget_transactions").select("*").eq("user_id", userId).gte("occurred_on", `${shiftMonth(month, -1)}-01`).order("id").range(f, to)),
+  ]);
+  const accounts = accountRows.map(toAccount);
+  const movements = movementRows.map(toMovement);
+  const facts: Pick<DayFacts, "budget" | "incomes"> & { alertKey?: string } = {};
+  if (kinds.includes("budget")) {
+    const [limitRows, moveRows] = await Promise.all([
+      fetchAllRows<Record<string, unknown>>((f, to) => supabase.from("budget_limits").select("*").eq("user_id", userId).order("id").range(f, to)),
+      fetchAllRows<Record<string, unknown>>((f, to) => supabase.from("budget_limit_moves").select("*").eq("user_id", userId).eq("month", month).order("id").range(f, to)),
+    ]);
+    const rows = monthBudgets(limitRows.map(toLimit), moveRows.map(toLimitMove), movements, accounts, month, date, settings.currency, settings.rates);
+    const alert = nextBudgetAlert(budgetAlerts(rows), sentRows ?? []);
+    if (alert) {
+      const money = (value: number) => formatMoney(value, settings.currency, language, { decimals: false });
+      const name = t(`budget.categories.${alert.category}`);
+      facts.budget = alert.kind === "over" ? { category: alert.category, name, kind: "over", value: money(alert.over), days: alert.daysLeft }
+        : alert.kind === "level" ? { category: alert.category, name, kind: "level", level: alert.level, value: money(alert.left), days: alert.daysLeft }
+        : { category: alert.category, name, kind: "pace", value: money(alert.extra), days: 0 };
+      facts.alertKey = alertKey(alert);
+    }
+  }
+  if (kinds.includes("income")) {
+    const templateRows = await fetchAllRows<Record<string, unknown>>((f, to) => supabase.from("budget_income_templates").select("*").eq("user_id", userId).order("position").order("id").range(f, to));
+    facts.incomes = incomesDueToday(templateRows.map(toTemplate), movements, date).map((template) => template.name);
+  }
+  return facts;
+}
 
 /** Only what the due kinds need is read. */
 async function factsFor(supabase: Admin, userId: string, date: string, kinds: NotifyKind[], waterGoal: number): Promise<DayFacts> {
@@ -79,7 +124,9 @@ export async function GET(request: NextRequest) {
       const settings = parseSettings(row);
       const { date, time } = localNow(settings.timezone, now);
       const { data: log } = await supabase.from("notification_log").select("kind").eq("user_id", row.user_id).eq("local_date", date);
-      const due = dueKinds(settings, date, time, (log ?? []).map((l) => l.kind));
+      // Budget off (or not set up yet): its kinds do not apply and take no place under the cap.
+      const { data: budgetRow, error: budgetError } = await supabase.from("budget_settings").select("enabled").eq("user_id", row.user_id).maybeSingle();
+      const due = dueKinds(settings, date, time, (log ?? []).map((l) => l.kind), !budgetError && budgetRow?.enabled === true ? [] : BUDGET_KINDS);
       step.due = due.length;
       if (!due.length) continue;
       const { data: targets } = await supabase.from("push_subscriptions").select("endpoint, p256dh, auth").eq("user_id", row.user_id);
@@ -91,6 +138,8 @@ export async function GET(request: NextRequest) {
       const locale = language === "ar" ? "ar" : language === "en" ? "en-US" : "fr-FR";
       const number = (n: number) => new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(n);
       const facts = await factsFor(supabase, row.user_id, date, due, profile?.water_goal_ml ?? 2000);
+      const budget = due.some((kind) => kind === "budget" || kind === "income") ? await budgetFacts(supabase, row.user_id, date, due, language, t) : {};
+      Object.assign(facts, budget);
 
       for (const kind of due) {
         const message = messageFor(kind, facts, t, number);
@@ -103,6 +152,7 @@ export async function GET(request: NextRequest) {
         }
         if (delivered) {
           await supabase.from("notification_log").upsert({ user_id: row.user_id, kind, local_date: date }, { onConflict: "user_id,kind,local_date", ignoreDuplicates: true });
+          if (kind === "budget" && facts.budget && budget.alertKey) await supabase.from("budget_alert_log").upsert({ user_id: row.user_id, month: date.slice(0, 7), category: facts.budget.category, alert: budget.alertKey }, { onConflict: "user_id,month,category,alert", ignoreDuplicates: true });
           sent += 1;
         }
       }

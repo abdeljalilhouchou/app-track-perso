@@ -142,11 +142,11 @@ export function SavingsSection({ account, balance, plan, goals, today, hidden, o
         {goals.map((goal, index) => { const state = goalState(goal, today); return <li key={goal.id}>
           <button type="button" onClick={() => setSheet(goal)} className="bk-in w-full rounded-2xl px-1 py-2.5 text-start transition hover:bg-surface-muted" style={{ ["--i" as string]: index } as CSSProperties} data-budget-goal={goal.id}>
             <span className="flex items-baseline justify-between gap-2">
-              <span className="min-w-0"><span className="block truncate text-[15px] font-semibold">{goal.name}</span>
+              <span className="min-w-0"><span className="flex items-center gap-1.5 truncate text-[15px] font-semibold">{goal.name}{state.left === 0 && <span className="bk-pop-in grid h-5 w-5 shrink-0 place-items-center rounded-full bg-[#34d399] text-[11px] text-white" aria-hidden data-budget-goal-reached>✓</span>}</span>
                 <span className="block text-xs text-foreground-muted">{goal.due_on ? `${label.short(goal.due_on.slice(0, 7))} ${goal.due_on.slice(0, 4)} · ${state.left === 0 ? s("reached") : state.onTrack ? `${s("onTrack")} · ${s("perMonth", { value: money(state.perMonth ?? 0) })}` : s("late")}` : `${s("noDate")}${state.left === 0 ? ` · ${s("reached")}` : ""}`}</span></span>
               <Amount hidden={hidden} className="shrink-0 text-sm text-foreground-muted"><b className="text-foreground">{formatMoney(goal.saved, account.currency, language, { decimals: false, symbol: false })}</b> / {formatMoney(goal.target, account.currency, language, { decimals: false, symbol: false })}</Amount>
             </span>
-            <span className="mt-2 block h-2 overflow-hidden rounded-full bg-surface-muted" aria-hidden><span className="bk-grow block h-full rounded-full" style={{ width: `${state.share * 100}%`, background: state.left === 0 ? "#34d399" : "#818cf8", ["--i" as string]: index } as CSSProperties} /></span>
+            <span className="mt-2 block h-2 overflow-hidden rounded-full bg-surface-muted" aria-hidden><span className={`bk-grow block h-full rounded-full ${state.left === 0 ? "bk-shine-bar" : ""}`} style={{ width: `${state.share * 100}%`, background: state.left === 0 ? "#34d399" : "#818cf8", ["--i" as string]: index } as CSSProperties} /></span>
           </button>
         </li>; })}
       </ul>
