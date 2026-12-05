@@ -3,8 +3,8 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getBudgetSettings, getCurrentUser } from "@/lib/supabase/read-context";
 import { fetchAllRows } from "@/lib/paging";
-import { toGoal, toLimit, toLimitMove, toPlan, toTemplate, type Goal, type IncomeTemplate, type Limit, type LimitMove, type SavingsPlan } from "@/lib/budget-plan";
-import { balances, monthFlows, orderAccounts, sanitizeSettings, toAccount, toMovement, totalIn, type Account, type BudgetSettings, type Currency, type Movement } from "@/lib/budget";
+import { monthBudgets, monthTotals, toGoal, toLimit, toLimitMove, toPlan, toTemplate, type Goal, type IncomeTemplate, type Limit, type LimitMove, type SavingsPlan } from "@/lib/budget-plan";
+import { balances, monthFlows, orderAccounts, sanitizeSettings, toAccount, toMovement, totalIn, type Account, type BudgetSettings, type CardStyle, type Currency, type Movement } from "@/lib/budget";
 
 /** Step 2 (migration 0028): budgets, their moves, income templates, savings plans and goals. */
 export type PlanData = { limits: Limit[]; moves: LimitMove[]; templates: IncomeTemplate[]; plans: SavingsPlan[]; goals: Goal[] };
@@ -62,10 +62,17 @@ export async function loadBudget(): Promise<BudgetData> {
   }
 }
 
-export type BudgetSummary = { currency: Currency; total: number; income: number; expense: number; accounts: number };
+export type BudgetSummary = {
+  currency: Currency; total: number; income: number; expense: number; accounts: number;
+  /** The two cards drawn on the tile: the everyday account in front. */
+  cards: CardStyle[];
+  /** This month's budgets, when some are set (migration 0028). */
+  month: { left: number; share: number } | null;
+};
 
 /** The home tile: null when the module is off or not available yet. */
-export async function loadBudgetSummary(month: string): Promise<BudgetSummary | null> {
+export async function loadBudgetSummary(today: string): Promise<BudgetSummary | null> {
+  const month = today.slice(0, 7);
   const user = await getCurrentUser();
   if (!user) return null;
   const raw = await getBudgetSettings();
@@ -83,7 +90,16 @@ export async function loadBudgetSummary(month: string): Promise<BudgetSummary | 
     const accounts = accountRows.map(toAccount).filter((account) => !account.archived);
     const movements = movementRows.map(toMovement);
     const flows = monthFlows(movements, accounts, month, settings.currency, settings.rates);
-    return { currency: settings.currency, total: totalIn(accounts, balances(accounts, movements), settings.currency, settings.rates), income: flows.income, expense: flows.expense, accounts: accounts.length };
+    const front = accounts.find((account) => account.kind === "current") ?? accounts[0];
+    const back = accounts.find((account) => account !== front);
+    const plan = await loadPlan(supabase, user.id);
+    const rows = plan?.limits.length ? monthBudgets(plan.limits, plan.moves, movements, accountRows.map(toAccount), month, today, settings.currency, settings.rates) : [];
+    const totals = rows.length ? monthTotals(rows) : null;
+    return {
+      currency: settings.currency, total: totalIn(accounts, balances(accounts, movements), settings.currency, settings.rates), income: flows.income, expense: flows.expense, accounts: accounts.length,
+      cards: [back?.style ?? "emerald", front?.style ?? "indigo"],
+      month: totals ? { left: totals.left, share: totals.share } : null,
+    };
   } catch {
     return null;
   }

@@ -218,7 +218,10 @@ export async function checkBudget({ send, evaluate, navigatePage, ready, until: 
   await go("/dashboard");
   await until(() => evaluate("!!document.querySelector('[data-home-tile=budget]')"), "home tile");
   await evaluate("document.querySelector('[data-home-tile=budget]').scrollIntoView({ block: 'center' })");
-  await shot("home-tile-fr-dark-390");
+  assert.equal(await evaluate("document.querySelector('[data-home-tile=budget]').getAttribute('href')"), "/budget/mois", "the tile opens the month when budgets are set");
+  assert.match(await text("[data-home-tile=budget]"), /Reste à dépenser ce mois/, "what is left this month");
+  assert.equal(await evaluate("document.querySelectorAll('[data-home-tile=budget] .bk-tile-cards > span').length"), 2, "two cards");
+  await shot("home-tile-fr-dark-390", 2200);
   await click("[data-quick-add]");
   await until(() => evaluate("document.querySelectorAll('[data-quick-budget]').length === 3"), "money tiles");
   await shot("quick-add-fr-dark-390");

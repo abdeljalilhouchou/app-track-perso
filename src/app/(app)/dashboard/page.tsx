@@ -77,7 +77,7 @@ export default async function DashboardPage() {
         .order("entry_date").order("id").range(from, to)
     ),
     computeProfileStats(supabase, user.id),
-    loadBudgetSummary(todayStr.slice(0, 7)),
+    loadBudgetSummary(todayStr),
   ]);
 
   // First steps: has the person ever done each of these? (One row is enough to know.)

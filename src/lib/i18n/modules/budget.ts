@@ -79,7 +79,7 @@ export const budgetFr = {
     disabled: "Budget désactivé.", error: "Impossible d’enregistrer. Réessaie.",
     schema: "Budget n’est pas encore disponible : la base de données doit d’abord être mise à jour.",
   },
-  tile: { title: "Budget", total: "Total", month: "Ce mois : {in} / {out}", none: "Ajoute un compte" },
+  tile: { title: "Budget", total: "Total", month: "Ce mois : {in} / {out}", none: "Ajoute un compte", badge: "Nouveau", first: "Ajoute ton premier compte", firstHint: "Ensuite : reste à dépenser ce mois", left: "Reste à dépenser ce mois", used: "{share} % du budget utilisé", onAccounts: "Sur tes comptes" },
 };
 
 export const budgetEn: typeof budgetFr = {
@@ -163,7 +163,7 @@ export const budgetEn: typeof budgetFr = {
     disabled: "Budget is off.", error: "Couldn’t save. Try again.",
     schema: "Budget isn’t available yet: the database needs an update first.",
   },
-  tile: { title: "Budget", total: "Total", month: "This month: {in} / {out}", none: "Add an account" },
+  tile: { title: "Budget", total: "Total", month: "This month: {in} / {out}", none: "Add an account", badge: "New", first: "Add your first account", firstHint: "Then: what’s left to spend this month", left: "Left to spend this month", used: "{share} % of the budget used", onAccounts: "On your accounts" },
 };
 
 export const budgetAr: typeof budgetFr = {
@@ -247,5 +247,5 @@ export const budgetAr: typeof budgetFr = {
     disabled: "تم إيقاف الميزانية.", error: "تعذّر الحفظ. حاول مجددًا.",
     schema: "الميزانية غير متاحة بعد: يجب تحديث قاعدة البيانات أولًا.",
   },
-  tile: { title: "الميزانية", total: "المجموع", month: "هذا الشهر: {in} / {out}", none: "أضف حسابًا" },
+  tile: { title: "الميزانية", total: "المجموع", month: "هذا الشهر: {in} / {out}", none: "أضف حسابًا", badge: "جديد", first: "أضف حسابك الأول", firstHint: "بعدها: المتبقي للإنفاق هذا الشهر", left: "المتبقي للإنفاق هذا الشهر", used: "{share} % من الميزانية مستعملة", onAccounts: "في حساباتك" },
 };
