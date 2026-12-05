@@ -414,7 +414,8 @@ input[type="password"]::-ms-clear {
 .sky-hero[data-phase="dusk"] .sky-title, .sky-hero[data-phase="dusk"] .sky-line { text-shadow: 0 1px 12px rgba(40,10,50,.35); }
 
 .sky-counters { position: relative; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; padding: 0 10px; }
-.sky-counter { min-width: 0; padding: 12px 6px; border-radius: 18px; border: 1px solid var(--border); background: var(--surface); text-align: center; box-shadow: 0 8px 22px rgba(0,0,0,.08); }
+/* Tinted glass: each counter takes its module's colour (--c), fading down to the frosted surface. */
+.sky-counter { --c: var(--accent); min-width: 0; padding: 12px 6px; border-radius: 18px; border: 1px solid color-mix(in srgb, var(--c) 24%, transparent); background: linear-gradient(180deg, color-mix(in srgb, var(--c) 30%, transparent), color-mix(in srgb, var(--c) 8%, transparent)), color-mix(in srgb, var(--surface) 82%, transparent); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); text-align: center; box-shadow: 0 8px 22px color-mix(in srgb, var(--c) 18%, rgba(0,0,0,.08)); }
 .sky-counter svg { display: block; margin: 0 auto; }
 
 .sky-sun { position: absolute; right: 8%; top: 58px; width: 84px; height: 84px; }

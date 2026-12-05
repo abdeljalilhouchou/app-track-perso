@@ -106,21 +106,30 @@ const ICONS = {
   water: <path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z" />,
 };
 
+// A module's colour, softened for a background or deepened enough to read as text.
+const tint = (v: string, share = 13) => `color-mix(in srgb, var(${v}) ${share}%, transparent)`;
+const ink = (v: string) => `color-mix(in srgb, var(${v}) 78%, var(--foreground))`;
+const halo = (v: string) => ({ backgroundImage: `linear-gradient(160deg, ${tint(v, 17)}, transparent 58%)` });
+
 export function QuickActions() {
   const { t } = useLanguage();
   const run = useActionToast();
   const [pending, startTransition] = useTransition();
-  const tile = "flex min-h-[76px] flex-col items-center justify-center gap-1.5 rounded-2xl border border-border bg-surface text-xs font-semibold transition hover:bg-surface-muted disabled:opacity-60";
-  const icon = (key: keyof typeof ICONS, color: string) => <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden>{ICONS[key]}</svg>;
+  const icon = (key: keyof typeof ICONS) => <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden>{ICONS[key]}</svg>;
+  const round = "grid h-12 w-12 shrink-0 place-items-center rounded-[18px] transition active:scale-95 disabled:opacity-60";
+  const colors = (v: string) => ({ background: tint(v), color: ink(v) });
   return (
-    <section aria-label={t("home.quick.label")} className="grid grid-cols-4 gap-2" data-home-quick>
-      <Link href="/nutrition" className={tile}>{icon("meal", "var(--nutrition)")}{t("home.quick.meal")}</Link>
-      <Link href="/humeur#checkin" className={tile}>{icon("mood", "var(--mood)")}{t("home.quick.mood")}</Link>
-      <Link href="/sport" className={tile}>{icon("sport", "var(--sport)")}{t("home.quick.sport")}</Link>
-      <button type="button" disabled={pending} onClick={() => startTransition(async () => void (await run(queueable({ kind: "water", date: localToday(), ml: 250 }, () => addWater(250)), { success: t("home.todo.waterAdded") })))} className={tile}>{icon("water", "var(--water)")}{t("home.quick.water")}</button>
+    <section aria-label={t("home.quick.label")} className="flex gap-2 rounded-3xl border border-border bg-surface p-1.5" data-home-quick>
+      <Link href="/nutrition" className="flex min-h-12 flex-1 items-center justify-center gap-2 rounded-[18px] text-sm font-extrabold transition active:scale-[.98]" style={colors("--nutrition")}>{icon("meal")}{t("home.quick.meal")}</Link>
+      <Link href="/humeur#checkin" className={round} style={colors("--mood")} aria-label={t("home.quick.mood")} title={t("home.quick.mood")}>{icon("mood")}</Link>
+      <Link href="/sport" className={round} style={colors("--sport")} aria-label={t("home.quick.sport")} title={t("home.quick.sport")}>{icon("sport")}</Link>
+      <button type="button" disabled={pending} onClick={() => startTransition(async () => void (await run(queueable({ kind: "water", date: localToday(), ml: 250 }, () => addWater(250)), { success: t("home.todo.waterAdded") })))} className={round} style={colors("--water")} aria-label={t("home.quick.water")} title={t("home.quick.water")}>{icon("water")}</button>
     </section>
   );
 }
+
+/** The colour of a mood score, as in the Journal: red for a hard day, gold for an excellent one. */
+const MOOD_COLORS = ["#fb7185", "#fb923c", "#94a3b8", "#34d399", "#fbbf24"];
 
 export type TilesData = {
   habits: { done: number; total: number; joker: boolean };
@@ -133,8 +142,11 @@ export function ModuleTiles({ data }: { data: TilesData }) {
   const { t, language } = useLanguage();
   const number = (value: number) => new Intl.NumberFormat(localeOf(language), { maximumFractionDigits: 1 }).format(value);
   const tile = "flex min-w-0 flex-col gap-2.5 rounded-3xl border border-border bg-surface p-4 transition hover:bg-surface-muted";
+  const locale = localeOf(language);
+  // Monday first, as the week of the sport tile (1 January 2024 was a Monday).
+  const weekday = (i: number) => new Intl.DateTimeFormat(locale, { weekday: "narrow", timeZone: "UTC" }).format(new Date(Date.UTC(2024, 0, 1 + i)));
   const empty = "flex min-w-0 flex-col gap-2 rounded-3xl border border-dashed border-border p-4";
-  const head = (label: string) => <span className="flex items-center justify-between text-xs text-foreground-muted">{label}<span aria-hidden className="rtl:rotate-180">›</span></span>;
+  const head = (label: string, v: string) => <span className="flex items-center justify-between text-xs font-extrabold" style={{ color: ink(v) }}>{label}<span aria-hidden className="text-foreground-muted rtl:rotate-180">›</span></span>;
   const left = data.meals.goal ? data.meals.goal - data.meals.kcal : null;
   // The modules chosen in the welcome screens come first.
   const tiles = orderedTiles(["habits", "meals", "sport", "mood"] as const, useOnboarding()?.state.focus);
@@ -142,42 +154,45 @@ export function ModuleTiles({ data }: { data: TilesData }) {
   return (
     <section aria-label={t("home.tiles.label")} className="grid grid-cols-2 gap-2.5" data-home-tiles>
       {data.habits.total ? (
-        <Link href="/habits" className={tile} style={{ order: order("habits") }} data-home-tile="habits">
-          {head(t("home.tiles.habits"))}
+        <Link href="/habits" className={tile} style={{ order: order("habits"), ...halo("--habit") }} data-home-tile="habits">
+          {head(t("home.tiles.habits"), "--habit")}
           <span className="text-2xl font-bold tabular-nums">{data.habits.done}<span className="text-sm font-medium text-foreground-muted"> / {data.habits.total}</span></span>
           <span className="grid gap-1" style={{ gridTemplateColumns: `repeat(${Math.min(data.habits.total, 8)}, minmax(0, 1fr))` }} aria-hidden>
-            {Array.from({ length: Math.min(data.habits.total, 8) }, (_, i) => <span key={i} className="h-2 rounded" style={{ background: i < data.habits.done ? "var(--habit)" : "var(--surface-muted)" }} />)}
+            {Array.from({ length: Math.min(data.habits.total, 8) }, (_, i) => <span key={i} className="h-2 rounded-full" style={{ background: i < data.habits.done ? "var(--habit)" : tint("--habit", 20) }} />)}
           </span>
-          {data.habits.joker && <span className="truncate text-xs" style={{ color: "var(--habit)" }}>{t("home.tiles.joker")}</span>}
+          {data.habits.joker && <span className="max-w-full self-start rounded-2xl px-2.5 py-1 text-[11px] font-extrabold leading-snug" style={{ background: tint("--habit", 15), color: ink("--habit") }}>{t("home.tiles.joker")}</span>}
         </Link>
       ) : (
         <Link href="/habits" className={empty} style={{ order: order("habits") }} data-home-tile="habits"><span className="text-xs text-foreground-muted">{t("home.tiles.habits")}</span><span className="text-sm font-semibold">{t("home.tiles.noHabits")}</span><span className="text-xs text-accent">{t("home.tiles.createFirst")} ›</span></Link>
       )}
       {data.meals.logged ? (
-        <Link href="/nutrition" className={tile} style={{ order: order("meals") }} data-home-tile="meals">
-          {head(t("home.tiles.meals"))}
+        <Link href="/nutrition" className={tile} style={{ order: order("meals"), ...halo("--nutrition") }} data-home-tile="meals">
+          {head(t("home.tiles.meals"), "--nutrition")}
           <span className="text-2xl font-bold tabular-nums">{number(left !== null ? Math.abs(left) : data.meals.kcal)}<span className="text-sm font-medium text-foreground-muted"> kcal</span></span>
-          <span className="h-2 overflow-hidden rounded-full bg-surface-muted" aria-hidden><span className="block h-full rounded-full" style={{ width: `${data.meals.goal ? Math.min(100, (data.meals.kcal / data.meals.goal) * 100) : 100}%`, background: left !== null && left < 0 ? "var(--danger)" : "var(--nutrition)" }} /></span>
+          <span className="flex flex-col gap-1.5" aria-hidden>
+            <span className="h-2 overflow-hidden rounded-full" style={{ background: tint("--nutrition", 18) }}><span className="block h-full rounded-full" style={{ width: `${data.meals.goal ? Math.min(100, (data.meals.kcal / data.meals.goal) * 100) : 100}%`, background: left !== null && left < 0 ? "var(--danger)" : "var(--nutrition)" }} /></span>
+            {data.meals.proteinGoal ? <span className="h-2 overflow-hidden rounded-full" style={{ background: "color-mix(in srgb, #ec4899 16%, transparent)" }}><span className="block h-full rounded-full bg-[#ec4899]" style={{ width: `${Math.min(100, (data.meals.protein / data.meals.proteinGoal) * 100)}%` }} /></span> : null}
+          </span>
           <span className="truncate text-xs text-foreground-muted">{left === null ? t("home.tiles.kcalEaten") : left < 0 ? t("home.tiles.kcalOver") : t("home.tiles.kcalLeft")}{data.meals.proteinGoal ? ` · ${t("home.tiles.protein", { value: number(data.meals.protein), goal: data.meals.proteinGoal })}` : ""}</span>
         </Link>
       ) : (
         <Link href="/nutrition" className={empty} style={{ order: order("meals") }} data-home-tile="meals"><span className="text-xs text-foreground-muted">{t("home.tiles.meals")}</span><span className="text-sm font-semibold">{t("home.tiles.noMeals")}</span><span className="text-xs text-accent">{t("home.tiles.addMeal")} ›</span></Link>
       )}
       {data.sport.done || data.sport.last ? (
-        <Link href="/sport" className={tile} style={{ order: order("sport") }} data-home-tile="sport">
-          {head(t("home.tiles.sport"))}
+        <Link href="/sport" className={tile} style={{ order: order("sport"), ...halo("--sport") }} data-home-tile="sport">
+          {head(t("home.tiles.sport"), "--sport")}
           <span className="text-2xl font-bold tabular-nums">{data.sport.done}<span className="text-sm font-medium text-foreground-muted"> / {data.sport.goal}</span></span>
-          <span className="grid grid-cols-7 gap-1" aria-hidden>{data.sport.days.map((on, i) => <span key={i} className="h-2 rounded" style={{ background: on ? "var(--sport)" : "var(--surface-muted)" }} />)}</span>
+          <span className="grid grid-cols-7 gap-0.5 text-center text-[9.5px] font-bold text-foreground-muted" aria-hidden>{data.sport.days.map((on, i) => <span key={i} className="flex flex-col items-center gap-1"><span className="h-3.5 w-3.5 rounded-full" style={{ background: on ? "var(--sport)" : tint("--sport", 16) }} />{weekday(i)}</span>)}</span>
           {data.sport.last && <span className="truncate text-xs text-foreground-muted">{t("home.tiles.lastSession", { name: data.sport.last })}</span>}
         </Link>
       ) : (
         <Link href="/sport" className={empty} style={{ order: order("sport") }} data-home-tile="sport"><span className="text-xs text-foreground-muted">{t("home.tiles.sport")}</span><span className="text-sm font-semibold">{t("home.tiles.noSport")}</span><span className="text-xs text-accent">{t("home.tiles.logSport")} ›</span></Link>
       )}
       {data.mood.average !== null ? (
-        <Link href="/humeur" className={tile} style={{ order: order("mood") }} data-home-tile="mood">
-          {head(t("home.tiles.mood"))}
+        <Link href="/humeur" className={tile} style={{ order: order("mood"), ...halo("--mood") }} data-home-tile="mood">
+          {head(t("home.tiles.mood"), "--mood")}
           <span className="text-2xl font-bold tabular-nums">{number(data.mood.average)}<span className="text-sm font-medium text-foreground-muted"> / 5</span></span>
-          <span className="grid h-6 grid-cols-7 items-end gap-1" aria-hidden>{data.mood.days.map((score, i) => <span key={i} className="rounded-sm" style={{ height: `${score ? (score / 5) * 100 : 15}%`, background: score ? "var(--mood)" : "var(--surface-muted)" }} />)}</span>
+          <span className="grid h-8 grid-cols-7 items-end gap-1" aria-hidden>{data.mood.days.map((score, i) => <span key={i} className="rounded-md" style={{ height: `${score ? (score / 5) * 100 : 15}%`, background: score ? MOOD_COLORS[Math.min(5, Math.max(1, Math.round(score))) - 1] : tint("--mood", 16) }} />)}</span>
           <span className="truncate text-xs text-foreground-muted">{t("home.tiles.moodAverage")}</span>
         </Link>
       ) : (

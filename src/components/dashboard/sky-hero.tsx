@@ -89,11 +89,11 @@ export function SkyHero({ dateLabel, name, isNew, pct, done, total, bars, sportD
       {bars.map((bar) => {
         const share = Math.max(0, Math.min(1, bar.share));
         const circumference = 2 * Math.PI * 18;
-        return <div key={bar.key} className="sky-counter">
+        return <div key={bar.key} className="sky-counter" style={{ ["--c" as string]: RING[bar.key] } as React.CSSProperties}>
           <svg viewBox="0 0 44 44" width="44" height="44" aria-hidden>
             {bar.key === "mood" && bar.muted
               ? <circle cx="22" cy="22" r="18" fill="none" stroke={RING.mood} strokeWidth="5" strokeDasharray="4 6" />
-              : <><circle cx="22" cy="22" r="18" fill="none" stroke="var(--surface-muted)" strokeWidth="5" /><circle cx="22" cy="22" r="18" fill="none" stroke={RING[bar.key]} strokeWidth="5" strokeLinecap="round" strokeDasharray={`${circumference * share} ${circumference}`} transform="rotate(-90 22 22)" className="transition-[stroke-dasharray] duration-700 motion-reduce:transition-none" /></>}
+              : <><circle cx="22" cy="22" r="18" fill="none" stroke="color-mix(in srgb, var(--c) 20%, transparent)" strokeWidth="5" /><circle cx="22" cy="22" r="18" fill="none" stroke={RING[bar.key]} strokeWidth="5" strokeLinecap="round" strokeDasharray={`${circumference * share} ${circumference}`} transform="rotate(-90 22 22)" className="transition-[stroke-dasharray] duration-700 motion-reduce:transition-none" /></>}
           </svg>
           <span className={`mt-1.5 block truncate text-sm font-extrabold tabular-nums ${bar.muted ? "text-foreground-muted" : ""}`}>{bar.key === "meals" ? <>{bar.value.replace(/\s*kcal$/, "")}<span className="text-[10px] font-semibold text-foreground-muted"> kcal</span></> : bar.value}</span>
           <span className="block truncate text-[11px] text-foreground-muted">{t(`home.day.${bar.key}`)}</span>
