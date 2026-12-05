@@ -6,8 +6,9 @@ const n = sourceLoader()("src/lib/notifications.ts");
 const settings = (patch = {}) => ({ ...n.DEFAULT_SETTINGS, ...patch, kinds: { ...n.DEFAULT_KINDS, ...(patch.kinds ?? {}) } });
 // 30 November 2026 is a Monday, 1 December a Tuesday.
 const MON = "2026-11-30", TUE = "2026-12-01";
-// Most people here have Budget off: its kinds are left out unless a test says otherwise.
-const due = (s, date, time, sent) => n.dueKinds(s, date, time, sent, n.BUDGET_KINDS);
+// Most people here have Budget and the Journal off: their kinds are left out unless a test says otherwise.
+const OFF = [...n.BUDGET_KINDS, ...n.EVENING_KINDS];
+const due = (s, date, time, sent) => n.dueKinds(s, date, time, sent, OFF);
 
 test("settings are cleaned: bad values fall back to the defaults", () => {
   const s = n.parseSettings({ enabled: false, timezone: "Mars/Olympus", kinds: { habits: { on: false, time: "25:00" }, water: { on: true, time: "16:15" }, nope: { on: true } }, quiet_from: "23:00", cap_on: "yes" });
@@ -82,9 +83,9 @@ test("messages only when there is something to do", () => {
 
 test("Budget kinds: only when the module is on, alerts and expected incomes written out", () => {
   const s = settings();
-  assert.deepEqual(n.dueKinds(s, TUE, "19:05", []), ["budget"], "an evening budget alert");
-  assert.deepEqual(n.dueKinds(s, TUE, "19:05", [], n.BUDGET_KINDS), [], "nothing when Budget is off");
-  assert.deepEqual(n.dueKinds(s, TUE, "09:00", []), ["income", "sleep"], "an expected income first");
+  assert.deepEqual(n.dueKinds(s, TUE, "19:05", [], n.EVENING_KINDS), ["budget"], "an evening budget alert");
+  assert.deepEqual(n.dueKinds(s, TUE, "19:05", [], OFF), [], "nothing when Budget is off");
+  assert.deepEqual(n.dueKinds(s, TUE, "09:00", [], n.EVENING_KINDS), ["income", "sleep"], "an expected income first");
   const t = (path, vars = {}) => `${path}|${Object.entries(vars).map(([k, v]) => `${k}=${v}`).join(",")}`;
   const num = (x) => String(x);
   assert.equal(n.messageFor("budget", {}, t, num), null);
@@ -104,4 +105,19 @@ test("an income added by itself is announced, an expected one comes first", () =
   assert.match(added.title, /addedTitle/);
   assert.match(added.body, /addedOne\|name=Salaire \(12 500 MAD\)/);
   assert.match(n.messageFor("income", { incomes: ["Prime"], incomesAdded: ["Salaire"] }, t, num).body, /income\.one\|name=Prime/);
+});
+
+test("Journal kinds: only when the module is on; the evening once the day is open, the intention when there is one", () => {
+  const s = settings();
+  assert.ok(n.dueKinds(s, TUE, "21:35", [], n.BUDGET_KINDS).includes("evening"), "the evening reminder at 21:30");
+  assert.ok(!n.dueKinds(s, TUE, "21:35", [], OFF).includes("evening"), "not when the Journal is off");
+  assert.ok(n.dueKinds(s, TUE, "08:05", [], n.BUDGET_KINDS).includes("intention"), "the intention at 08:00");
+  const t = (path, vars = {}) => `${path}|${Object.entries(vars).map(([k, v]) => `${k}=${v}`).join(",")}`;
+  const num = (x) => String(x);
+  assert.equal(n.messageFor("evening", { eveningWritten: true }, t, num), null, "nothing once the day is closed");
+  assert.equal(n.messageFor("evening", { eveningWritten: false }, t, num).url, "/journal");
+  assert.equal(n.messageFor("intention", { intention: null }, t, num), null, "nothing without an intention");
+  const intention = n.messageFor("intention", { intention: "Courir" }, t, num);
+  assert.match(intention.body, /intention\.body\|intention=Courir/);
+  assert.equal(intention.url, "/dashboard");
 });

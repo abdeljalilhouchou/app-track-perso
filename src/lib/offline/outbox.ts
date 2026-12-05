@@ -82,7 +82,7 @@ export function isNetworkFailure(error: unknown) {
  */
 export function queueable<T>(entry: NewEntry, call: () => Promise<T>): () => Promise<T | Queued> {
   // Usage statistics (with consent): the kind of action only, never what was logged.
-  const event = { habit: "habit_toggled", water: "water_added", mood: "mood_logged", sleep: "sleep_logged", note: "note_saved" }[entry.kind];
+  const event = { habit: "habit_toggled", water: "water_added", mood: "mood_logged", sleep: "sleep_logged", note: "note_saved", evening: "evening_saved" }[entry.kind];
   return async () => {
     if (typeof navigator !== "undefined" && !navigator.onLine) { enqueue(entry); track(event, { offline: true }); return { error: null, queued: true }; }
     try {

@@ -4,12 +4,14 @@
  * A notification only goes out when it is useful: once a thing is done, nothing is sent.
  */
 
-export const NOTIFY_KINDS = ["habits", "streak", "mood", "sleep", "water", "review", "budget", "income", "bills", "recap"] as const;
+export const NOTIFY_KINDS = ["habits", "streak", "mood", "sleep", "water", "review", "evening", "intention", "budget", "income", "bills", "recap"] as const;
 /** Kinds that belong to the Budget module: offered only when it is on. */
 export const BUDGET_KINDS: readonly NotifyKind[] = ["budget", "income", "bills", "recap"];
+/** Kinds that belong to the Journal: offered only when it is on. */
+export const EVENING_KINDS: readonly NotifyKind[] = ["evening", "intention"];
 export type NotifyKind = (typeof NOTIFY_KINDS)[number];
 /** Most useful first: when the daily cap is reached, these win. */
-const PRIORITY: NotifyKind[] = ["streak", "bills", "income", "budget", "recap", "habits", "sleep", "mood", "review", "water"];
+const PRIORITY: NotifyKind[] = ["streak", "bills", "income", "budget", "recap", "evening", "intention", "habits", "sleep", "mood", "review", "water"];
 
 export type KindSetting = { on: boolean; time: string };
 export type NotifySettings = {
@@ -35,6 +37,8 @@ export const DEFAULT_KINDS: Record<NotifyKind, KindSetting> = {
   sleep: { on: true, time: "08:30" },
   water: { on: false, time: "15:00" },
   review: { on: true, time: "09:00" },
+  evening: { on: true, time: "21:30" },
+  intention: { on: true, time: "08:00" },
   budget: { on: true, time: "19:00" },
   income: { on: true, time: "09:00" },
   bills: { on: true, time: "09:30" },
@@ -129,6 +133,9 @@ export type DayFacts = {
   incomesAdded?: string[];
   /** Fixed expenses to pay today, those added by themselves ("name (amount)"), and loans due today. */
   bills?: { due: string[]; added: string[]; loans: { person: string; lent: boolean }[] };
+  /** Journal: whether today is already closed, and yesterday's intention still to do (null: none). */
+  eveningWritten?: boolean;
+  intention?: string | null;
   /** Last month told in one line (null when nothing happened in it). */
   recap?: { month: string; saved: string; top: string | null } | null;
 };
@@ -161,6 +168,10 @@ export function messageFor(kind: NotifyKind, facts: DayFacts, t: T, number: (n: 
     }
     case "review":
       return { title: m("title"), body: m("body"), url: "/bilan?story=1" };
+    case "evening":
+      return facts.eveningWritten ? null : { title: m("title"), body: m("body"), url: "/journal" };
+    case "intention":
+      return facts.intention ? { title: m("title"), body: m("body", { intention: facts.intention }), url: "/dashboard" } : null;
     case "budget": {
       const b = facts.budget;
       if (!b) return null;

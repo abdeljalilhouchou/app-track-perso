@@ -48,3 +48,13 @@ export const getNotesSettings = cache(async (): Promise<{ enabled: boolean } | n
   if (error) return null;
   return { enabled: data?.enabled === true };
 });
+
+/** Journal (evening): null before migration 0033, else whether the module is on. */
+export const getEveningSettings = cache(async (): Promise<{ enabled: boolean } | null> => {
+  const user = await getCurrentUser();
+  if (!user) return null;
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("evening_settings").select("enabled").eq("user_id", user.id).maybeSingle();
+  if (error) return null;
+  return { enabled: data?.enabled === true };
+});

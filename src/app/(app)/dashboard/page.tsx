@@ -18,6 +18,8 @@ import { loadBudgetSummary } from "@/lib/budget-data";
 import { BudgetTile } from "@/components/budget/budget-tile";
 import { loadNotesSummary } from "@/lib/notes-data";
 import { NotesTile } from "@/components/notes/notes-tile";
+import { loadEveningSummary } from "@/lib/evening-data";
+import { EveningTile } from "@/components/evening/evening-tile";
 
 export default async function DashboardPage() {
   const supabase = await createClient();
@@ -44,6 +46,7 @@ export default async function DashboardPage() {
     stats,
     budget,
     notesSummary,
+    eveningSummary,
   ] = await Promise.all([
     getT(),
     getLanguage(),
@@ -82,6 +85,7 @@ export default async function DashboardPage() {
     computeProfileStats(supabase, user.id),
     loadBudgetSummary(todayStr),
     loadNotesSummary(todayStr),
+    loadEveningSummary(todayStr),
   ]);
 
   // First steps: has the person ever done each of these? (One row is enough to know.)
@@ -200,6 +204,7 @@ export default async function DashboardPage() {
       <QuickActions />
       <ModuleTiles data={tiles} />
       {budget && <BudgetTile summary={budget} />}
+      {eveningSummary && <EveningTile summary={eveningSummary} />}
       {notesSummary && <NotesTile summary={notesSummary} />}
       {!isNew && (
         // Monday and Tuesday the review opens as a story; the rest of the week, as the page.

@@ -5,7 +5,7 @@ import { fetchAllRows } from "@/lib/paging";
 import { addDays, currentStreak, dayState, indexLogs, isFlexible } from "@/lib/habits-v2";
 import { translate } from "@/lib/i18n/translate";
 import { isLanguage } from "@/lib/language";
-import { BUDGET_KINDS, DEFAULT_SETTINGS, dueKinds, localNow, messageFor, parseSettings, STREAK_MIN, type DayFacts, type NotifyKind } from "@/lib/notifications";
+import { BUDGET_KINDS, DEFAULT_SETTINGS, EVENING_KINDS, dueKinds, localNow, messageFor, parseSettings, STREAK_MIN, type DayFacts, type NotifyKind } from "@/lib/notifications";
 import { pushReady, sendPush } from "@/lib/push";
 import { formatMoney, sanitizeSettings, toAccount, toMovement } from "@/lib/budget";
 import { alertKey, budgetAlerts, dayIn, dueTemplates, incomesAddedToday, incomesDueToday, monthBudgets, nextBudgetAlert, shiftMonth, toLimit, toLimitMove, toMovementTemplateRow, toTemplate } from "@/lib/budget-plan";
@@ -133,6 +133,15 @@ async function factsFor(supabase: Admin, userId: string, date: string, kinds: No
     ]);
     facts.water = { ml: (water?.ml ?? 0) + (drinks ?? []).reduce((sum, d) => sum + d.quantity_grams, 0), goal: waterGoal };
   }
+  if (kinds.includes("evening")) {
+    const { data, error } = await supabase.from("evening_entries").select("entry_date").eq("user_id", userId).eq("entry_date", date).limit(1);
+    // No journal table yet: say nothing rather than nag.
+    facts.eveningWritten = !!error || !!data?.length;
+  }
+  if (kinds.includes("intention")) {
+    const { data } = await supabase.from("evening_entries").select("intention, intention_done").eq("user_id", userId).eq("entry_date", addDays(date, -1)).maybeSingle();
+    facts.intention = data && data.intention && !data.intention_done ? data.intention : null;
+  }
   return facts;
 }
 
@@ -194,9 +203,13 @@ export async function GET(request: NextRequest) {
       const settings = parseSettings(row);
       const { date, time } = localNow(settings.timezone, now);
       const { data: log } = await supabase.from("notification_log").select("kind").eq("user_id", row.user_id).eq("local_date", date);
-      // Budget off (or not set up yet): its kinds do not apply and take no place under the cap.
-      const { data: budgetRow, error: budgetError } = await supabase.from("budget_settings").select("enabled").eq("user_id", row.user_id).maybeSingle();
-      const due = dueKinds(settings, date, time, (log ?? []).map((l) => l.kind), !budgetError && budgetRow?.enabled === true ? [] : BUDGET_KINDS);
+      // Budget or Journal off (or not set up yet): their kinds do not apply and take no place under the cap.
+      const [{ data: budgetRow, error: budgetError }, { data: eveningRow, error: eveningError }] = await Promise.all([
+        supabase.from("budget_settings").select("enabled").eq("user_id", row.user_id).maybeSingle(),
+        supabase.from("evening_settings").select("enabled").eq("user_id", row.user_id).maybeSingle(),
+      ]);
+      const without = [...(!budgetError && budgetRow?.enabled === true ? [] : BUDGET_KINDS), ...(!eveningError && eveningRow?.enabled === true ? [] : EVENING_KINDS)];
+      const due = dueKinds(settings, date, time, (log ?? []).map((l) => l.kind), without);
       step.due = due.length;
       if (!due.length) continue;
       const { data: targets } = await supabase.from("push_subscriptions").select("endpoint, p256dh, auth").eq("user_id", row.user_id);

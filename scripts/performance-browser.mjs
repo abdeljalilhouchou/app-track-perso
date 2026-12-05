@@ -23,6 +23,7 @@ const analyticsMode = process.argv.includes("--analytics");
 const exercise3dMode = process.argv.includes("--exercise-3d");
 const budgetMode = process.argv.includes("--budget");
 const notesMode = process.argv.includes("--notes");
+const eveningMode = process.argv.includes("--evening");
 /** What the app sent to the (mock) analytics service: path and body. */
 const analyticsRequests = [];
 const nutrition = process.argv.includes("--nutrition") || process.argv.includes("--home") || process.argv.includes("--review");
@@ -262,6 +263,29 @@ if (notesMode) {
     ["Valise Japon", "", "none", [], false, [["Passeport", false], ["Adaptateur prise", false], ["Yens en liquide", false]], 2],
   ].map(([title, body, color, tags, pinned, items, offset], index) => ({ id: `abcabc0${index}-0000-4000-8000-000000000000`, user_id: uid, title, body, color, tags, pinned, items: items.map(([text, done], i) => ({ id: `i${i}`, text, done })), note_date: day(offset), created_at: `${day(offset)}T0${index + 1}:00:00Z`, updated_at: `${day(offset)}T0${index + 1}:00:00Z` }));
 }
+if (eveningMode) {
+  // The journal: today's figures in every module, then evenings written newest first (the mock
+  // keeps the order), one forgotten three days ago and one exactly a year ago.
+  const day = (offset) => { const date = new Date(); date.setDate(date.getDate() - offset); return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`; };
+  const yearAgo = `${Number(today.slice(0, 4)) - 1}${today.slice(4) === "-02-29" ? "-02-28" : today.slice(4)}`;
+  tables.evening_settings = [{ user_id: uid, enabled: true, updated_at: user.created_at }];
+  tables.water_logs = [{ user_id: uid, entry_date: today, ml: 1600, created_at: `${today}T08:10:00Z` }];
+  tables.mood_entries = [{ id: "c5c5c5c5-0000-4000-8000-000000000000", user_id: uid, entry_date: today, mood_score: 4, energy_level: 3, notes: null, created_at: `${today}T12:05:00Z` }];
+  tables.meal_entries = [["dejeuner", "Tajine", 12], ["diner", "Soupe", 19]].map(([meal_type, food_name, hour], index) => ({ id: `e5e5e5e5-0000-4000-8000-00000000000${index}`, user_id: uid, entry_date: today, occurred_at: `${today}T${hour}:30:00Z`, meal_type, food_name, icon: "", quantity_grams: 300, calories: 500, protein: 25, carbs: 50, fat: 15, fiber: 4, sugar: 6, sodium: 0, caffeine: 0, unit: "g", created_at: `${today}T${hour}:30:00Z` }));
+  tables.habits = ["Lire 20 pages", "Méditer", "Marcher"].map((name, position) => ({ id: `d5d5d5d5-0000-4000-8000-00000000000${position}`, user_id: uid, name, icon: "📚", color: "#8b5cf6", category: "mind", target_per_week: 7, scheduled_days: [1, 2, 3, 4, 5, 6, 7], position, archived: false, created_at: user.created_at, kind: "check", goal_value: null, goal_unit: null, moment: "any", reminder_time: null, auto_source: null, joker_enabled: false, paused_at: null }));
+  tables.habit_logs = [0, 1].map((index) => ({ id: `d6d6d6d6-0000-4000-8000-00000000000${index}`, user_id: uid, habit_id: tables.habits[index].id, log_date: today, value: null, is_joker: false, note: null, source: null, created_at: `${today}T09:00:00Z` }));
+  tables.budget_settings = [{ user_id: uid, enabled: true, currency: "MAD", rates: { MAD: 1, EUR: 10.8, USD: 9.9 }, updated_at: user.created_at }];
+  tables.budget_accounts = [{ id: "fafafafa-0000-4000-8000-000000000000", user_id: uid, name: "Compte courant", kind: "current", currency: "MAD", opening_balance: 5000, last4: null, style: "indigo", position: 0, archived: false, created_at: user.created_at, updated_at: user.created_at }];
+  tables.budget_transactions = [["restaurant", 140, "20:15"], ["groceries", 40, "18:40"]].map(([category, amount, time], index) => ({ id: `fbfbfbfb-0000-4000-8000-00000000000${index}`, user_id: uid, kind: "expense", account_id: tables.budget_accounts[0].id, to_account_id: null, amount, to_amount: null, fee: 0, category, note: null, template_id: null, loan_id: null, occurred_on: today, created_at: `${today}T${time}:00Z` }));
+  const sport = { sport: { name: "Course", minutes: 30, count: 1, at: null } };
+  const bodies = ["Déjeuner avec les collègues, on a bien ri.", "Séance de sport au top, fier de moi.", "Appel avec maman, ça m’a fait du bien.", "Projet bouclé avec les collègues.", "Longue marche au bord de la mer.", "Séance difficile mais terminée."];
+  tables.evening_entries = [
+    { entry_date: day(1), rating: 5, prompt: "win", body: "Présentation validée par le client du premier coup.", intention: "Aller courir avant le travail", intention_done: false, facts: { ...sport, water: { ml: 2100, goal: 2000 }, habits: { done: 3, total: 3 } } },
+    { entry_date: day(2), rating: 3, prompt: "good", body: "Journée longue, mais j’ai appelé ma mère.", intention: "", intention_done: false, facts: { spent: { amount: 420, currency: "MAD", categories: ["groceries"], at: null }, water: { ml: 1200, goal: 2000 } } },
+    ...Array.from({ length: 36 }, (_, i) => i + 4).map((offset) => ({ entry_date: day(offset), rating: [4, 5, 3, 4, 2, 4, 5, 3, 4][offset % 9], prompt: "good", body: offset % 4 === 0 ? "" : bodies[offset % bodies.length], intention: "", intention_done: true, facts: offset % 3 === 0 ? sport : {} })),
+    { entry_date: yearAgo, rating: 5, prompt: "good", body: "Première séance à la salle. J’avais peur d’y aller, finalement j’ai adoré.", intention: "", intention_done: true, facts: sport },
+  ].map((entry) => ({ user_id: uid, created_at: `${entry.entry_date}T21:30:00Z`, updated_at: `${entry.entry_date}T21:30:00Z`, ...entry }));
+}
 let fixtureState = "normal";
 const mock = http.createServer((request, response) => {
   const url = new URL(request.url, "http://localhost");
@@ -289,7 +313,7 @@ const mock = http.createServer((request, response) => {
   // The reset-email request succeeds so the confirmation screen can be checked; nothing is stored.
   if (url.pathname === "/auth/v1/recover" && request.method === "POST") { response.end("{}"); return; }
   // The Budget campaign saves movements and settings: answered with a new id, nothing is stored.
-  if ((budgetMode && request.method === "POST" && /^\/rest\/v1\/budget_[a-z_]+$/.test(url.pathname)) || (notesMode && request.method === "POST" && /^\/rest\/v1\/notes(_settings)?$/.test(url.pathname))) {
+  if ((budgetMode && request.method === "POST" && /^\/rest\/v1\/budget_[a-z_]+$/.test(url.pathname)) || (notesMode && request.method === "POST" && /^\/rest\/v1\/notes(_settings)?$/.test(url.pathname)) || (eveningMode && request.method === "POST" && /^\/rest\/v1\/evening_(entries|settings)$/.test(url.pathname))) {
     request.resume();
     response.writeHead(201);
     const row = { id: `99999999-0000-4000-8000-${String(requests.length).padStart(12, "0")}` };
@@ -297,7 +321,7 @@ const mock = http.createServer((request, response) => {
     return;
   }
   // Editing or deleting a movement and reordering cards: answered with the row asked for, nothing is stored.
-  if (((budgetMode && /^\/rest\/v1\/budget_[a-z_]+$/.test(url.pathname)) || (notesMode && /^\/rest\/v1\/notes(_settings)?$/.test(url.pathname))) && (request.method === "PATCH" || request.method === "DELETE")) {
+  if (((budgetMode && /^\/rest\/v1\/budget_[a-z_]+$/.test(url.pathname)) || (notesMode && /^\/rest\/v1\/notes(_settings)?$/.test(url.pathname)) || (eveningMode && /^\/rest\/v1\/evening_(entries|settings)$/.test(url.pathname))) && (request.method === "PATCH" || request.method === "DELETE")) {
     request.resume();
     const id = url.searchParams.get("id")?.replace(/^eq\./, "") ?? null;
     response.end(JSON.stringify(id ? [{ id }] : []));
@@ -416,7 +440,7 @@ try {
   await navigatePage(`http://127.0.0.1:${appPort}/sport`);
   await ready("/sport");
   console.log("Sport Hub loaded with local fixtures.");
-  if (!anatomyOnly && !exerciseMedia && !exercisePremiumV4 && !sportModules && !accountMenu && !authIntro && !sessionCards && !mood && !nutrition && !habitsMode && !home && !musculation && !reviewMode && !notificationsMode && !offlineMode && !analyticsMode && !exercise3dMode && !guideMode && !notesMode && !budgetMode) {
+  if (!anatomyOnly && !exerciseMedia && !exercisePremiumV4 && !sportModules && !accountMenu && !authIntro && !sessionCards && !mood && !nutrition && !habitsMode && !home && !musculation && !reviewMode && !notificationsMode && !offlineMode && !analyticsMode && !exercise3dMode && !guideMode && !notesMode && !eveningMode && !budgetMode) {
   assert.ok(await evaluate("document.body.innerText.includes('QA Dos & Biceps')"));
   for (const width of [320, 360, 375, 390, 430, 768, 1440]) {
     await send("Emulation.setDeviceMetricsOverride", { width, height: 900, deviceScaleFactor: 1, mobile: width < 768 });
@@ -663,6 +687,10 @@ try {
     const { checkNotes } = await import("./notes-browser-checks.mjs");
     await checkNotes({ send, evaluate, navigatePage, ready, until, pause, results, profile, tables, requests, output, appPort });
   }
+  if (eveningMode) {
+    const { checkEvening } = await import("./evening-browser-checks.mjs");
+    await checkEvening({ send, evaluate, navigatePage, ready, until, pause, results, profile, tables, requests, output, appPort });
+  }
   if (budgetMode) {
     const { checkBudget } = await import("./budget-browser-checks.mjs");
     await checkBudget({ send, evaluate, navigatePage, ready, until, pause, results, profile, tables, requests, output, appPort });
@@ -695,7 +723,7 @@ try {
     const { checkExerciseExperience } = await import("./exercise-experience-v3-browser-checks.mjs");
     await checkExerciseExperience({ send, evaluate, navigatePage, ready, until, pause, results, profile, requests, networkRequests, output, appPort });
   }
-  results.writes = requests.filter((request) => !["GET", "HEAD"].includes(request.method) && !(analyticsMode && /^\/(e|i|batch|flags|decide|s)(\/|$)/.test(request.resource)) && !(authIntro && ["/auth/v1/logout", "/auth/v1/token", "/auth/v1/recover"].includes(request.resource)) && !((guideMode || budgetMode) && request.method === "PATCH" && request.resource === "/rest/v1/profiles") && !(budgetMode && ["POST", "PATCH", "DELETE"].includes(request.method) && /^\/rest\/v1\/budget_/.test(request.resource)) && !(notesMode && ["POST", "PATCH", "DELETE"].includes(request.method) && /^\/rest\/v1\/notes(_settings)?$/.test(request.resource)));
+  results.writes = requests.filter((request) => !["GET", "HEAD"].includes(request.method) && !(analyticsMode && /^\/(e|i|batch|flags|decide|s)(\/|$)/.test(request.resource)) && !(authIntro && ["/auth/v1/logout", "/auth/v1/token", "/auth/v1/recover"].includes(request.resource)) && !((guideMode || budgetMode) && request.method === "PATCH" && request.resource === "/rest/v1/profiles") && !(budgetMode && ["POST", "PATCH", "DELETE"].includes(request.method) && /^\/rest\/v1\/budget_/.test(request.resource)) && !(notesMode && ["POST", "PATCH", "DELETE"].includes(request.method) && /^\/rest\/v1\/notes(_settings)?$/.test(request.resource)) && !(eveningMode && ["POST", "PATCH"].includes(request.method) && /^\/rest\/v1\/evening_(entries|settings)$/.test(request.resource)));
   assert.deepEqual(results.writes, []);
   if (!sportModules && !reviewMode) assert.ok(!requests.some((request) => /calisthenics_|running_/.test(request.resource)), "Disabled disciplines queried their schema");
   assert.deepEqual(results.consoleErrors, []);

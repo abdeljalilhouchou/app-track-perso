@@ -33,7 +33,11 @@ function NoteIcon({ className }: { className?: string }) {
   return <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M4 20h4L19 9l-4-4L4 16z" /><path d="M13.5 6.5l4 4" /></svg>;
 }
 
-export function SidebarNav({ displayName, avatarUrl, budgetEnabled = false, notesEnabled = false }: { displayName: string; avatarUrl: string | null; budgetEnabled?: boolean; notesEnabled?: boolean }) {
+function JournalIcon({ className }: { className?: string }) {
+  return <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z" /><path d="M14.5 8.5a3 3 0 1 0 1 4.3 2.4 2.4 0 0 1-1-4.3z" /></svg>;
+}
+
+export function SidebarNav({ displayName, avatarUrl, budgetEnabled = false, notesEnabled = false, eveningEnabled = false }: { displayName: string; avatarUrl: string | null; budgetEnabled?: boolean; notesEnabled?: boolean; eveningEnabled?: boolean }) {
   const pathname = usePathname();
   const t = useT();
 
@@ -47,13 +51,14 @@ export function SidebarNav({ displayName, avatarUrl, budgetEnabled = false, note
     { href: "/bilan", label: t("review.title"), shortLabel: t("review.nav"), Icon: ChartIcon },
     ...(budgetEnabled ? [{ href: "/budget", label: t("budget.nav"), shortLabel: t("budget.nav"), Icon: WalletIcon }] : []),
     ...(notesEnabled ? [{ href: "/notes", label: t("notes.nav"), shortLabel: t("notes.nav"), Icon: NoteIcon }] : []),
+    ...(eveningEnabled ? [{ href: "/journal", label: t("evening.nav"), shortLabel: t("evening.nav"), Icon: JournalIcon }] : []),
     { href: "/profil", label: t("nav.profile"), shortLabel: t("nav.profile"), Icon: UserCircleIcon },
   ];
   const primaryLinks = links.filter((link) => link.href !== "/profil");
   const isActive = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
 
   // Mood is reached from the "+" in the middle of the floating menu.
-  const mobileLinks = primaryLinks.filter((link) => link.href !== "/humeur" && link.href !== "/sommeil" && link.href !== "/bilan" && link.href !== "/budget" && link.href !== "/notes");
+  const mobileLinks = primaryLinks.filter((link) => link.href !== "/humeur" && link.href !== "/sommeil" && link.href !== "/bilan" && link.href !== "/budget" && link.href !== "/notes" && link.href !== "/journal");
   const tab = ({ href, label, shortLabel, Icon }: (typeof links)[number]) => {
         const active = isActive(href);
         return (

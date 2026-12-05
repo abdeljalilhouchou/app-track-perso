@@ -451,6 +451,21 @@ export type Database = {
         Update: Partial<Database["public"]["Tables"]["notes"]["Row"]>;
         Relationships: [];
       };
+      evening_settings: {
+        Row: { user_id: string; enabled: boolean; updated_at: string };
+        Insert: Partial<Database["public"]["Tables"]["evening_settings"]["Row"]> & { user_id: string };
+        Update: Partial<Database["public"]["Tables"]["evening_settings"]["Row"]>;
+        Relationships: [];
+      };
+      evening_entries: {
+        Row: {
+          user_id: string; entry_date: string; rating: number | null; prompt: string; body: string; intention: string;
+          intention_done: boolean; facts: Json; created_at: string; updated_at: string;
+        };
+        Insert: Partial<Database["public"]["Tables"]["evening_entries"]["Row"]> & { user_id: string; entry_date: string };
+        Update: Partial<Database["public"]["Tables"]["evening_entries"]["Row"]>;
+        Relationships: [];
+      };
       budget_settings: {
         Row: { user_id: string; enabled: boolean; currency: string; rates: Json; updated_at: string };
         Insert: Partial<Database["public"]["Tables"]["budget_settings"]["Row"]> & { user_id: string };
