@@ -88,17 +88,17 @@ function ExportSheet({ movements, accounts, settings, filter, onClose }: { movem
         </div>}
       </div>
     </div>
-    <div className="grid grid-cols-2 gap-1 rounded-2xl bg-[#181822] p-1" role="radiogroup" aria-label={e("title")}>
-      {(["csv", "pdf"] as const).map((item) => <button key={item} type="button" role="radio" aria-checked={format === item} onClick={() => setFormat(item)} className={`min-h-11 rounded-xl text-sm font-bold transition ${format === item ? "bg-[#ededf2] text-[#0a0a12]" : "text-[#a1a1b5]"}`} data-budget-export-format={item}>{e(item)}</button>)}
+    <div className="grid grid-cols-2 gap-1 rounded-2xl bg-[var(--sh-field)] p-1" role="radiogroup" aria-label={e("title")}>
+      {(["csv", "pdf"] as const).map((item) => <button key={item} type="button" role="radio" aria-checked={format === item} onClick={() => setFormat(item)} className={`min-h-11 rounded-xl text-sm font-bold transition ${format === item ? "bg-[var(--sh-ink)] text-[var(--sh-on-ink)]" : "text-[var(--sh-mut)]"}`} data-budget-export-format={item}>{e(item)}</button>)}
     </div>
     <fieldset><legend className={legend}>{e("period").toUpperCase()}</legend>
       <div className="flex flex-wrap gap-1.5">{SEARCH_PERIODS.map((item) => <button key={item} type="button" aria-pressed={period === item} onClick={() => setPeriod(item)} className="budget-chip" data-budget-export-period={item}>{t(`budgetMore.search.periods.${item}`)}</button>)}</div>
     </fieldset>
-    <div className="rounded-2xl bg-[#181822] px-4 py-3">
-      <p className="text-[15px] font-bold text-white" data-budget-export-count>{rows.length === 1 ? e("countOne", { accounts: accounts.length }) : e("count", { accounts: accounts.length, count: rows.length })}</p>
-      {filtered && <p className="mt-0.5 text-xs text-[#a5b4fc]">{e("filtered")}</p>}
+    <div className="rounded-2xl bg-[var(--sh-field)] px-4 py-3">
+      <p className="text-[15px] font-bold text-[var(--sh-ink)]" data-budget-export-count>{rows.length === 1 ? e("countOne", { accounts: accounts.length }) : e("count", { accounts: accounts.length, count: rows.length })}</p>
+      {filtered && <p className="mt-0.5 text-xs text-[var(--bk-indigo)]">{e("filtered")}</p>}
     </div>
-    <p className="flex items-start gap-2 text-xs text-[#a1a1b5]">
+    <p className="flex items-start gap-2 text-xs text-[var(--sh-mut)]">
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden className="mt-px shrink-0"><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></svg>{e("local")}
     </p>
     <button type="button" onClick={run} disabled={working || !rows.length} className="bk-press flex min-h-14 items-center justify-center gap-2 rounded-[18px] text-base font-extrabold text-white disabled:opacity-50" style={{ background: "linear-gradient(135deg, #818cf8, #4338ca)" }} data-budget-export-go>

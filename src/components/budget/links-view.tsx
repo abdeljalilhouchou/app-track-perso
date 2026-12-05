@@ -67,7 +67,7 @@ export function LinksView({ settings, accounts, movements, links }: { settings: 
             const color = MOOD_COLOR[item.bucket];
             const low = item.bucket === lowBucket?.bucket && (mood.ratio ?? 0) > 1.05;
             return <div key={item.bucket} className="flex h-full flex-col items-center justify-end gap-1.5">
-              <Amount hidden={hidden} className="text-[12.5px] font-extrabold" style={{ color }}>{formatMoney(item.average, settings.currency, language, { decimals: false, symbol: false })}</Amount>
+              <Amount hidden={hidden} className="text-[12.5px] font-extrabold" style={{ color: `color-mix(in srgb, ${color} var(--bk-text-mix), #000)` }}>{formatMoney(item.average, settings.currency, language, { decimals: false, symbol: false })}</Amount>
               <span className="bk-vbar block w-full rounded-t-[14px] rounded-b-md" style={{ ["--i" as string]: index, height: `${Math.max(8, (item.average / highest) * 100)}%`, background: `linear-gradient(180deg, ${color}, color-mix(in srgb, ${color} 55%, #000))`, boxShadow: low ? `0 0 26px -2px ${color}` : undefined } as CSSProperties} />
               <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={2} strokeLinecap="round" aria-hidden className="mt-1"><circle cx="12" cy="12" r="9.5" /><path d={MOOD_FACE[item.bucket]} /><path d="M9 9.5h.01M15 9.5h.01" strokeWidth={2.6} /></svg>
               <span className="text-[11.5px] font-semibold text-foreground-muted">{k(`mood.buckets.${item.bucket}`)}</span>

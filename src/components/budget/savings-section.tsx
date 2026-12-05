@@ -23,10 +23,10 @@ function Sheet({ title, onClose, children, data }: { title: string; onClose: () 
   return <>
     <button type="button" aria-label={t("budgetPlan.close")} onClick={onClose} className="fixed inset-0 z-[70] bg-black/55 backdrop-blur-[2px]" />
     <section role="dialog" aria-modal="true" aria-labelledby={`${data}-title`} className="budget-sheet" data-budget-form-sheet={data}>
-      <span aria-hidden className="mx-auto block h-[5px] w-10 rounded-full bg-[#3a3a52]" />
+      <span aria-hidden className="mx-auto block h-[5px] w-10 rounded-full bg-[var(--sh-grab)]" />
       <div className="flex items-center justify-between gap-3">
-        <h2 id={`${data}-title`} className="text-[22px] font-extrabold text-white">{title}</h2>
-        <button type="button" onClick={onClose} aria-label={t("budgetPlan.close")} className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#23232e] text-[#a1a1b5]">✕</button>
+        <h2 id={`${data}-title`} className="text-[22px] font-extrabold text-[var(--sh-ink)]">{title}</h2>
+        <button type="button" onClick={onClose} aria-label={t("budgetPlan.close")} className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[var(--sh-soft)] text-[var(--sh-mut)]">✕</button>
       </div>
       {children}
     </section>
@@ -68,7 +68,7 @@ function PlanSheet({ account, plan, today, onClose }: { account: Account; plan: 
     <label className="budget-field"><span>{s("planEnd")}</span><input type="date" value={end} min={start} onChange={(event) => setEnd(event.target.value)} className="budget-input" data-budget-plan-end /></label>
     <button type="button" disabled={pending || !valid || !online} onClick={() => run(() => savePlan({ accountId: account.id, amount, day, start, end }), s("planSaved"), onClose)}
       className="min-h-14 rounded-[18px] text-base font-extrabold text-white disabled:opacity-50" style={{ background: "linear-gradient(135deg, #14b88a, #0f766e)" }} data-budget-plan-save>{s("planSave")}</button>
-    {plan && <button type="button" disabled={pending || !online} onClick={() => { if (window.confirm(s("planRemoveConfirm"))) run(() => deletePlan(account.id), s("planRemoved"), onClose); }} className="-mt-2 min-h-11 text-sm font-semibold text-[#fb7185]">{s("planRemove")}</button>}
+    {plan && <button type="button" disabled={pending || !online} onClick={() => { if (window.confirm(s("planRemoveConfirm"))) run(() => deletePlan(account.id), s("planRemoved"), onClose); }} className="-mt-2 min-h-11 text-sm font-semibold text-[var(--bk-out)]">{s("planRemove")}</button>}
   </Sheet>;
 }
 
@@ -91,7 +91,7 @@ function GoalSheet({ account, goal, onClose }: { account: Account; goal: Goal | 
     <label className="budget-field"><span>{s("goalDue")}</span><input type="date" value={due} onChange={(event) => setDue(event.target.value)} className="budget-input" /></label>
     <button type="button" disabled={pending || !valid || !online} onClick={() => run(() => saveGoal({ id: goal?.id, name, target, saved, due, accountId: account.id }), s("goalSavedToast"), onClose)}
       className="min-h-14 rounded-[18px] text-base font-extrabold text-white disabled:opacity-50" style={{ background: "linear-gradient(135deg, #6366f1, #4338ca)" }} data-budget-goal-save>{s("goalSave")}</button>
-    {goal && <button type="button" disabled={pending || !online} onClick={() => { if (window.confirm(s("goalRemoveConfirm", { name: goal.name }))) run(() => deleteGoal(goal.id), s("goalRemoved"), onClose); }} className="-mt-2 min-h-11 text-sm font-semibold text-[#fb7185]">{s("goalRemove")}</button>}
+    {goal && <button type="button" disabled={pending || !online} onClick={() => { if (window.confirm(s("goalRemoveConfirm", { name: goal.name }))) run(() => deleteGoal(goal.id), s("goalRemoved"), onClose); }} className="-mt-2 min-h-11 text-sm font-semibold text-[var(--bk-out)]">{s("goalRemove")}</button>}
   </Sheet>;
 }
 

@@ -530,4 +530,53 @@ export async function checkBudget({ send, evaluate, navigatePage, ready, until: 
   await shot("open-card-fr-light-1440", 1100);
   profile.theme = "light";
   await size(390);
+
+  // Light: every sheet is light too, its text dark enough to read.
+  const lightSheet = async (label) => {
+    const colors = await evaluate(`(() => { const sheet = document.querySelector('.budget-sheet'); const style = getComputedStyle(sheet); const heading = sheet.querySelector('h2, legend, .budget-field > span') ?? sheet; return { bg: style.backgroundImage, ink: getComputedStyle(heading).color }; })()`);
+    assert.match(colors.bg, /rgb\(255, 255, 255\)/, `light sheet background: ${label}`);
+    const [r, g, b] = colors.ink.match(/\d+/g).map(Number);
+    assert.ok(r + g + b < 300, `dark text on the light sheet: ${label} (${colors.ink})`);
+  };
+  await go("/budget");
+  await until(() => evaluate("document.querySelectorAll('[data-budget-slot]').length === 4"), "light wallet");
+  await click("[data-budget-action=expense]");
+  await until(() => evaluate("document.querySelector('[data-budget-sheet]')?.dataset.budgetSheet === 'expense'"), "light expense sheet");
+  await type("[data-budget-amount]", "42");
+  await click("[data-budget-category=restaurant]");
+  await lightSheet("expense");
+  await shot("expense-sheet-fr-light-390");
+  await go("/budget");
+  await until(() => evaluate("document.querySelectorAll('[data-budget-slot]').length === 4"), "light wallet again");
+  await click("[data-budget-reorder]");
+  await until(() => evaluate("!!document.querySelector('[data-budget-order]')"), "light order sheet");
+  await lightSheet("order");
+  await shot("order-sheet-fr-light-390", 500);
+  await go("/budget/fixes");
+  await until(() => evaluate(`!!document.querySelector('[data-budget-fixed-pay="${internet}"]')`), "light fixed");
+  await shot("fixed-fr-light-390", 1500);
+  await click(`[data-budget-fixed-pay="${internet}"]`);
+  await until(() => evaluate("!!document.querySelector('[data-budget-pay-confirm]')"), "light pay sheet");
+  await lightSheet("pay");
+  await shot("fixed-pay-fr-light-390");
+  await go("/budget/fixes");
+  await until(() => evaluate("!!document.querySelector('[data-budget-fixed-new]')"), "light fixed again");
+  await click("[data-budget-fixed-new]");
+  await until(() => evaluate("!!document.querySelector('[data-budget-fixed-save]')"), "light fixed sheet open");
+  await click("[data-budget-fixed-category=bills]");
+  await until(() => evaluate("!!document.querySelector('[data-budget-fixed-sheet]')"), "light fixed sheet");
+  await lightSheet("fixed");
+  await shot("fixed-sheet-fr-light-390");
+  await go("/budget/prets");
+  await until(() => evaluate("!!document.querySelector('[data-budget-loan-new]')"), "light loans");
+  await click("[data-budget-loan-new]");
+  await until(() => evaluate("!!document.querySelector('[data-budget-loan-save]')"), "light loan sheet");
+  await lightSheet("loan");
+  await shot("loan-sheet-fr-light-390");
+  await go("/budget/recherche");
+  await until(() => evaluate("!!document.querySelector('[data-budget-search-export]')"), "light search");
+  await click("[data-budget-search-export]");
+  await until(() => evaluate("!!document.querySelector('[data-budget-export-go]')"), "light export sheet");
+  await lightSheet("export");
+  await shot("export-fr-light-390", 1000);
 }

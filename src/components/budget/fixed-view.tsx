@@ -16,6 +16,8 @@ import type { IncomeTemplate } from "@/lib/budget-plan";
 import type { PlanData } from "@/lib/budget-data";
 
 export const FIXED_STATUS_COLOR: Record<FixedStatus, string> = { paid: "#34d399", late: "#fb7185", due: "#facc15", upcoming: "#818cf8", nodate: "#94a3b8" };
+/** The same status as text: darker in light mode so it stays readable on white. */
+const FIXED_STATUS_TEXT: Record<FixedStatus, string> = { paid: "var(--bk-in)", late: "var(--bk-out)", due: "var(--bk-warn)", upcoming: "var(--bk-indigo)", nodate: "var(--foreground-muted)" };
 
 /** "Paid": the amount (usual one filled in), the account and the day, then one tap. */
 export function PayFixedSheet({ template, accounts, today, onClose }: { template: IncomeTemplate; accounts: Account[]; today: string; onClose: () => void }) {
@@ -43,7 +45,7 @@ export function PayFixedSheet({ template, accounts, today, onClose }: { template
       <input inputMode="decimal" autoFocus={template.amount === null} value={amount} onChange={(event) => setAmount(event.target.value)} placeholder="0" className="budget-input text-lg font-bold" data-budget-pay-amount /></label>
     <fieldset><legend className={legend}>{f("paySheet.account")}</legend><AccountChips accounts={accounts} value={accountId} onChange={setAccountId} color="#facc15" data="budget-pay-account" /></fieldset>
     <label className="budget-field"><span>{f("paySheet.date")}</span><input type="date" value={date} max={today} onChange={(event) => setDate(event.target.value)} className="budget-input" /></label>
-    {!online && <p className="text-center text-xs text-[#fbbf24]">{t("budget.offline")}</p>}
+    {!online && <p className="text-center text-xs text-[var(--bk-warn)]">{t("budget.offline")}</p>}
     <button type="button" onClick={save} disabled={pending || !valid || !online} className="bk-press min-h-14 rounded-[18px] text-base font-extrabold text-[#1a1405] disabled:opacity-50" style={{ background: "linear-gradient(135deg, #fde047, #f59e0b)" }} data-budget-pay-confirm>{pending ? f("paySheet.saving") : f("paySheet.confirm")}</button>
   </Sheet>;
 }
@@ -94,7 +96,7 @@ function FixedSheet({ template, accounts, onClose }: { template: IncomeTemplate 
     </fieldset>
 
     <fieldset><legend className={legend}>{s("amount")}</legend>
-      <div className="grid grid-cols-2 gap-1 rounded-2xl bg-[#181822] p-1">
+      <div className="grid grid-cols-2 gap-1 rounded-2xl bg-[var(--sh-field)] p-1">
         {[true, false].map((value) => <button key={String(value)} type="button" aria-pressed={same === value} onClick={() => setSame(value)} className="min-h-10 rounded-xl text-sm font-bold transition" style={same === value ? { background: "linear-gradient(135deg, #fde047, #f59e0b)", color: "#1a1405" } : { color: "#a1a1b5" }} data-budget-fixed-same={String(value)}>{s(value ? "same" : "varies")}</button>)}
       </div>
     </fieldset>
@@ -102,10 +104,10 @@ function FixedSheet({ template, accounts, onClose }: { template: IncomeTemplate 
 
     <fieldset><legend className={legend}>{s("account")}</legend><AccountChips accounts={accounts} value={accountId} onChange={setAccountId} color="#facc15" data="budget-fixed-account" /></fieldset>
 
-    <fieldset><legend className={legend}>{s("day")} · <span className="font-semibold normal-case text-[#fde68a]">{s("dayValue", { day })}</span></legend>
+    <fieldset><legend className={legend}>{s("day")} · <span className="font-semibold normal-case text-[var(--bk-warn)]">{s("dayValue", { day })}</span></legend>
       <div className="grid grid-cols-7 gap-1.5" role="radiogroup" aria-label={s("day")}>
         {Array.from({ length: 31 }, (_, i) => i + 1).map((value) => <button key={value} type="button" role="radio" aria-checked={day === value} onClick={() => setDay(value)}
-          className={`grid h-10 place-items-center rounded-xl text-sm font-bold tabular-nums transition ${day === value ? "bk-chosen scale-105 text-[#1a1405] shadow-[0_6px_18px_-6px_rgba(250,204,21,.7)]" : "bg-[#181822] text-[#c6c6d4]"}`}
+          className={`grid h-10 place-items-center rounded-xl text-sm font-bold tabular-nums transition ${day === value ? "bk-chosen scale-105 text-[#1a1405] shadow-[0_6px_18px_-6px_rgba(250,204,21,.7)]" : "bg-[var(--sh-field)] text-[var(--sh-ink2)]"}`}
           style={day === value ? { background: "linear-gradient(135deg, #fde047, #f59e0b)" } : undefined} data-budget-fixed-day={value}>{value}</button>)}
       </div>
     </fieldset>
@@ -115,15 +117,15 @@ function FixedSheet({ template, accounts, onClose }: { template: IncomeTemplate 
         const disabled = item === "auto" && !same;
         return <button key={item} type="button" disabled={disabled} aria-pressed={chosenMode === item} onClick={() => setMode(item)}
           className="bk-chosen flex w-full items-start gap-3 rounded-2xl border p-3 text-start transition disabled:opacity-40" style={chosenMode === item ? { borderColor: "#facc15", background: "rgba(250,204,21,.1)" } : { borderColor: "#2b2b37" }} data-budget-fixed-mode={item}>
-          <span className={`mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full border-2 ${chosenMode === item ? "border-[#facc15]" : "border-[#3a3a4a]"}`} aria-hidden>{chosenMode === item && <span className="h-2.5 w-2.5 rounded-full bg-[#facc15]" />}</span>
-          <span><span className="block text-sm font-semibold text-white">{s(item)}</span><span className="block text-xs text-[#a1a1b5]">{disabled ? s("autoNeedsAmount") : s(`${item}Hint`)}</span></span>
+          <span className={`mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full border-2 ${chosenMode === item ? "border-[#facc15]" : "border-[var(--sh-line)]"}`} aria-hidden>{chosenMode === item && <span className="h-2.5 w-2.5 rounded-full bg-[#facc15]" />}</span>
+          <span><span className="block text-sm font-semibold text-[var(--sh-ink)]">{s(item)}</span><span className="block text-xs text-[var(--sh-mut)]">{disabled ? s("autoNeedsAmount") : s(`${item}Hint`)}</span></span>
         </button>;
       })}
     </fieldset>
 
-    {!online && <p className="text-center text-xs text-[#fbbf24]">{t("budget.offline")}</p>}
+    {!online && <p className="text-center text-xs text-[var(--bk-warn)]">{t("budget.offline")}</p>}
     <button type="button" onClick={save} disabled={pending || !valid || !online} className="bk-press min-h-14 rounded-[18px] text-base font-extrabold text-[#1a1405] disabled:opacity-50" style={{ background: "linear-gradient(135deg, #fde047, #f59e0b)" }} data-budget-fixed-save>{pending ? s("saving") : s("save")}</button>
-    {template && <button type="button" onClick={remove} disabled={pending || !online} className="-mt-2 min-h-11 text-sm font-semibold text-[#fb7185]" data-budget-fixed-remove>{s("remove")}</button>}
+    {template && <button type="button" onClick={remove} disabled={pending || !online} className="-mt-2 min-h-11 text-sm font-semibold text-[var(--bk-out)]" data-budget-fixed-remove>{s("remove")}</button>}
   </Sheet>;
 }
 
@@ -157,7 +159,7 @@ export function FixedView({ settings, accounts, movements, plan, serverToday }: 
 
     {data.count === 0
       ? <section className="bk-in rounded-[24px] border border-dashed border-border bg-surface p-6 text-center" style={{ ["--i" as string]: 1 } as CSSProperties} data-budget-fixed-empty>
-          <span className="bk-pop-in mx-auto mb-3 grid h-16 w-16 place-items-center rounded-[22px] bg-[#facc15]/15 text-[#facc15]" aria-hidden>
+          <span className="bk-pop-in mx-auto mb-3 grid h-16 w-16 place-items-center rounded-[22px] bg-[#facc15]/15 text-[var(--bk-warn)]" aria-hidden>
             <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><path d="M6 2h12v20l-3-2-3 2-3-2-3 2z" /><path d="M9 7h6M9 11h6M9 15h3" /></svg>
           </span>
           <h2 className="text-lg font-bold">{f("none")}</h2>
@@ -210,14 +212,14 @@ export function FixedView({ settings, accounts, movements, plan, serverToday }: 
                 <span className={`bk-tl-dot relative z-[1] grid h-10 w-10 shrink-0 place-items-center rounded-full border-2 bg-surface ${item.status === "late" ? "bk-late" : ""}`} style={{ ["--i" as string]: index, borderColor: color } as CSSProperties} aria-hidden>
                   {item.status === "paid"
                     ? <svg className="bk-paid-in" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={3} strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
-                    : <span className="text-[13px] font-black tabular-nums" style={{ color }}>{item.date ? Number(item.date.slice(8, 10)) : "·"}</span>}
+                    : <span className="text-[13px] font-black tabular-nums" style={{ color: FIXED_STATUS_TEXT[item.status] }}>{item.date ? Number(item.date.slice(8, 10)) : "·"}</span>}
                 </span>
                 <button type="button" onClick={() => setSheet(item.template)} className={`flex min-w-0 flex-1 items-center gap-3 rounded-2xl px-2 py-2 text-start transition hover:bg-surface-muted ${item.status === "due" ? "bk-due-glow" : ""}`} data-budget-fixed-edit={item.template.id}>
                   <span className="hidden shrink-0 min-[420px]:block"><CategoryIcon category={item.template.category} size={36} /></span>
                   <span className="min-w-0 flex-1">
                     <span className={`block truncate text-[15px] font-bold ${item.status === "paid" ? "text-foreground-muted line-through decoration-[#34d399]/70 decoration-2" : ""}`}>{item.template.name}</span>
                     <span className="block truncate text-xs text-foreground-muted">
-                      <span className="font-semibold" style={{ color: item.status === "upcoming" || item.status === "nodate" ? undefined : color }}>{statusLabel(item)}</span>
+                      <span className="font-semibold" style={{ color: item.status === "upcoming" || item.status === "nodate" ? undefined : FIXED_STATUS_TEXT[item.status] }}>{statusLabel(item)}</span>
                       {` · ${f(`modeShort.${item.template.mode}`)}${account ? ` · ${account.name}` : ""}`}
                     </span>
                   </span>

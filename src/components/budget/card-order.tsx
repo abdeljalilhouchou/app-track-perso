@@ -70,14 +70,14 @@ export function CardOrder({ accounts, balances, hidden, onDone }: {
   return <>
     <button type="button" aria-label={o("done")} onClick={finish} className="fixed inset-0 z-[70] bg-black/55 backdrop-blur-[2px]" />
     <section role="dialog" aria-modal="true" aria-labelledby="budget-order-title" className="budget-sheet" data-budget-order>
-      <span aria-hidden className="mx-auto block h-[5px] w-10 rounded-full bg-[#3a3a52]" />
+      <span aria-hidden className="mx-auto block h-[5px] w-10 rounded-full bg-[var(--sh-grab)]" />
       <div className="flex items-center justify-between gap-3">
-        <h2 id="budget-order-title" className="text-[22px] font-extrabold text-white">{o("title")}</h2>
-        <button type="button" onClick={finish} className="min-h-10 rounded-full bg-[#ededf2] px-4 text-sm font-extrabold text-[#0a0a12]" data-budget-order-done>{o("done")}</button>
+        <h2 id="budget-order-title" className="text-[22px] font-extrabold text-[var(--sh-ink)]">{o("title")}</h2>
+        <button type="button" onClick={finish} className="min-h-10 rounded-full bg-[var(--sh-ink)] px-4 text-sm font-extrabold text-[var(--sh-on-ink)]" data-budget-order-done>{o("done")}</button>
       </div>
-      <p className="-mt-1 text-[13.5px] text-[#c4c4d6]">{o("hint")}</p>
+      <p className="-mt-1 text-[13.5px] text-[var(--sh-ink2)]">{o("hint")}</p>
       <ol className="relative flex flex-col gap-2.5 ps-4" style={{ minHeight: list.length * ROW - 10 }}>
-        <span aria-hidden className="absolute -start-1 top-3 text-[10px] font-extrabold tracking-[.12em] text-[#6ee7b7] [writing-mode:vertical-rl] rotate-180">{o("front").toUpperCase()}</span>
+        <span aria-hidden className="absolute -start-1 top-3 text-[10px] font-extrabold tracking-[.12em] text-[var(--bk-in)] [writing-mode:vertical-rl] rotate-180">{o("front").toUpperCase()}</span>
         {list.map((account, index) => {
           const lifted = drag?.id === account.id;
           const style: CSSProperties = lifted
@@ -86,19 +86,19 @@ export function CardOrder({ accounts, balances, hidden, onDone }: {
           return <li key={account.id} className="bk-order-row" style={style} data-budget-order-row={account.id}>
             <span className={`bk-${account.style} h-[34px] w-[52px] shrink-0 rounded-[7px] shadow-[inset_0_0_0_1px_rgba(255,255,255,.18)]`} aria-hidden />
             <span className="min-w-0 flex-1">
-              <span className="block truncate text-[14.5px] font-bold text-white">{account.name}</span>
-              <span className="block truncate text-xs text-[#9a9ab8]">{t(`budget.kinds.${account.kind}`)} · <Amount hidden={hidden}>{formatMoney(balances[account.id] ?? 0, account.currency, language)}</Amount></span>
+              <span className="block truncate text-[14.5px] font-bold text-[var(--sh-ink)]">{account.name}</span>
+              <span className="block truncate text-xs text-[var(--sh-mut)]">{t(`budget.kinds.${account.kind}`)} · <Amount hidden={hidden}>{formatMoney(balances[account.id] ?? 0, account.currency, language)}</Amount></span>
             </span>
             <span className="flex flex-col gap-0.5">
-              <button type="button" disabled={index === 0} onClick={() => move(index, index - 1)} aria-label={o("up", { name: account.name })} className="grid h-[22px] w-[34px] place-items-center rounded-lg bg-white/[.06] text-[#c4c4d6] disabled:opacity-30" data-budget-order-up={account.id}>
+              <button type="button" disabled={index === 0} onClick={() => move(index, index - 1)} aria-label={o("up", { name: account.name })} className="grid h-[22px] w-[34px] place-items-center rounded-lg bg-[var(--sh-soft)] text-[var(--sh-ink2)] disabled:opacity-30" data-budget-order-up={account.id}>
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M6 15l6-6 6 6" /></svg>
               </button>
-              <button type="button" disabled={index === list.length - 1} onClick={() => move(index, index + 1)} aria-label={o("down", { name: account.name })} className="grid h-[22px] w-[34px] place-items-center rounded-lg bg-white/[.06] text-[#c4c4d6] disabled:opacity-30" data-budget-order-down={account.id}>
+              <button type="button" disabled={index === list.length - 1} onClick={() => move(index, index + 1)} aria-label={o("down", { name: account.name })} className="grid h-[22px] w-[34px] place-items-center rounded-lg bg-[var(--sh-soft)] text-[var(--sh-ink2)] disabled:opacity-30" data-budget-order-down={account.id}>
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M6 9l6 6 6-6" /></svg>
               </button>
             </span>
             <span role="presentation" title={o("handle", { name: account.name })} onPointerDown={(event) => onDown(event, account.id, index)} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={() => { start.current = null; setDrag(null); }}
-              className="grid h-11 w-8 shrink-0 cursor-grab touch-none place-items-center text-[#8a8aa0] active:cursor-grabbing" data-budget-order-handle={account.id}>
+              className="grid h-11 w-8 shrink-0 cursor-grab touch-none place-items-center text-[var(--sh-mut)] active:cursor-grabbing" data-budget-order-handle={account.id}>
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" aria-hidden><path d="M5 8h14M5 12h14M5 16h14" /></svg>
             </span>
           </li>;

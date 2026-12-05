@@ -33,10 +33,10 @@ export function Sheet({ title, onClose, children, label, data }: { title: string
   return <>
     <button type="button" aria-label={t("budgetMore.close")} onClick={onClose} className="fixed inset-0 z-[70] bg-black/55 backdrop-blur-[2px]" />
     <section role="dialog" aria-modal="true" aria-labelledby={label} className="budget-sheet" {...(data ? { [`data-${data}`]: "" } : {})}>
-      <span aria-hidden className="mx-auto block h-[5px] w-10 rounded-full bg-[#3a3a52]" />
+      <span aria-hidden className="mx-auto block h-[5px] w-10 rounded-full bg-[var(--sh-grab)]" />
       <div className="flex items-center justify-between gap-3">
-        <h2 id={label} className="min-w-0 truncate text-[22px] font-extrabold text-white">{title}</h2>
-        <button type="button" onClick={onClose} aria-label={t("budgetMore.close")} className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#23232e] text-[#a1a1b5]">✕</button>
+        <h2 id={label} className="min-w-0 truncate text-[22px] font-extrabold text-[var(--sh-ink)]">{title}</h2>
+        <button type="button" onClick={onClose} aria-label={t("budgetMore.close")} className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[var(--sh-soft)] text-[var(--sh-mut)]">✕</button>
       </div>
       {children}
     </section>
@@ -54,7 +54,7 @@ export function AccountChips({ accounts, value, onChange, color = "#818cf8", non
   </div>;
 }
 
-export const legend = "mb-2 text-xs font-bold tracking-[.04em] text-[#a1a1b5]";
+export const legend = "mb-2 text-xs font-bold tracking-[.04em] text-[var(--sh-mut)]";
 export const sectionTitle = "text-xs font-bold uppercase tracking-[.1em] text-foreground-muted";
 
 /** The result of a server action turned into the message to show. */

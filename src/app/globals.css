@@ -604,9 +604,9 @@ input[type="password"]::-ms-clear {
 }
 
 /* ===== Budget: payment cards, the wallet pile, sheets and the transfer animation. ===== */
-:root { --bk-ease: cubic-bezier(.2,.9,.25,1); --bk-spring: cubic-bezier(.34,1.56,.64,1); --bk-in: #047857; --bk-out: #be123c; --bk-indigo: #4338ca; --bk-warn: #b45309; --bk-hot: #c2410c; }
-:root[data-theme="dark"] { --bk-in: #34d399; --bk-out: #fb7185; --bk-indigo: #c7d2fe; --bk-warn: #fcd34d; --bk-hot: #fdba74; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme]) { --bk-in: #34d399; --bk-out: #fb7185; --bk-indigo: #c7d2fe; --bk-warn: #fcd34d; --bk-hot: #fdba74; } }
+:root { --bk-ease: cubic-bezier(.2,.9,.25,1); --bk-spring: cubic-bezier(.34,1.56,.64,1); --bk-in: #047857; --bk-out: #be123c; --bk-indigo: #4338ca; --bk-warn: #b45309; --bk-hot: #c2410c; --bk-text-mix: 62%; }
+:root[data-theme="dark"] { --bk-in: #34d399; --bk-out: #fb7185; --bk-indigo: #c7d2fe; --bk-warn: #fcd34d; --bk-hot: #fdba74; --bk-text-mix: 100%; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme]) { --bk-in: #34d399; --bk-out: #fb7185; --bk-indigo: #c7d2fe; --bk-warn: #fcd34d; --bk-hot: #fdba74; --bk-text-mix: 100%; } }
 .bk-in-text { color: var(--bk-in); } .bk-indigo-text { color: var(--bk-indigo); } .bk-warn-text { color: var(--bk-warn); } .bk-hot-text { color: var(--bk-hot); }
 /* "This month" and a budget's page: the indigo card around the ring, the green savings card. */
 .bk-hero { background: linear-gradient(160deg, rgba(99,102,241,.16), color-mix(in srgb, var(--surface) 92%, transparent)); border: 1px solid rgba(129,140,248,.25); }
@@ -679,13 +679,13 @@ input[type="password"]::-ms-clear {
 .bk-row-main:focus-visible { outline: 2px solid #a5b4fc; outline-offset: -2px; }
 
 /* A category in the add sheet: its drawing above its name. */
-.bk-cat-tile { display: flex; min-height: 78px; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 9px 4px 8px; border-radius: 16px; text-align: center; color: #d4d4e2; background: rgba(255,255,255,.04); border: 1.5px solid rgba(255,255,255,.08); transition: background .2s ease, border-color .2s ease, transform .15s ease; }
+.bk-cat-tile { display: flex; min-height: 78px; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 9px 4px 8px; border-radius: 16px; text-align: center; color: var(--sh-ink2); background: var(--sh-tile); border: 1.5px solid var(--sh-border); transition: background .2s ease, border-color .2s ease, transform .15s ease; }
 .bk-cat-tile:active { transform: scale(.96); }
-.bk-cat-tile[aria-pressed="true"] { color: #fff; background: color-mix(in srgb, var(--cat) 20%, #14141e); border-color: #ededf2; }
+.bk-cat-tile[aria-pressed="true"] { color: var(--sh-ink); background: color-mix(in srgb, var(--cat) 20%, var(--sh-base)); border-color: var(--sh-ink); }
 .bk-cat-tile:focus-visible { outline: 2px solid #a5b4fc; outline-offset: 2px; }
 
 /* "Card order": one row per card, dragged with its handle. */
-.bk-order-row { position: relative; display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 8px 6px 8px 12px; border-radius: 18px; background: #15151f; border: 1px solid rgba(255,255,255,.08); transition: transform .28s var(--bk-ease), box-shadow .2s ease; }
+.bk-order-row { position: relative; display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 8px 6px 8px 12px; border-radius: 18px; background: var(--sh-field); border: 1px solid var(--sh-border); transition: transform .28s var(--bk-ease), box-shadow .2s ease; }
 /* A card held in the pile: lifted, following the finger; the others make room. */
 .bk-pile > .bk-slot { -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
 .bk-pile > .bk-slot.is-lifted { transition: box-shadow .2s ease, scale .2s ease; z-index: 60 !important; scale: 1.04; rotate: -1.2deg; filter: drop-shadow(0 26px 30px rgba(0,0,0,.5)); }
@@ -718,30 +718,35 @@ input[type="password"]::-ms-clear {
 .bk-press:active { scale: .94; }
 @media (hover: hover) { .bk-press:hover { filter: brightness(1.12); } }
 
+/* Budget and Notes sheets: their colours in light and in dark. */
+:root { --sh-bg: linear-gradient(180deg, #ffffff 0%, #f6f6fb 60%); --sh-base: #ffffff; --sh-ink: #16161f; --sh-ink2: #3b3b4c; --sh-mut: #62627a; --sh-field: #f2f2f8; --sh-soft: #ececf4; --sh-tile: #f4f4f9; --sh-line: #dcdce8; --sh-grab: #cfcfdd; --sh-border: rgba(0,0,0,.08); --sh-on-ink: #ffffff; --sh-scheme: light; }
+:root[data-theme="dark"] { --sh-bg: linear-gradient(180deg, #1c1c2b 0%, #111118 60%); --sh-base: #14141e; --sh-ink: #ededf2; --sh-ink2: #c6c6d4; --sh-mut: #a1a1b5; --sh-field: #181822; --sh-soft: #23232e; --sh-tile: rgba(255,255,255,.04); --sh-line: #2b2b37; --sh-grab: #3a3a52; --sh-border: rgba(255,255,255,.12); --sh-on-ink: #0a0a12; --sh-scheme: dark; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme]) { --sh-bg: linear-gradient(180deg, #1c1c2b 0%, #111118 60%); --sh-base: #14141e; --sh-ink: #ededf2; --sh-ink2: #c6c6d4; --sh-mut: #a1a1b5; --sh-field: #181822; --sh-soft: #23232e; --sh-tile: rgba(255,255,255,.04); --sh-line: #2b2b37; --sh-grab: #3a3a52; --sh-border: rgba(255,255,255,.12); --sh-on-ink: #0a0a12; --sh-scheme: dark; } }
+
 /* The add sheets (expense, income, transfer). */
 .budget-sheet {
   position: fixed; z-index: 71; left: 0; right: 0; bottom: 0;
   max-height: 94dvh; overflow-y: auto; overflow-x: hidden; box-sizing: border-box;
   display: flex; flex-direction: column; gap: 16px;
   padding: 10px 18px calc(env(safe-area-inset-bottom) + 22px);
-  border-radius: 28px 28px 0 0; border-top: 1px solid rgba(255,255,255,.12);
-  background: linear-gradient(180deg, #1c1c2b 0%, #111118 60%); color: #ededf2;
+  border-radius: 28px 28px 0 0; border-top: 1px solid var(--sh-border);
+  background: var(--sh-bg); color: var(--sh-ink); box-shadow: 0 -18px 50px -20px rgba(0,0,0,.35);
   animation: budget-sheet-in .5s cubic-bezier(.2,.9,.25,1);
 }
-@media (min-width: 768px) { .budget-sheet { left: 50%; right: auto; bottom: 50%; width: 460px; transform: translate(-50%, 50%); border-radius: 28px; border: 1px solid rgba(255,255,255,.12); animation: none; } }
+@media (min-width: 768px) { .budget-sheet { left: 50%; right: auto; bottom: 50%; width: 460px; transform: translate(-50%, 50%); border-radius: 28px; border: 1px solid var(--sh-border); animation: none; } }
 @keyframes budget-sheet-in { from { translate: 0 100%; } }
-.budget-sheet input, .budget-sheet select, .budget-sheet textarea { color-scheme: dark; }
+.budget-sheet input, .budget-sheet select, .budget-sheet textarea { color-scheme: var(--sh-scheme); }
 /* A fieldset is as wide as its content by default: its chip rows would be cut instead of scrolling. */
 .budget-page fieldset, .budget-sheet fieldset { min-width: 0; }
-.budget-big-input { width: 100%; min-width: 0; border: 0; background: transparent; padding: 0; outline: none; color: #fff;
+.budget-big-input { width: 100%; min-width: 0; border: 0; background: transparent; padding: 0; outline: none; color: var(--sh-ink);
   font-size: 40px; font-weight: 800; letter-spacing: -.03em; font-variant-numeric: tabular-nums; text-align: center; }
 .budget-field { display: flex; flex-direction: column; gap: 6px; }
-.budget-field > span:first-child { font-size: 12px; font-weight: 700; letter-spacing: .04em; color: #a1a1b5; }
-.budget-input { min-height: 48px; width: 100%; border-radius: 14px; border: 1px solid #2b2b37; background: #181822; padding: 0 14px; color: #ededf2; font-size: 16px; outline: none; }
+.budget-field > span:first-child { font-size: 12px; font-weight: 700; letter-spacing: .04em; color: var(--sh-mut); }
+.budget-input { min-height: 48px; width: 100%; border-radius: 14px; border: 1px solid var(--sh-line); background: var(--sh-field); padding: 0 14px; color: var(--sh-ink); font-size: 16px; outline: none; }
 .budget-input:focus { border-color: #818cf8; box-shadow: 0 0 0 3px rgba(129,140,248,.25); }
-.budget-chip { min-height: 38px; border-radius: 999px; border: 1px solid #2b2b37; padding: 0 13px; font-size: 13px; font-weight: 600; color: #c6c6d4; transition: background .2s ease, border-color .2s ease, scale .15s ease; }
+.budget-chip { min-height: 38px; border-radius: 999px; border: 1px solid var(--sh-line); padding: 0 13px; font-size: 13px; font-weight: 600; color: var(--sh-ink2); transition: background .2s ease, border-color .2s ease, scale .15s ease; }
 .budget-chip:active { scale: .95; }
-.budget-chip[aria-pressed="true"] { border-color: var(--chip, #818cf8); background: color-mix(in srgb, var(--chip, #818cf8) 18%, transparent); color: #fff; }
+.budget-chip[aria-pressed="true"] { border-color: var(--chip, #818cf8); background: color-mix(in srgb, var(--chip, #818cf8) 18%, transparent); color: var(--sh-ink); }
 
 /* Coins: a short burst when an expense or an income is saved, and the transfer screen. */
 .bk-coin { position: absolute; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; pointer-events: none;

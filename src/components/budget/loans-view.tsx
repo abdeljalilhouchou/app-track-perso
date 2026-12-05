@@ -16,6 +16,8 @@ import { loanState, loanTotals, personHue, sortLoans, type Loan, type LoanDirect
 
 const LENT = "#34d399";
 const BORROWED = "#fbbf24";
+/** A colour used as text: darkened in light mode, where the pale tone is hard to read on white. */
+const ink = (color: string) => `color-mix(in srgb, ${color} var(--bk-text-mix), #000)`;
 
 function useDay() {
   const { language } = useLanguage();
@@ -67,7 +69,7 @@ function LoanSheet({ accounts, settings, person: presetPerson, direction: preset
   });
 
   return <Sheet title={s("title")} onClose={onClose} label="budget-loan-title" data="budget-loan-sheet">
-    <div className="grid grid-cols-2 gap-1 rounded-2xl bg-[#181822] p-1" role="radiogroup" aria-label={s("title")}>
+    <div className="grid grid-cols-2 gap-1 rounded-2xl bg-[var(--sh-field)] p-1" role="radiogroup" aria-label={s("title")}>
       {(["lent", "borrowed"] as const).map((item) => <button key={item} type="button" role="radio" aria-checked={direction === item} onClick={() => setDirection(item)}
         className="min-h-11 rounded-xl text-sm font-bold transition" style={direction === item ? { background: item === "lent" ? "linear-gradient(135deg, #4ade80, #059669)" : "linear-gradient(135deg, #fde047, #f59e0b)", color: item === "lent" ? "#fff" : "#1a1405" } : { color: "#a1a1b5" }} data-budget-loan-direction={item}>{s(item)}</button>)}
     </div>
@@ -84,7 +86,7 @@ function LoanSheet({ accounts, settings, person: presetPerson, direction: preset
     </div>
     <button type="button" aria-pressed={!hasDue} onClick={() => setHasDue((value) => !value)} className="budget-chip -mt-2 self-start">{s("noDue")}</button>
     <label className="budget-field"><span>{s("note")}</span><input maxLength={120} value={note} onChange={(event) => setNote(event.target.value)} placeholder={s("notePlaceholder")} className="budget-input" /></label>
-    {!online && <p className="text-center text-xs text-[#fbbf24]">{t("budget.offline")}</p>}
+    {!online && <p className="text-center text-xs text-[var(--bk-warn)]">{t("budget.offline")}</p>}
     <button type="button" onClick={save} disabled={pending || !valid || !online} className="bk-press min-h-14 rounded-[18px] text-base font-extrabold disabled:opacity-50" style={{ background: direction === "lent" ? "linear-gradient(135deg, #4ade80, #059669)" : "linear-gradient(135deg, #fde047, #f59e0b)", color: direction === "lent" ? "#fff" : "#1a1405" }} data-budget-loan-save>{pending ? s("saving") : s("save")}</button>
   </Sheet>;
 }
@@ -155,7 +157,7 @@ export function LoansView({ settings, accounts, loans, payments, serverToday }: 
                   <span className="bk-grow block h-full rounded-full" style={{ ["--i" as string]: index, width: `${state.share * 100}%`, background: color } as CSSProperties} /></span>}
               </span>
               <span className="flex shrink-0 flex-col items-end gap-1">
-                {!state.settled && <Amount hidden={hidden} className="text-[16px] font-extrabold" style={{ color }}>{signed}</Amount>}
+                {!state.settled && <Amount hidden={hidden} className="text-[16px] font-extrabold" style={{ color: ink(color) }}>{signed}</Amount>}
                 {state.late && <span className="bk-late rounded-full bg-[#fb7185]/15 px-2 py-0.5 text-[11px] font-bold text-[#e11d48]" data-budget-loan-late>{l("late", { days: state.daysLate })}</span>}
                 {state.settled && <span className="flex items-center gap-1 rounded-full bg-surface-muted px-2 py-0.5 text-[11px] font-bold text-foreground-muted">✓ {l("settled")}</span>}
               </span>
@@ -201,7 +203,7 @@ function RepaySheet({ loan, left, accounts, onClose, onSettled }: { loan: Loan; 
     <fieldset><legend className={legend}>{p(loan.direction === "lent" ? "toAccount" : "fromAccount")}</legend>
       <AccountChips accounts={usable} value={accountId} onChange={setAccountId} color={color} none={t("budgetMore.loans.sheet.noAccount")} data="budget-repay-account" /></fieldset>
     <label className="budget-field"><span>{p("date")}</span><input type="date" value={date} max={today} onChange={(event) => setDate(event.target.value)} className="budget-input" /></label>
-    {!online && <p className="text-center text-xs text-[#fbbf24]">{t("budget.offline")}</p>}
+    {!online && <p className="text-center text-xs text-[var(--bk-warn)]">{t("budget.offline")}</p>}
     <button type="button" onClick={save} disabled={pending || !valid || !online} className="bk-press min-h-14 rounded-[18px] text-base font-extrabold disabled:opacity-50" style={{ background: loan.direction === "lent" ? "linear-gradient(135deg, #4ade80, #059669)" : "linear-gradient(135deg, #fde047, #f59e0b)", color: loan.direction === "lent" ? "#fff" : "#1a1405" }} data-budget-repay-save>{p("save")}</button>
   </Sheet>;
 }
@@ -224,7 +226,7 @@ function EditLoanSheet({ loan, onClose }: { loan: Loan; onClose: () => void }) {
     <label className="budget-field"><span>{s("person")}</span><input maxLength={40} value={person} onChange={(event) => setPerson(event.target.value)} className="budget-input" /></label>
     <label className="budget-field"><span>{s("due")}</span><input type="date" value={due} min={loan.started_on} onChange={(event) => setDue(event.target.value)} className="budget-input" /></label>
     <label className="budget-field"><span>{s("note")}</span><input maxLength={120} value={note} onChange={(event) => setNote(event.target.value)} placeholder={s("notePlaceholder")} className="budget-input" /></label>
-    <button type="button" onClick={save} disabled={pending || !person.trim()} className="bk-press min-h-14 rounded-[18px] bg-[#ededf2] text-base font-extrabold text-[#0a0a12] disabled:opacity-50">{s("save")}</button>
+    <button type="button" onClick={save} disabled={pending || !person.trim()} className="bk-press min-h-14 rounded-[18px] bg-[var(--sh-ink)] text-base font-extrabold text-[var(--sh-on-ink)] disabled:opacity-50">{s("save")}</button>
   </Sheet>;
 }
 
@@ -305,10 +307,10 @@ export function LoanView({ settings, accounts, loan, payments, serverToday }: { 
           </svg>
           <div className="min-w-0 flex-1">
             <p className="text-[13px] text-foreground-muted">{d("left")}</p>
-            <Amount hidden={hidden} className="block text-[28px] font-extrabold leading-tight" style={{ color }}><Odometer text={formatMoney(state.left, loan.currency, language, { decimals: false, symbol: false })} /><span className="text-sm font-semibold text-foreground-muted"> {SYMBOL[loan.currency]}</span></Amount>
+            <Amount hidden={hidden} className="block text-[28px] font-extrabold leading-tight" style={{ color: ink(color) }}><Odometer text={formatMoney(state.left, loan.currency, language, { decimals: false, symbol: false })} /><span className="text-sm font-semibold text-foreground-muted"> {SYMBOL[loan.currency]}</span></Amount>
             <p className="mt-1 text-xs text-foreground-muted">{d("paid")} · <Amount hidden={hidden}>{money(state.paid)}</Amount></p>
             {state.late && <span className="bk-late mt-2 inline-block rounded-full bg-[#fb7185]/15 px-2.5 py-1 text-xs font-bold text-[#e11d48]">{t("budgetMore.loans.late", { days: state.daysLate })}</span>}
-            {!state.late && loan.due_on && <p className="mt-1 text-xs font-semibold" style={{ color }}>{t("budgetMore.loans.dueOn", { date: day(loan.due_on) })}</p>}
+            {!state.late && loan.due_on && <p className="mt-1 text-xs font-semibold" style={{ color: ink(color) }}>{t("budgetMore.loans.dueOn", { date: day(loan.due_on) })}</p>}
           </div>
         </section>}
 

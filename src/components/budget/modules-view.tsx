@@ -52,28 +52,28 @@ function ActivateSheet({ onClose, onDone }: { onClose: () => void; onDone: () =>
   return <>
     <button type="button" aria-label={s("cancel")} onClick={onClose} className="fixed inset-0 z-[70] bg-black/55 backdrop-blur-[2px]" />
     <section role="dialog" aria-modal="true" aria-labelledby="budget-activate-title" className="budget-sheet" data-budget-activate>
-      <span aria-hidden className="mx-auto block h-[5px] w-10 rounded-full bg-[#3a3a52]" />
+      <span aria-hidden className="mx-auto block h-[5px] w-10 rounded-full bg-[var(--sh-grab)]" />
       <div className="flex items-center gap-3">
         <span className="bk-indigo grid h-12 w-12 place-items-center rounded-2xl text-white"><WalletGlyph /></span>
-        <h2 id="budget-activate-title" className="text-[22px] font-extrabold text-white">{s("sheetTitle")}</h2>
+        <h2 id="budget-activate-title" className="text-[22px] font-extrabold text-[var(--sh-ink)]">{s("sheetTitle")}</h2>
       </div>
       <ul className="space-y-3">
-        {points.map(({ key, path }, index) => <li key={key} className="bk-in flex items-start gap-3 rounded-2xl bg-white/[.04] p-3.5" style={{ ["--i" as string]: index } as CSSProperties}>
+        {points.map(({ key, path }, index) => <li key={key} className="bk-in flex items-start gap-3 rounded-2xl bg-[var(--sh-soft)] p-3.5" style={{ ["--i" as string]: index } as CSSProperties}>
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#a5b4fc" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden className="mt-0.5 shrink-0"><path d={path} /></svg>
-          <span className="text-sm leading-relaxed text-[#d4d4e2]">{s(key)}</span>
+          <span className="text-sm leading-relaxed text-[var(--sh-ink2)]">{s(key)}</span>
         </li>)}
       </ul>
       <fieldset>
-        <legend className="mb-2 text-xs font-bold tracking-[.04em] text-[#a1a1b5]">{s("mainCurrency")}</legend>
+        <legend className="mb-2 text-xs font-bold tracking-[.04em] text-[var(--sh-mut)]">{s("mainCurrency")}</legend>
         <div className="grid grid-cols-3 gap-2">
           {CURRENCIES.map((code) => <button key={code} type="button" aria-pressed={currency === code} onClick={() => setCurrency(code)} className="budget-chip min-h-11" data-budget-main-currency={code}>{t(`budget.currencies.${code}`)}</button>)}
         </div>
       </fieldset>
-      {!online && <p className="text-center text-xs text-[#fbbf24]">{t("budget.offline")}</p>}
+      {!online && <p className="text-center text-xs text-[var(--bk-warn)]">{t("budget.offline")}</p>}
       <button type="button" onClick={activate} disabled={pending || !online} className="min-h-14 rounded-[18px] text-base font-extrabold text-white transition active:scale-[.98] disabled:opacity-50" style={{ background: "linear-gradient(135deg, #6366f1, #4338ca)" }} data-budget-activate-confirm>
         {pending ? s("activating") : s("activate")}
       </button>
-      <button type="button" onClick={onClose} className="-mt-2 min-h-11 text-sm font-semibold text-[#a1a1b5]">{s("cancel")}</button>
+      <button type="button" onClick={onClose} className="-mt-2 min-h-11 text-sm font-semibold text-[var(--sh-mut)]">{s("cancel")}</button>
     </section>
   </>;
 }

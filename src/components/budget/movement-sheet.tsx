@@ -251,24 +251,24 @@ export function MovementSheet({ initialKind, accounts, balances: shownBalances, 
     return <>
       <button type="button" aria-label={m("close")} onClick={() => setAsk(null)} className="fixed inset-0 z-[70] bg-black/55 backdrop-blur-[2px]" />
       <section role="alertdialog" aria-modal="true" aria-labelledby="budget-ask-title" aria-describedby="budget-ask-text" className="budget-sheet" data-budget-ask>
-        <span aria-hidden className="mx-auto block h-[5px] w-10 rounded-full bg-[#3a3a52]" />
+        <span aria-hidden className="mx-auto block h-[5px] w-10 rounded-full bg-[var(--sh-grab)]" />
         <div className="flex items-center gap-3">
-          <span className="bk-shake grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-[#fb7185]/20 text-[#fb7185]" aria-hidden>
+          <span className="bk-shake grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-[#fb7185]/20 text-[var(--bk-out)]" aria-hidden>
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round"><path d="M12 9v4M12 17h.01" /><path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" /></svg>
           </span>
-          <div><h2 id="budget-ask-title" className="text-xl font-extrabold text-white">{t("budgetPlan.ask.title", { name })}</h2><p className="text-sm text-[#a1a1b5]">{t(`budget.categories.${category}`)} · {account ? formatMoney(amount ?? 0, account.currency, language) : ""}</p></div>
+          <div><h2 id="budget-ask-title" className="text-xl font-extrabold text-[var(--sh-ink)]">{t("budgetPlan.ask.title", { name })}</h2><p className="text-sm text-[var(--sh-mut)]">{t(`budget.categories.${category}`)} · {account ? formatMoney(amount ?? 0, account.currency, language) : ""}</p></div>
         </div>
-        <div className="rounded-2xl bg-[#181822] p-4">
-          <p className="flex items-baseline justify-between text-sm text-[#a1a1b5]"><span>{t("budgetPlan.ask.after")}</span><span className="budget-amount"><b className="text-[#fb7185]">{money(ask.after)}</b> / {money(ask.row.amount)}</span></p>
-          <span className="mt-2.5 block h-2.5 overflow-hidden rounded-full bg-white/10" aria-hidden><span className="block h-full rounded-full" style={{ width: "100%", background: "repeating-linear-gradient(135deg, #fb7185 0 6px, #be123c 6px 12px)" }} /></span>
+        <div className="rounded-2xl bg-[var(--sh-field)] p-4">
+          <p className="flex items-baseline justify-between text-sm text-[var(--sh-mut)]"><span>{t("budgetPlan.ask.after")}</span><span className="budget-amount"><b className="text-[var(--bk-out)]">{money(ask.after)}</b> / {money(ask.row.amount)}</span></p>
+          <span className="mt-2.5 block h-2.5 overflow-hidden rounded-full bg-[var(--sh-soft)]" aria-hidden><span className="block h-full rounded-full" style={{ width: "100%", background: "repeating-linear-gradient(135deg, #fb7185 0 6px, #be123c 6px 12px)" }} /></span>
         </div>
-        <p id="budget-ask-text" className="text-sm leading-relaxed text-[#d4d4e2]">{t("budgetPlan.ask.text", { over: money(ask.over), days: ask.row.daysLeft })}</p>
+        <p id="budget-ask-text" className="text-sm leading-relaxed text-[var(--sh-ink2)]">{t("budgetPlan.ask.text", { over: money(ask.over), days: ask.row.daysLeft })}</p>
         {donor && <button type="button" disabled={pending} onClick={() => takeFrom(donor.category, ask.over)} className="flex min-h-14 items-center justify-between gap-3 rounded-[18px] border border-[#34d399]/40 bg-[#34d399]/10 px-4 text-start disabled:opacity-50" data-budget-take={donor.category}>
-          <span><span className="block text-[15px] font-bold text-white">{t("budgetPlan.ask.take", { over: money(ask.over), name: t(`budget.categories.${donor.category}`) })}</span><span className="block text-xs text-[#a1a1b5]">{t("budgetPlan.ask.takeHint", { left: money(donor.room), name: t(`budget.categories.${donor.category}`) })}</span></span>
-          <span aria-hidden className="text-[#34d399] rtl:rotate-180">›</span>
+          <span><span className="block text-[15px] font-bold text-[var(--sh-ink)]">{t("budgetPlan.ask.take", { over: money(ask.over), name: t(`budget.categories.${donor.category}`) })}</span><span className="block text-xs text-[var(--sh-mut)]">{t("budgetPlan.ask.takeHint", { left: money(donor.room), name: t(`budget.categories.${donor.category}`) })}</span></span>
+          <span aria-hidden className="text-[var(--bk-in)] rtl:rotate-180">›</span>
         </button>}
         <div className="grid grid-cols-2 gap-2.5">
-          <button type="button" onClick={() => setAsk(null)} className="min-h-12 rounded-2xl border border-white/15 text-sm font-bold text-white" data-budget-ask-edit>{t("budgetPlan.ask.edit")}</button>
+          <button type="button" onClick={() => setAsk(null)} className="min-h-12 rounded-2xl border border-[var(--sh-line)] text-sm font-bold text-[var(--sh-ink)]" data-budget-ask-edit>{t("budgetPlan.ask.edit")}</button>
           <button type="button" disabled={pending} onClick={() => { setAsk(null); save(true); }} className="min-h-12 rounded-2xl text-sm font-bold text-white disabled:opacity-50" style={{ background: GRADIENT.expense }} data-budget-ask-anyway>{t("budgetPlan.ask.anyway")}</button>
         </div>
       </section>
@@ -276,10 +276,10 @@ export function MovementSheet({ initialKind, accounts, balances: shownBalances, 
   }
 
   const accountPicker = (value: string, onPick: (id: string) => void, exclude?: string, label = m("account")) => <fieldset>
-    <legend className="mb-2 text-xs font-bold tracking-[.04em] text-[#a1a1b5]">{label}</legend>
+    <legend className="mb-2 text-xs font-bold tracking-[.04em] text-[var(--sh-mut)]">{label}</legend>
     <div className="bk-chips -mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
       {accounts.filter((item) => item.id !== exclude).map((item) => <button key={item.id} type="button" aria-pressed={item.id === value} onClick={() => onPick(item.id)} className="budget-chip flex shrink-0 items-center gap-2" style={{ ["--chip" as string]: TINT[kind] } as CSSProperties}>
-        <span className={`bk-${item.style} h-3.5 w-5 rounded-[4px]`} aria-hidden />{item.name}<span className="text-[11px] text-[#8a8aa0]">{SYMBOL[item.currency]}</span>
+        <span className={`bk-${item.style} h-3.5 w-5 rounded-[4px]`} aria-hidden />{item.name}<span className="text-[11px] text-[var(--sh-mut)]">{SYMBOL[item.currency]}</span>
       </button>)}
     </div>
   </fieldset>;
@@ -287,34 +287,34 @@ export function MovementSheet({ initialKind, accounts, balances: shownBalances, 
   return <>
     <button type="button" aria-label={m("close")} onClick={onClose} className="fixed inset-0 z-[70] bg-black/55 backdrop-blur-[2px]" />
     <section role="dialog" aria-modal="true" aria-labelledby="budget-sheet-title" className="budget-sheet" data-budget-sheet={kind} data-budget-editing={editing?.id}>
-      <span aria-hidden className="mx-auto block h-[5px] w-10 rounded-full bg-[#3a3a52]" />
+      <span aria-hidden className="mx-auto block h-[5px] w-10 rounded-full bg-[var(--sh-grab)]" />
       <div className="flex items-center justify-between gap-3">
-        <h2 id="budget-sheet-title" className="text-[22px] font-extrabold text-white">{editing ? m(kind === "expense" ? "editExpense" : kind === "income" ? "editIncome" : "editTransfer") : m(kind === "expense" ? "titleExpense" : kind === "income" ? "titleIncome" : "titleTransfer")}</h2>
-        <button type="button" onClick={onClose} aria-label={m("close")} className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#23232e] text-[#a1a1b5]">✕</button>
+        <h2 id="budget-sheet-title" className="text-[22px] font-extrabold text-[var(--sh-ink)]">{editing ? m(kind === "expense" ? "editExpense" : kind === "income" ? "editIncome" : "editTransfer") : m(kind === "expense" ? "titleExpense" : kind === "income" ? "titleIncome" : "titleTransfer")}</h2>
+        <button type="button" onClick={onClose} aria-label={m("close")} className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[var(--sh-soft)] text-[var(--sh-mut)]">✕</button>
       </div>
 
-      {!editing && <div role="tablist" aria-label={t("budget.title")} className="grid grid-cols-3 gap-1 rounded-2xl bg-[#181822] p-1">
+      {!editing && <div role="tablist" aria-label={t("budget.title")} className="grid grid-cols-3 gap-1 rounded-2xl bg-[var(--sh-field)] p-1">
         {(["expense", "income", "transfer"] as const).map((item) => <button key={item} type="button" role="tab" aria-selected={kind === item} disabled={item === "transfer" && accounts.length < 2}
           onClick={() => chooseKind(item)} className="min-h-10 rounded-xl text-[13.5px] font-bold transition disabled:opacity-40"
           style={kind === item ? { background: GRADIENT[item], color: "#fff", boxShadow: "inset 0 1px 0 rgba(255,255,255,.3)" } : { color: "#a1a1b5" }} data-budget-kind={item}>{m(item)}</button>)}
       </div>}
 
-      {accounts.length === 0 ? <p className="rounded-2xl bg-[#181822] p-4 text-sm text-[#c6c6d4]">{m("noAccount")}</p> : <>
+      {accounts.length === 0 ? <p className="rounded-2xl bg-[var(--sh-field)] p-4 text-sm text-[var(--sh-ink2)]">{m("noAccount")}</p> : <>
         {kind === "income" && plan && !editing && templates.length > 0 && <div>
-          <div className="mb-2 flex items-center justify-between"><span className="text-xs font-bold tracking-[.04em] text-[#a1a1b5]">{t("budgetPlan.template.mine")}</span>
-            <a href="/budget/modeles" className="text-xs font-semibold text-[#a5b4fc]">{t("budgetPlan.template.manage")}</a></div>
+          <div className="mb-2 flex items-center justify-between"><span className="text-xs font-bold tracking-[.04em] text-[var(--sh-mut)]">{t("budgetPlan.template.mine")}</span>
+            <a href="/budget/modeles" className="text-xs font-semibold text-[var(--bk-indigo)]">{t("budgetPlan.template.manage")}</a></div>
           <div className="bk-chips -mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
             {templates.map((item) => <button key={item.id} type="button" aria-pressed={templateId === item.id} onClick={() => pickTemplate(item.id)}
               className="flex min-h-[64px] min-w-[132px] shrink-0 flex-col items-start justify-center rounded-2xl border px-3 py-2 text-start transition" style={templateId === item.id ? { borderColor: "#34d399", background: "rgba(52,211,153,.14)" } : { borderColor: "#2b2b37" }} data-budget-template={item.id}>
-              <span className="flex items-center gap-1.5 text-[14px] font-bold text-white">{item.name}{due.has(item.id) && <span className="rounded-full bg-[#fbbf24]/20 px-1.5 text-[10px] font-bold text-[#fde68a]">{t("budgetPlan.template.expected")}</span>}</span>
-              <span className="text-[11.5px] text-[#a1a1b5]">{item.amount === null ? t("budgetPlan.template.free") : item.day_of_month ? t("budgetPlan.template.fixed", { amount: formatMoney(item.amount, accounts.find((acc) => acc.id === item.account_id)?.currency ?? "MAD", language, { decimals: false }), day: item.day_of_month }) : formatMoney(item.amount, accounts.find((acc) => acc.id === item.account_id)?.currency ?? "MAD", language, { decimals: false })}</span>
+              <span className="flex items-center gap-1.5 text-[14px] font-bold text-[var(--sh-ink)]">{item.name}{due.has(item.id) && <span className="rounded-full bg-[#fbbf24]/20 px-1.5 text-[10px] font-bold text-[var(--bk-warn)]">{t("budgetPlan.template.expected")}</span>}</span>
+              <span className="text-[11.5px] text-[var(--sh-mut)]">{item.amount === null ? t("budgetPlan.template.free") : item.day_of_month ? t("budgetPlan.template.fixed", { amount: formatMoney(item.amount, accounts.find((acc) => acc.id === item.account_id)?.currency ?? "MAD", language, { decimals: false }), day: item.day_of_month }) : formatMoney(item.amount, accounts.find((acc) => acc.id === item.account_id)?.currency ?? "MAD", language, { decimals: false })}</span>
             </button>)}
           </div>
         </div>}
         <label className="flex flex-col items-center gap-1 rounded-[22px] border p-4" style={{ borderColor: `color-mix(in srgb, ${TINT[kind]} 35%, transparent)`, background: `color-mix(in srgb, ${TINT[kind]} 9%, transparent)` }}>
-          <span className="text-xs font-bold tracking-[.04em] text-[#c6c6d4]">{m("amount")} · {account ? SYMBOL[account.currency] : ""}</span>
+          <span className="text-xs font-bold tracking-[.04em] text-[var(--sh-ink2)]">{m("amount")} · {account ? SYMBOL[account.currency] : ""}</span>
           <input inputMode="decimal" autoComplete="off" placeholder="0,00" value={amountText} onChange={(event) => setAmountText(event.target.value)} className="budget-big-input" aria-invalid={amountText !== "" && amount === null} data-budget-amount autoFocus={!editing} />
-          {after !== null && account && <span className="text-xs text-[#a1a1b5]">{m("balanceAfter", { value: formatMoney(after, account.currency, language) })}</span>}
+          {after !== null && account && <span className="text-xs text-[var(--sh-mut)]">{m("balanceAfter", { value: formatMoney(after, account.currency, language) })}</span>}
         </label>
 
         {accountPicker(accountId, (id) => { setAccountId(id); if (id === toAccountId) setToAccountId(accounts.find((item) => item.id !== id)?.id ?? ""); setRateText(null); }, undefined, kind === "transfer" ? m("from") : m("account"))}
@@ -324,16 +324,16 @@ export function MovementSheet({ initialKind, accounts, balances: shownBalances, 
           {crossCurrency && account && target && <div className="grid grid-cols-2 gap-2.5">
             <label className="budget-field"><span>{t("budget.modules.rates")}</span>
               <input inputMode="decimal" value={rateText ?? String(defaultRate)} onChange={(event) => setRateText(event.target.value)} className="budget-input" aria-describedby="budget-rate-hint" data-budget-rate />
-              <span id="budget-rate-hint" className="text-[11px] font-medium tracking-normal text-[#8a8aa0]">{m("rate", { from: SYMBOL[account.currency], rate: Number.isFinite(rate) ? rate : "—", to: SYMBOL[target.currency] })}</span></label>
+              <span id="budget-rate-hint" className="text-[11px] font-medium tracking-normal text-[var(--sh-mut)]">{m("rate", { from: SYMBOL[account.currency], rate: Number.isFinite(rate) ? rate : "—", to: SYMBOL[target.currency] })}</span></label>
             <div className="budget-field"><span>{m("received")}</span>
-              <p className="flex min-h-12 items-center rounded-[14px] bg-[#181822] px-3.5 text-base font-bold" data-budget-received>{toAmount === null ? "—" : formatMoney(toAmount, target.currency, language)}</p></div>
+              <p className="flex min-h-12 items-center rounded-[14px] bg-[var(--sh-field)] px-3.5 text-base font-bold" data-budget-received>{toAmount === null ? "—" : formatMoney(toAmount, target.currency, language)}</p></div>
           </div>}
           <label className="budget-field"><span>{m("fee")}</span>
             <input inputMode="decimal" placeholder="0" value={feeText} onChange={(event) => setFeeText(event.target.value)} className="budget-input" aria-invalid={fee === null} /></label>
         </>}
 
         {kind !== "transfer" && <fieldset>
-          <legend className="mb-2 text-xs font-bold tracking-[.04em] text-[#a1a1b5]">{m("category")}</legend>
+          <legend className="mb-2 text-xs font-bold tracking-[.04em] text-[var(--sh-mut)]">{m("category")}</legend>
           <div className="grid grid-cols-4 gap-2">
             {categories.map((item) => <button key={item} type="button" aria-pressed={category === item} onClick={() => setCategory(item)} className="bk-cat-tile" style={{ ["--cat" as string]: CATEGORY_COLORS[item] ?? "#94a3b8" } as CSSProperties} data-budget-category={item}>
               <span className="grid h-[34px] w-[34px] place-items-center rounded-[11px]" style={{ background: `color-mix(in srgb, ${CATEGORY_COLORS[item] ?? "#94a3b8"} 18%, transparent)` }} aria-hidden><CategoryGlyph category={item} size={16} /></span>
@@ -353,16 +353,16 @@ export function MovementSheet({ initialKind, accounts, balances: shownBalances, 
           <input maxLength={120} placeholder={m("notePlaceholder")} value={note} onChange={(event) => setNote(event.target.value)} className="budget-input" /></label>
       </>}
 
-      {kind === "income" && template && <p className="-mt-2 text-center text-xs text-[#6ee7b7]" data-budget-template-filled>{t("budgetPlan.template.filled")}</p>}
-      {kind === "income" && plan && !editing && !template && accounts.length > 0 && <button type="button" role="switch" aria-checked={keepAsTemplate} onClick={() => setKeepAsTemplate((value) => !value)} className="flex items-center gap-3 rounded-2xl border border-[#2b2b37] p-3 text-start" data-budget-keep-template>
-        <span className="min-w-0 flex-1"><span className="block text-sm font-semibold text-white">{t("budgetPlan.template.saveAs")}</span><span className="block text-xs text-[#a1a1b5]">{t("budgetPlan.template.saveAsHint")}</span></span>
+      {kind === "income" && template && <p className="-mt-2 text-center text-xs text-[var(--bk-in)]" data-budget-template-filled>{t("budgetPlan.template.filled")}</p>}
+      {kind === "income" && plan && !editing && !template && accounts.length > 0 && <button type="button" role="switch" aria-checked={keepAsTemplate} onClick={() => setKeepAsTemplate((value) => !value)} className="flex items-center gap-3 rounded-2xl border border-[var(--sh-line)] p-3 text-start" data-budget-keep-template>
+        <span className="min-w-0 flex-1"><span className="block text-sm font-semibold text-[var(--sh-ink)]">{t("budgetPlan.template.saveAs")}</span><span className="block text-xs text-[var(--sh-mut)]">{t("budgetPlan.template.saveAsHint")}</span></span>
         <span className="bk-switch" aria-checked={keepAsTemplate} aria-hidden />
       </button>}
-      {!online && <p className="text-center text-xs text-[#fbbf24]">{t("budget.offline")}</p>}
+      {!online && <p className="text-center text-xs text-[var(--bk-warn)]">{t("budget.offline")}</p>}
       <button type="button" onClick={() => save()} disabled={pending || !canSave} className="min-h-14 rounded-[18px] text-base font-extrabold text-white transition active:scale-[.98] disabled:opacity-50" style={{ background: GRADIENT[kind], boxShadow: `0 18px 30px -18px ${TINT[kind]}` }} data-budget-save>
         {pending ? m("saving") : m(editing ? "saveChanges" : "save")}
       </button>
-      {editing && <button type="button" disabled={pending || !online} onClick={() => { removeMovement(editing); onClose(); }} className="-mt-2 min-h-11 text-sm font-semibold text-[#fb7185] disabled:opacity-50" data-budget-sheet-delete>{m("remove")}</button>}
+      {editing && <button type="button" disabled={pending || !online} onClick={() => { removeMovement(editing); onClose(); }} className="-mt-2 min-h-11 text-sm font-semibold text-[var(--bk-out)] disabled:opacity-50" data-budget-sheet-delete>{m("remove")}</button>}
     </section>
   </>;
 }

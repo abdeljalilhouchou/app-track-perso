@@ -157,6 +157,31 @@ export async function checkNotes({ send, evaluate, navigatePage, ready, until: w
   await noOverflow("editor ar 360");
   await shot("checklist-ar-light-360", 900);
   profile.language = "fr";
+
+  // French light phone: the list, a new note, the search, the home tile and the quick sheet.
+  await size(390); await go("/notes");
+  await until(() => evaluate("document.querySelectorAll('[data-note-card]').length === 7"), "light list");
+  await shot("list-fr-light-390", 1400);
+  await go("/notes/nouvelle");
+  await until(() => evaluate("!!document.querySelector('[data-note-editor]')"), "light editor");
+  await shot("new-fr-light-390", 900);
+  await go("/notes/recherche");
+  await type("[data-notes-search-input]", "devis");
+  await until(() => evaluate("!!document.querySelector('[data-note-mark]')"), "light search");
+  await shot("search-fr-light-390", 900);
+  await go("/dashboard");
+  await until(() => evaluate("!!document.querySelector('[data-home-tile=notes]')"), "light home tile");
+  await evaluate("document.querySelector('[data-home-tile=notes]').scrollIntoView({ block: 'center' })");
+  await shot("home-tile-fr-light-390", 1500);
+  await click("[data-quick-add]");
+  await until(() => evaluate("!!document.querySelector('[data-quick-note]')"), "light + panel");
+  await click("[data-quick-note]");
+  await until(() => evaluate("!!document.querySelector('[data-note-quick]')"), "light quick sheet");
+  await type("[data-note-quick-text]", "Rappeler la banque");
+  const quickColors = await evaluate("(() => { const sheet = document.querySelector('.budget-sheet'); return { bg: getComputedStyle(sheet).backgroundImage, ink: getComputedStyle(sheet).color }; })()");
+  assert.match(quickColors.bg, /rgb\(255, 255, 255\)/, "light quick sheet");
+  assert.ok(quickColors.ink.match(/\d+/g).map(Number).reduce((a, b) => a + b) < 300, "dark text on the light quick sheet");
+  await shot("quick-sheet-fr-light-390");
   await size(320); await go("/notes");
   await noOverflow("list 320");
   await size(1440); await go("/notes");

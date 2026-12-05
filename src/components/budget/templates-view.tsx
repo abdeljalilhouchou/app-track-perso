@@ -56,15 +56,15 @@ function TemplateSheet({ template, accounts, onClose }: { template: IncomeTempla
       onClose();
     });
   };
-  const legend = "mb-2 text-xs font-bold tracking-[.04em] text-[#a1a1b5]";
+  const legend = "mb-2 text-xs font-bold tracking-[.04em] text-[var(--sh-mut)]";
 
   return <>
     <button type="button" aria-label={t("budgetPlan.close")} onClick={onClose} className="fixed inset-0 z-[70] bg-black/55 backdrop-blur-[2px]" />
     <section role="dialog" aria-modal="true" aria-labelledby="budget-template-title" className="budget-sheet" data-budget-template-sheet>
-      <span aria-hidden className="mx-auto block h-[5px] w-10 rounded-full bg-[#3a3a52]" />
+      <span aria-hidden className="mx-auto block h-[5px] w-10 rounded-full bg-[var(--sh-grab)]" />
       <div className="flex items-center justify-between gap-3">
-        <h2 id="budget-template-title" className="text-[22px] font-extrabold text-white">{m(template ? "editTitle" : "newTitle")}</h2>
-        <button type="button" onClick={onClose} aria-label={t("budgetPlan.close")} className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#23232e] text-[#a1a1b5]">✕</button>
+        <h2 id="budget-template-title" className="text-[22px] font-extrabold text-[var(--sh-ink)]">{m(template ? "editTitle" : "newTitle")}</h2>
+        <button type="button" onClick={onClose} aria-label={t("budgetPlan.close")} className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[var(--sh-soft)] text-[var(--sh-mut)]">✕</button>
       </div>
 
       <label className="budget-field"><span>{m("name")}</span><input maxLength={40} value={name} onChange={(event) => setName(event.target.value)} placeholder={m("namePlaceholder")} className="budget-input" data-budget-template-name /></label>
@@ -75,7 +75,7 @@ function TemplateSheet({ template, accounts, onClose }: { template: IncomeTempla
       </fieldset>
 
       <fieldset><legend className={legend}>{m("amount")}</legend>
-        <div className="grid grid-cols-2 gap-1 rounded-2xl bg-[#181822] p-1">
+        <div className="grid grid-cols-2 gap-1 rounded-2xl bg-[var(--sh-field)] p-1">
           {[true, false].map((value) => <button key={String(value)} type="button" aria-pressed={fixed === value} onClick={() => setFixed(value)} className="min-h-10 rounded-xl text-sm font-bold transition" style={fixed === value ? { background: "linear-gradient(135deg, #4ade80, #059669)", color: "#fff" } : { color: "#a1a1b5" }} data-budget-template-fixed={String(value)}>{m(value ? "fixedLabel" : "freeLabel")}</button>)}
         </div>
       </fieldset>
@@ -89,21 +89,21 @@ function TemplateSheet({ template, accounts, onClose }: { template: IncomeTempla
       <div className="grid grid-cols-[1fr_auto] items-end gap-2.5">
         <label className="budget-field"><span>{m("day")}</span>
           <input type="number" min={1} max={31} disabled={!hasDay} value={day} onChange={(event) => setDay(event.target.value)} className="budget-input disabled:opacity-40" aria-describedby="budget-template-day" data-budget-template-day />
-          <span id="budget-template-day" className="text-[11px] font-medium tracking-normal text-[#8a8aa0]">{hasDay ? m("dayValue", { day }) : m("noDay")}</span></label>
+          <span id="budget-template-day" className="text-[11px] font-medium tracking-normal text-[var(--sh-mut)]">{hasDay ? m("dayValue", { day }) : m("noDay")}</span></label>
         <button type="button" aria-pressed={!hasDay} onClick={() => setHasDay((value) => !value)} className="budget-chip mb-6">{m("noDay")}</button>
       </div>
 
       <fieldset className="space-y-2"><legend className={legend}>{m("title")}</legend>
         {TEMPLATE_MODES.map((item) => <button key={item} type="button" disabled={!modeAllowed(item)} aria-pressed={chosenMode === item} onClick={() => setMode(item)}
           className="bk-chosen flex w-full items-start gap-3 rounded-2xl border p-3 text-start transition disabled:opacity-40" style={chosenMode === item ? { borderColor: "#34d399", background: "rgba(52,211,153,.1)" } : { borderColor: "#2b2b37" }} data-budget-template-mode={item}>
-          <span className={`mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full border-2 ${chosenMode === item ? "border-[#34d399]" : "border-[#3a3a4a]"}`} aria-hidden>{chosenMode === item && <span className="h-2.5 w-2.5 rounded-full bg-[#34d399]" />}</span>
-          <span><span className="block text-sm font-semibold text-white">{m(item)}</span><span className="block text-xs text-[#a1a1b5]">{m(`${item}Hint`)}</span></span>
+          <span className={`mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full border-2 ${chosenMode === item ? "border-[#34d399]" : "border-[var(--sh-line)]"}`} aria-hidden>{chosenMode === item && <span className="h-2.5 w-2.5 rounded-full bg-[#34d399]" />}</span>
+          <span><span className="block text-sm font-semibold text-[var(--sh-ink)]">{m(item)}</span><span className="block text-xs text-[var(--sh-mut)]">{m(`${item}Hint`)}</span></span>
         </button>)}
       </fieldset>
 
-      {!online && <p className="text-center text-xs text-[#fbbf24]">{t("budget.offline")}</p>}
+      {!online && <p className="text-center text-xs text-[var(--bk-warn)]">{t("budget.offline")}</p>}
       <button type="button" onClick={save} disabled={pending || !valid || !online} className="min-h-14 rounded-[18px] text-base font-extrabold text-white disabled:opacity-50" style={{ background: "linear-gradient(135deg, #4ade80, #059669)" }} data-budget-template-save>{pending ? m("saving") : m("save")}</button>
-      {template && <button type="button" onClick={remove} disabled={pending || !online} className="-mt-2 min-h-11 text-sm font-semibold text-[#fb7185]">{m("remove")}</button>}
+      {template && <button type="button" onClick={remove} disabled={pending || !online} className="-mt-2 min-h-11 text-sm font-semibold text-[var(--bk-out)]">{m("remove")}</button>}
     </section>
   </>;
 }
