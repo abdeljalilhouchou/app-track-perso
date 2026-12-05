@@ -3,7 +3,8 @@
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { useLanguage } from "@/components/language-provider";
 import { Amount } from "@/components/budget/bank-card";
-import { CATEGORY_COLORS } from "@/components/budget/movement-list";
+import { CATEGORY_COLORS } from "@/components/budget/category-ui";
+export { CategoryGlyph, CategoryIcon } from "@/components/budget/category-ui";
 import { formatMoney, type Account, type BudgetSettings, type Currency, type Movement } from "@/lib/budget";
 import { budgetAlerts, monthBudgets, type BudgetAlert, type BudgetRow, type BudgetStatus } from "@/lib/budget-plan";
 import type { PlanData } from "@/lib/budget-data";
@@ -33,6 +34,12 @@ export function useMonthLabel() {
       day: (iso: string) => day.format(new Date(`${iso}T12:00:00`)),
     };
   }, [locale]);
+}
+
+/** A sentence with its `{value}` in bold. */
+export function Bold({ text, value, className }: { text: (value: string) => string; value: string; className?: string }) {
+  const [before, after] = text("{{v}}").split("{{v}}");
+  return <>{before}<b className={className}>{value}</b>{after}</>;
 }
 
 /** A whole number that counts up from 0 as its ring fills (at once when motion is reduced). */
@@ -68,27 +75,22 @@ export function Ring({ share, size = 132, stroke = 12, color, children }: { shar
   </div>;
 }
 
-export function CategoryIcon({ category, size = 40 }: { category: string; size?: number }) {
-  const color = CATEGORY_COLORS[category] ?? "#94a3b8";
-  return <span className="grid shrink-0 place-items-center rounded-[14px] text-[13px] font-black" style={{ width: size, height: size, color, background: `color-mix(in srgb, ${color} 16%, transparent)`, border: `1px solid color-mix(in srgb, ${color} 32%, transparent)` }} aria-hidden>
-    <svg width={size * 0.45} height={size * 0.45} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="8" /><path d="M12 8v8M9 11l3-3 3 3" /></svg>
-  </span>;
-}
-
 /** One budget as a line: name, spent / amount, a bar coloured by its status. */
 export function BudgetBar({ row, currency, hidden, index = 0 }: { row: BudgetRow; currency: Currency; hidden: boolean; index?: number }) {
   const { t, language } = useLanguage();
   const money = (value: number) => formatMoney(value, currency, language, { decimals: false, symbol: false });
-  const color = STATUS_COLOR[row.status];
+  const tint = CATEGORY_COLORS[row.category] ?? "#818cf8";
+  // Fine: the category's own colour. Close to the limit: amber. Over: orange to red, with a glow.
+  const fill = row.status === "over" ? "linear-gradient(90deg, #fb923c, #f43f5e)" : row.status === "ok" ? `linear-gradient(90deg, color-mix(in srgb, ${tint} 55%, #fff), ${tint})` : "linear-gradient(90deg, #fde68a, #f59e0b)";
   return <span className="block w-full">
     <span className="flex items-baseline justify-between gap-2">
-      <span className="truncate text-[14.5px] font-semibold">{t(`budget.categories.${row.category}`)}</span>
-      <Amount hidden={hidden} className="shrink-0 text-[13px] text-foreground-muted">
-        <b className="text-foreground">{money(row.spent)}</b> / {money(row.amount)}{row.spent > row.amount && <b style={{ color }}> · +{money(row.spent - row.amount)}</b>}
-      </Amount>
+      <span className="truncate text-[14px] font-semibold">{t(`budget.categories.${row.category}`)}</span>
+      {row.status === "over"
+        ? <Amount hidden={hidden} className="bk-hot-text shrink-0 text-[13px] font-bold">{money(row.spent)} / {money(row.amount)} · +{money(row.spent - row.amount)}</Amount>
+        : <Amount hidden={hidden} className="shrink-0 text-[13px] text-foreground-muted"><b className={row.status === "ok" ? "text-foreground" : "bk-warn-text"}>{money(row.spent)}</b> / {money(row.amount)}</Amount>}
     </span>
-    <span className="mt-2 block h-2.5 overflow-hidden rounded-full bg-surface-muted" aria-hidden>
-      <span className="bk-grow block h-full rounded-full" style={{ width: `${Math.min(100, row.share * 100)}%`, background: row.status === "over" ? `repeating-linear-gradient(135deg, ${color} 0 6px, color-mix(in srgb, ${color} 70%, #000) 6px 12px)` : color, ["--i" as string]: index } as CSSProperties} />
+    <span className="mt-[7px] block h-1.5 overflow-hidden rounded-full bg-surface-muted" aria-hidden>
+      <span className="bk-grow block h-full rounded-full" style={{ width: `${Math.min(100, row.share * 100)}%`, background: fill, boxShadow: row.status === "over" ? "0 0 10px rgba(244,63,94,.55)" : undefined, ["--i" as string]: index } as CSSProperties} />
     </span>
   </span>;
 }

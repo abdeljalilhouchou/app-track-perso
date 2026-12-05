@@ -96,7 +96,7 @@ export function AccountView({ account, accounts, movements, settings, plan = nul
       {days.length === 0 && <p className="px-1 pb-3 text-sm text-foreground-muted">{t("budget.detail.none")}</p>}
       {days.map((day) => <div key={day.date} className="pb-1">
         <h3 className="px-1 pt-2 text-xs font-semibold text-foreground-muted">{dayLabel(day.date)}</h3>
-        <ul>{day.items.map((movement, index) => <MovementRow key={movement.id} movement={movement} accounts={accounts} accountId={account.id} hidden={hidden} index={index} canDelete />)}</ul>
+        <ul>{day.items.map((movement, index) => <MovementRow key={movement.id} movement={movement} accounts={accounts} accountId={account.id} hidden={hidden} index={index} />)}</ul>
       </div>)}
       <p className="border-t border-border px-1 py-2.5 text-xs text-foreground-muted">{t("budget.detail.opening", { value: hidden ? "•••" : money(account.opening_balance) })}</p>
     </section>

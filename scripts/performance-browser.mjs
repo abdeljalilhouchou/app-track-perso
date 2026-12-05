@@ -200,7 +200,10 @@ if (budgetMode) {
   tables.budget_transactions = [
     ["income", current, null, 12500, null, "salary", "Salaire", 3], ["expense", current, null, 180, null, "restaurant", "Dîner", 1], ["expense", cash, null, 15, null, "groceries", "Café", 1],
     ["expense", current, null, 420.5, null, "groceries", null, 2], ["transfer", current, savings, 3000, 3000, null, null, 3], ["expense", euros, null, 12, null, "shopping", null, 2], ["expense", current, null, 250, null, "transport", null, 6],
-  ].map(([kind, account_id, to_account_id, amount, to_amount, category, note, offset], index) => ({ id: `fedcba0${index}-0000-4000-8000-000000000000`, user_id: uid, kind, account_id, to_account_id, amount, to_amount, fee: 0, category, note, occurred_on: day(offset), created_at: `${day(offset)}T1${index}:00:00Z` }));
+    // Older cash movements for the statistics (the new categories); they add up to zero, so balances stay the same.
+    ["expense", cash, null, 640, null, "family", "Aide à maman", 4], ["income", cash, null, 3000, null, "gift", null, 40], ["expense", cash, null, 1800, null, "purchases", "Machine à laver", 38],
+    ["expense", cash, null, 1200, null, "education", "Cours d’anglais", 70], ["income", cash, null, 640, null, "refund", null, 72],
+  ].map(([kind, account_id, to_account_id, amount, to_amount, category, note, offset], index) => ({ id: `fedcba${String(index).padStart(2, "0")}-0000-4000-8000-000000000000`, user_id: uid, kind, account_id, to_account_id, amount, to_amount, fee: 0, category, note, occurred_on: day(offset), created_at: `${day(offset)}T${10 + index}:00:00Z` }));
   // Step 2: three budgets (one over, one that asks first, one with room), two income templates,
   // a monthly savings plan and a goal on the savings account.
   tables.budget_limits = [["restaurant", 150, "warn"], ["groceries", 500, "ask"], ["transport", 1500, "warn"]]
@@ -243,6 +246,13 @@ const mock = http.createServer((request, response) => {
     response.writeHead(201);
     const row = { id: `99999999-0000-4000-8000-${String(requests.length).padStart(12, "0")}` };
     response.end(JSON.stringify(request.headers.accept?.includes("application/vnd.pgrst.object+json") ? row : [row]));
+    return;
+  }
+  // Editing or deleting a movement and reordering cards: answered with the row asked for, nothing is stored.
+  if (budgetMode && (request.method === "PATCH" || request.method === "DELETE") && /^\/rest\/v1\/budget_[a-z_]+$/.test(url.pathname)) {
+    request.resume();
+    const id = url.searchParams.get("id")?.replace(/^eq\./, "") ?? null;
+    response.end(JSON.stringify(id ? [{ id }] : []));
     return;
   }
   if (request.method !== "GET" && request.method !== "HEAD") { response.writeHead(405); response.end("{}"); return; }
@@ -633,7 +643,7 @@ try {
     const { checkExerciseExperience } = await import("./exercise-experience-v3-browser-checks.mjs");
     await checkExerciseExperience({ send, evaluate, navigatePage, ready, until, pause, results, profile, requests, networkRequests, output, appPort });
   }
-  results.writes = requests.filter((request) => !["GET", "HEAD"].includes(request.method) && !(analyticsMode && /^\/(e|i|batch|flags|decide|s)(\/|$)/.test(request.resource)) && !(authIntro && ["/auth/v1/logout", "/auth/v1/token", "/auth/v1/recover"].includes(request.resource)) && !((guideMode || budgetMode) && request.method === "PATCH" && request.resource === "/rest/v1/profiles") && !(budgetMode && request.method === "POST" && /^\/rest\/v1\/budget_/.test(request.resource)));
+  results.writes = requests.filter((request) => !["GET", "HEAD"].includes(request.method) && !(analyticsMode && /^\/(e|i|batch|flags|decide|s)(\/|$)/.test(request.resource)) && !(authIntro && ["/auth/v1/logout", "/auth/v1/token", "/auth/v1/recover"].includes(request.resource)) && !((guideMode || budgetMode) && request.method === "PATCH" && request.resource === "/rest/v1/profiles") && !(budgetMode && ["POST", "PATCH", "DELETE"].includes(request.method) && /^\/rest\/v1\/budget_/.test(request.resource)));
   assert.deepEqual(results.writes, []);
   if (!sportModules && !reviewMode) assert.ok(!requests.some((request) => /calisthenics_|running_/.test(request.resource)), "Disabled disciplines queried their schema");
   assert.deepEqual(results.consoleErrors, []);

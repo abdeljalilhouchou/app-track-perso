@@ -1,20 +1,22 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useTransition, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useLanguage } from "@/components/language-provider";
 import { Amount, BankCard, useHiddenAmounts } from "@/components/budget/bank-card";
 import { MovementRow, useDayLabel } from "@/components/budget/movement-list";
 import { MovementSheet } from "@/components/budget/movement-sheet";
+import { CardOrder } from "@/components/budget/card-order";
 import { AlertCard, Ring, STATUS_COLOR, useBudgetRows } from "@/components/budget/plan-ui";
 import { useToast } from "@/components/toast/toast-provider";
 import { applyAutoIncomes } from "@/lib/actions/budget-plan";
+import { saveAccountOrder } from "@/lib/actions/budget";
 import { dueTemplates, monthTotals } from "@/lib/budget-plan";
 import type { PlanData } from "@/lib/budget-data";
 import { useLocalToday } from "@/lib/offline/outbox";
 import {
-  balances as computeBalances, CURRENCIES, formatMoney, monthFlows, monthOf, movementsOf, sortMovements, totalIn,
+  applyOrder, balances as computeBalances, CURRENCIES, moveItem, formatMoney, monthFlows, monthOf, movementsOf, sortMovements, totalIn,
   type Account, type BudgetSettings, type Currency, type Movement, type MovementKind,
 } from "@/lib/budget";
 
@@ -56,7 +58,7 @@ const ACTIONS: { kind: MovementKind; color: string; path: string }[] = [
 ];
 
 /** The Budget home: the total, the pile of cards (one opens with an animation), quick actions and the latest movements. */
-export function WalletView({ settings, accounts, movements, plan = null, serverToday, initialAdd }: {
+export function WalletView({ settings, accounts: serverAccounts, movements, plan = null, serverToday, initialAdd }: {
   settings: BudgetSettings; accounts: Account[]; movements: Movement[]; plan?: PlanData | null; serverToday: string; initialAdd: MovementKind | null;
 }) {
   const { t, language } = useLanguage();
@@ -65,6 +67,11 @@ export function WalletView({ settings, accounts, movements, plan = null, serverT
   const today = useLocalToday() || serverToday;
   const [currency, setCurrency] = useState<Currency>(settings.currency);
   const [openId, setOpenId] = useState<string | null>(null);
+  // The order chosen on this screen, shown at once while it is saved.
+  const [order, setOrder] = useState<string[] | null>(null);
+  const accounts = useMemo(() => applyOrder(serverAccounts, order), [serverAccounts, order]);
+  const [reordering, setReordering] = useState(false);
+  const [, startSaving] = useTransition();
   const [sheet, setSheet] = useState<{ kind: MovementKind; accountId?: string; templateId?: string } | null>(() => initialAdd && accounts.length ? { kind: initialAdd } : null);
   const dayLabel = useDayLabel(today);
 
@@ -94,6 +101,69 @@ export function WalletView({ settings, accounts, movements, plan = null, serverT
     return () => document.removeEventListener("keydown", onKey);
   }, [openId]);
 
+  const saveOrder = useCallback((ids: string[], message?: string) => {
+    const before = accounts.map((account) => account.id);
+    if (ids.join() === before.join()) return;
+    setOrder(ids);
+    startSaving(async () => {
+      const result = await saveAccountOrder(ids).catch(() => ({ error: "generic" as const }));
+      if (result.error) { setOrder(before); toast.error(t("budget.order.error")); return; }
+      toast.success(message ?? t("budget.order.saved"));
+    });
+  }, [accounts, toast, t]);
+
+  // Press and hold a card (0.3 s): it lifts and follows the finger; the others make room. Let go
+  // and it lands where it is, with a small vibration. Moving before the hold is a normal scroll.
+  const pileRef = useRef<HTMLDivElement>(null);
+  const press = useRef<{ id: string; index: number; x: number; y: number; pointer: number; timer: number; active: boolean } | null>(null);
+  const droppedAt = useRef(0);
+  const [lift, setLift] = useState<{ id: string; from: number; dy: number } | null>(null);
+  const liftTarget = lift ? Math.max(0, Math.min(accounts.length - 1, lift.from + Math.round(lift.dy / STEP))) : -1;
+  const liftOrder = lift ? moveItem(accounts.map((account) => account.id), lift.from, liftTarget) : [];
+  useEffect(() => {
+    const pile = pileRef.current;
+    if (!pile) return;
+    // Once a card is held, the page must not scroll under the finger (iOS needs a non-passive listener).
+    const onTouchMove = (event: TouchEvent) => { if (press.current?.active) event.preventDefault(); };
+    pile.addEventListener("touchmove", onTouchMove, { passive: false });
+    return () => pile.removeEventListener("touchmove", onTouchMove);
+  }, [accounts.length]);
+  const endPress = () => { if (press.current) window.clearTimeout(press.current.timer); press.current = null; };
+  const onSlotDown = (event: ReactPointerEvent, id: string, index: number) => {
+    if (open || accounts.length < 2 || event.button !== 0) return;
+    endPress();
+    const timer = window.setTimeout(() => {
+      if (!press.current) return;
+      press.current.active = true;
+      navigator.vibrate?.(12);
+      setLift({ id, from: index, dy: 0 });
+    }, 300);
+    press.current = { id, index, x: event.clientX, y: event.clientY, pointer: event.pointerId, timer, active: false };
+  };
+  const onSlotMove = (event: ReactPointerEvent) => {
+    const held = press.current;
+    if (!held || held.pointer !== event.pointerId) return;
+    if (!held.active) { if (Math.hypot(event.clientX - held.x, event.clientY - held.y) > 8) endPress(); return; }
+    event.preventDefault();
+    if (!(event.currentTarget as HTMLElement).hasPointerCapture?.(event.pointerId)) (event.currentTarget as HTMLElement).setPointerCapture?.(event.pointerId);
+    setLift({ id: held.id, from: held.index, dy: event.clientY - held.y });
+  };
+  const onSlotUp = (event: ReactPointerEvent) => {
+    const held = press.current;
+    if (!held || held.pointer !== event.pointerId) return;
+    endPress();
+    if (!held.active || !lift) return;
+    droppedAt.current = event.timeStamp;
+    const to = liftTarget;
+    setLift(null);
+    if (to !== held.index) {
+      navigator.vibrate?.(18);
+      const moved = accounts[held.index];
+      saveOrder(moveItem(accounts.map((account) => account.id), held.index, to), to === accounts.length - 1 ? t("budget.order.nowFront", { name: moved.name }) : undefined);
+    }
+  };
+  const onSlotCancel = () => { endPress(); setLift(null); };
+
   const closeSheet = useCallback(() => {
     setSheet(null);
     if (initialAdd) router.replace("/budget", { scroll: false });
@@ -104,6 +174,12 @@ export function WalletView({ settings, accounts, movements, plan = null, serverT
   const others = open ? accounts.filter((account) => account.id !== open.id) : [];
   const pileHeight = accounts.length === 0 ? 0 : open ? CARD + (others.length ? 12 + (others.length - 1) * TUCK : 0) : CARD + (accounts.length - 1) * STEP;
   const slotStyle = (account: Account, index: number): CSSProperties => {
+    if (!open && lift) {
+      if (account.id === lift.id) return { ["--i" as string]: index, transform: `translateY(${Math.max(-STEP, Math.min((accounts.length - 1) * STEP + STEP, index * STEP + lift.dy))}px)` } as CSSProperties;
+      // Where this card sits once the held one is dropped at its target.
+      const at = liftOrder.indexOf(account.id);
+      return { ["--y" as string]: `${at * STEP}px`, ["--i" as string]: index, zIndex: at + 1 } as CSSProperties;
+    }
     if (!open) return { ["--y" as string]: `${index * STEP}px`, ["--i" as string]: index, zIndex: index + 1 } as CSSProperties;
     if (account.id === open.id) return { ["--i" as string]: index, transform: "translateY(0)", zIndex: 30 } as CSSProperties;
     // Scaled from the bottom edge, so only a strip of each tucked card shows under the chosen one.
@@ -123,7 +199,10 @@ export function WalletView({ settings, accounts, movements, plan = null, serverT
           </button>
         : <h1 className="text-2xl font-semibold tracking-tight">{t("budget.title")}</h1>}
       {open && <h1 className="sr-only">{t("budget.title")}</h1>}
-      <EyeButton hidden={hidden} onToggle={toggleHidden} />
+      <span className="flex items-center gap-2">
+        {!open && accounts.length > 1 && <button type="button" onClick={() => setReordering(true)} className="min-h-9 rounded-full border border-border bg-surface px-3 text-[12.5px] font-semibold text-foreground transition hover:bg-surface-muted" data-budget-reorder>{t("budget.order.reorder")}</button>}
+        <EyeButton hidden={hidden} onToggle={toggleHidden} />
+      </span>
     </div>
 
     <div className={`bk-fold ${open ? "is-folded" : ""}`} aria-hidden={!!open || undefined}>
@@ -174,17 +253,29 @@ export function WalletView({ settings, accounts, movements, plan = null, serverT
           <button type="button" tabIndex={open ? -1 : 0} onClick={() => setSheet({ kind: "income", templateId: template.id })} className="min-h-10 shrink-0 rounded-xl bg-foreground px-3.5 text-sm font-bold text-background" data-budget-expected-add>{t("budgetPlan.template.add")}</button>
         </div>)}
 
-        {plan && accounts.length > 0 && <Link href="/budget/mois" tabIndex={open ? -1 : 0} className="bk-in flex items-center gap-3.5 rounded-[22px] border border-border bg-surface p-3.5 transition hover:bg-surface-muted" style={{ ["--i" as string]: 2 } as CSSProperties} data-budget-month-entry>
+        {accounts.length > 0 && <div className="flex gap-2.5">
+        {plan && <Link href="/budget/mois" tabIndex={open ? -1 : 0} className="bk-in flex min-w-0 flex-1 items-center gap-3.5 rounded-[22px] border border-border bg-surface p-3.5 transition hover:bg-surface-muted" style={{ ["--i" as string]: 2 } as CSSProperties} data-budget-month-entry>
           {rows.length > 0
             ? <Ring share={totals.share} size={52} stroke={6} color={totals.share > 1 ? STATUS_COLOR.over : totals.share >= 0.8 ? STATUS_COLOR.near : "#818cf8"}><span className="text-[11px] font-black">{Math.round(totals.share * 100)}%</span></Ring>
             : <span className="grid h-[52px] w-[52px] place-items-center rounded-full border-2 border-dashed border-border text-lg text-foreground-muted" aria-hidden>+</span>}
           <span className="min-w-0 flex-1">
             <span className="block text-[15px] font-bold">{t("budgetPlan.month.entry")}</span>
-            <span className="block text-xs text-foreground-muted">{rows.length > 0 ? t("budgetPlan.month.entryText", { share: `${Math.round(totals.share * 100)} %` }) : t("budgetPlan.month.entryNone")}</span>
+            <span className="block truncate text-xs text-foreground-muted">{rows.length > 0 ? t("budgetPlan.month.entryText", { share: `${Math.round(totals.share * 100)} %` }) : t("budgetPlan.month.entryNone")}</span>
           </span>
           {rows.length > 0 && <Amount hidden={hidden} className="shrink-0 text-end text-sm font-bold">{formatMoney(totals.left, settings.currency, language, { decimals: false })}</Amount>}
           <span aria-hidden className="text-foreground-muted rtl:rotate-180">›</span>
         </Link>}
+        <Link href="/budget/statistiques" tabIndex={open ? -1 : 0} aria-label={`${t("budget.stats.entry")} · ${t("budget.stats.entryHint")}`}
+          className={`bk-in flex shrink-0 items-center rounded-[22px] border border-border bg-surface transition hover:bg-surface-muted ${plan ? "w-[86px] flex-col justify-center gap-1.5 p-2.5" : "flex-1 gap-3.5 p-3.5"}`} style={{ ["--i" as string]: 3 } as CSSProperties} data-budget-stats-entry>
+          <span className="grid h-[38px] w-[38px] shrink-0 place-items-center rounded-full" style={{ background: "conic-gradient(#a78bfa 0 34%, #f59e0b 34% 55%, #f87171 55% 70%, #38bdf8 70% 82%, #e879f9 82% 100%)" }} aria-hidden>
+            <span className="grid h-[27px] w-[27px] place-items-center rounded-full bg-surface">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2" /></svg>
+            </span>
+          </span>
+          {plan ? <span className="text-[11.5px] font-bold" aria-hidden>{t("budget.stats.short")}</span>
+            : <span className="min-w-0 flex-1"><span className="block text-[15px] font-bold">{t("budget.stats.entry")}</span><span className="block truncate text-xs text-foreground-muted">{t("budget.stats.entryHint")}</span></span>}
+        </Link>
+        </div>}
         {alerts[0] && <Link href="/budget/mois" tabIndex={open ? -1 : 0} className="block" data-budget-wallet-alert><AlertCard alert={alerts[0]} currency={settings.currency} hidden={hidden} /></Link>}
       </div>
     </div>
@@ -197,24 +288,33 @@ export function WalletView({ settings, accounts, movements, plan = null, serverT
           <Link href="/budget/nouveau-compte" className="mt-4 inline-flex min-h-12 items-center justify-center rounded-2xl bg-accent px-5 text-sm font-bold text-on-accent">{t("budget.home.emptyCta")}</Link>
         </section>
       : <section aria-label={t("budget.home.cards")}>
-          {!open && <p className="mb-2 flex justify-between text-xs text-foreground-muted"><span className={sectionTitle}>{t("budget.home.cards")}</span><span>{t("budget.home.tapHint")}</span></p>}
-          <div className={`bk-pile ${open ? "is-open" : ""}`} style={{ height: pileHeight }} data-budget-pile>
+          {!open && <p className="mb-2 flex justify-between text-xs text-foreground-muted"><span className={sectionTitle}>{t("budget.home.cards")}</span><span>{accounts.length > 1 ? t("budget.order.holdHint") : t("budget.home.tapHint")}</span></p>}
+          <div ref={pileRef} className={`bk-pile ${open ? "is-open" : ""} ${lift ? "is-lifting" : ""}`} style={{ height: pileHeight }} data-budget-pile>
             {accounts.map((account, index) => {
               const selected = open?.id === account.id;
-              return <button key={account.id} type="button" className={`bk-slot ${index === accounts.length - 1 ? "is-front" : ""} ${selected ? "is-selected" : ""}`} style={slotStyle(account, index)}
+              const front = lift ? liftOrder[liftOrder.length - 1] === account.id : index === accounts.length - 1;
+              return <button key={account.id} type="button" className={`bk-slot ${front ? "is-front" : ""} ${selected ? "is-selected" : ""} ${lift?.id === account.id ? "is-lifted" : ""}`} style={slotStyle(account, index)}
                 aria-expanded={selected} aria-label={`${account.name} · ${t(`budget.kinds.${account.kind}`)}`}
-                onClick={() => setOpenId(selected ? null : account.id)} data-budget-slot={account.id}>
+                onPointerDown={(event) => onSlotDown(event, account.id, index)} onPointerMove={onSlotMove} onPointerUp={onSlotUp} onPointerCancel={onSlotCancel}
+                onContextMenu={(event) => { if (press.current) event.preventDefault(); }}
+                onClick={(event) => { if (event.timeStamp - droppedAt.current < 400) return; setOpenId(selected ? null : account.id); }} data-budget-slot={account.id}>
                 <BankCard account={account} balance={balanceById[account.id] ?? 0} hidden={hidden} />
               </button>;
             })}
           </div>
 
           {open && openFlows && <div key={open.id} className="bk-panel mt-4 space-y-3" data-budget-panel={open.id}>
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-[1fr_1fr_1.25fr] gap-2">
               <button type="button" onClick={() => setSheet({ kind: "expense", accountId: open.id })} className="bk-press min-h-12 rounded-2xl bg-foreground text-sm font-bold text-background" data-budget-panel-add>+ {t("budget.open.add")}</button>
               <button type="button" disabled={accounts.length < 2} onClick={() => setSheet({ kind: "transfer", accountId: open.id })} className="bk-press min-h-12 rounded-2xl border border-border bg-surface text-sm font-bold disabled:opacity-40" data-budget-panel-transfer>{t("budget.open.transfer")}</button>
-              <Link href={`/budget/compte/${open.id}`} className="bk-press grid min-h-12 place-items-center rounded-2xl border border-border bg-surface text-sm font-bold" data-budget-panel-details>{t("budget.open.details")}</Link>
+              {accounts[accounts.length - 1]?.id === open.id
+                ? <Link href={`/budget/compte/${open.id}`} className="bk-press grid min-h-12 place-items-center rounded-2xl border border-border bg-surface text-sm font-bold" data-budget-panel-details>{t("budget.open.details")}</Link>
+                : <button type="button" onClick={() => saveOrder(moveItem(accounts.map((account) => account.id), accounts.findIndex((account) => account.id === open.id), accounts.length - 1), t("budget.order.nowFront", { name: open.name }))}
+                    className="bk-press flex min-h-12 items-center justify-center gap-1.5 rounded-2xl border border-[#a5b4fc]/45 bg-[#818cf8]/15 text-sm font-bold bk-indigo-text" data-budget-panel-front>
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M12 4v11M7 10l5 5 5-5M5 20h14" /></svg>{t("budget.order.toFront")}
+                  </button>}
             </div>
+            {accounts[accounts.length - 1]?.id !== open.id && <Link href={`/budget/compte/${open.id}`} className="-mt-1 flex min-h-10 items-center justify-center text-sm font-semibold text-accent" data-budget-panel-details>{t("budget.open.details")} ›</Link>}
             <div className="grid grid-cols-2 gap-2.5">
               <div className="rounded-2xl border border-border bg-surface px-3.5 py-3"><p className="text-xs text-foreground-muted">{t("budget.home.monthIn")}</p>
                 <Amount hidden={hidden} className="bk-in-text block text-base font-bold">{formatMoney(openFlows.income, open.currency, language, { sign: true })}</Amount></div>
@@ -244,6 +344,7 @@ export function WalletView({ settings, accounts, movements, plan = null, serverT
       {t("budget.privacy")}
     </p>
 
+    {reordering && <CardOrder accounts={accounts} balances={balanceById} hidden={hidden} onDone={(ids) => { setReordering(false); saveOrder(ids); }} />}
     {sheet && <MovementSheet initialKind={sheet.kind} initialAccountId={sheet.accountId} initialTemplateId={sheet.templateId} accounts={accounts} balances={balanceById} rates={settings.rates}
       budget={{ plan, movements, settings }} onClose={closeSheet} />}
   </div>;

@@ -90,8 +90,10 @@ export async function loadBudgetSummary(today: string): Promise<BudgetSummary | 
     const accounts = accountRows.map(toAccount).filter((account) => !account.archived);
     const movements = movementRows.map(toMovement);
     const flows = monthFlows(movements, accounts, month, settings.currency, settings.rates);
-    const front = accounts.find((account) => account.kind === "current") ?? accounts[0];
-    const back = accounts.find((account) => account !== front);
+    // The two cards on top of the wallet pile, in the order the person chose.
+    const pile = orderAccounts(accounts);
+    const front = pile[pile.length - 1];
+    const back = pile[pile.length - 2];
     const plan = await loadPlan(supabase, user.id);
     const rows = plan?.limits.length ? monthBudgets(plan.limits, plan.moves, movements, accountRows.map(toAccount), month, today, settings.currency, settings.rates) : [];
     const totals = rows.length ? monthTotals(rows) : null;

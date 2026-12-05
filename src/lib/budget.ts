@@ -16,7 +16,7 @@ export type CardStyle = (typeof CARD_STYLES)[number];
 /** The card a new account gets, before the person picks another colour. */
 export const DEFAULT_STYLE: Record<AccountKind, CardStyle> = { current: "indigo", savings: "emerald", cash: "sand", other: "graphite" };
 
-export const EXPENSE_CATEGORIES = ["groceries", "restaurant", "transport", "housing", "bills", "health", "leisure", "shopping", "sport", "other"] as const;
+export const EXPENSE_CATEGORIES = ["groceries", "restaurant", "transport", "housing", "bills", "health", "family", "education", "entertainment", "leisure", "purchases", "shopping", "sport", "other"] as const;
 export const INCOME_CATEGORIES = ["salary", "bonus", "sale", "gift", "refund", "other"] as const;
 
 export const MOVEMENT_KINDS = ["expense", "income", "transfer"] as const;
@@ -279,6 +279,24 @@ export function formatMoney(amount: number, currency: Currency, language = "fr",
 export const monthOf = (iso: string) => iso.slice(0, 7);
 
 /** The other accounts, ordered as in the wallet: by position, then by creation. */
+/** `list` with the item at `from` moved to `to` (both clamped). */
+export function moveItem<T>(list: readonly T[], from: number, to: number): T[] {
+  const next = [...list];
+  if (from < 0 || from >= next.length) return next;
+  const [item] = next.splice(from, 1);
+  next.splice(Math.max(0, Math.min(next.length, to)), 0, item);
+  return next;
+}
+
+/** The accounts in a chosen order of ids (back of the pile first); accounts not in it keep their place after. */
+export function applyOrder(accounts: Account[], order: readonly string[] | null): Account[] {
+  if (!order) return accounts;
+  const rank = new Map(order.map((id, index) => [id, index]));
+  return accounts.map((account, index) => ({ account, index }))
+    .sort((a, b) => (rank.get(a.account.id) ?? order.length + a.index) - (rank.get(b.account.id) ?? order.length + b.index))
+    .map(({ account }) => account);
+}
+
 export function orderAccounts(accounts: Account[]): Account[] {
   return [...accounts].sort((a, b) => a.position - b.position || a.created_at.localeCompare(b.created_at) || a.id.localeCompare(b.id));
 }

@@ -24,6 +24,11 @@ export async function checkBudget({ send, evaluate, navigatePage, ready, until: 
   const text = (selector) => evaluate(`document.querySelector(${JSON.stringify(selector)})?.textContent.replace(/\\s+/g, ' ').trim() ?? null`);
   const noOverflow = async (label) => assert.ok(await evaluate("document.documentElement.scrollWidth - innerWidth <= 1"), `no sideways scroll: ${label}`);
   const posts = (table) => requests.filter((request) => request.method === "POST" && request.resource === `/rest/v1/${table}`).length;
+  const patches = (table) => requests.filter((request) => request.method === "PATCH" && request.resource === `/rest/v1/${table}`).length;
+  const deletes = (table) => requests.filter((request) => request.method === "DELETE" && request.resource === `/rest/v1/${table}`).length;
+  const rect = (selector) => evaluate(`(() => { const box = document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect(); return { x: box.x, y: box.y, w: box.width, h: box.height }; })()`);
+  const mouse = (type, x, y) => send("Input.dispatchMouseEvent", { type, x, y, button: "left", buttons: type === "mouseReleased" ? 0 : 1, clickCount: type === "mouseMoved" ? 0 : 1 });
+  const undoButton = "[...document.querySelectorAll('button')].find((button) => button.textContent.trim() === 'Annuler')";
   const [savings, euros, , current] = tables.budget_accounts.map((account) => account.id);
 
   // The wallet, French dark phone: four cards, the total in dirhams (euros converted at 10.8).
@@ -92,6 +97,43 @@ export async function checkBudget({ send, evaluate, navigatePage, ready, until: 
   await noOverflow("account 390");
   await shot("account-fr-dark-390", 1600);
 
+  // A tap on a movement opens it filled in; the kind stays, the change is sent as an update.
+  const editId = await evaluate("document.querySelector('[data-budget-row-open]').dataset.budgetRowOpen");
+  await click(`[data-budget-row-open="${editId}"]`);
+  await until(() => evaluate(`document.querySelector('[data-budget-sheet]')?.dataset.budgetEditing === '${editId}'`), "edit sheet");
+  assert.ok(await evaluate("document.querySelector('[data-budget-amount]').value !== ''"), "amount filled in");
+  assert.ok(await evaluate("!document.querySelector('[data-budget-sheet] [role=tablist]') && !!document.querySelector('[data-budget-sheet-delete]')"), "kind fixed, delete offered");
+  await shot("edit-sheet-fr-dark-390");
+  await type("[data-budget-amount]", "199");
+  const beforeEdit = patches("budget_transactions");
+  await click("[data-budget-save]");
+  await until(() => evaluate("!document.querySelector('[data-budget-sheet]')"), "edit sheet closed");
+  assert.equal(patches("budget_transactions"), beforeEdit + 1, "update sent once");
+  assert.equal(posts("budget_transactions"), 2, "no new movement when editing");
+  result.saved.push("edit");
+
+  // A swipe to the left shows Edit / Delete; delete is at once, with "Undo" in the toast.
+  const swipeId = await evaluate("[...document.querySelectorAll('[data-budget-row-open]')][1].dataset.budgetRowOpen");
+  await evaluate(`document.querySelector('[data-budget-row-open="${swipeId}"]').scrollIntoView({ block: 'center' })`);
+  await pause(400);
+  const row = await rect(`[data-budget-row-open="${swipeId}"]`);
+  const rowY = row.y + row.h / 2, rowX = row.x + row.w - 30;
+  await mouse("mousePressed", rowX, rowY);
+  for (const dx of [12, 30, 60, 100, 140]) { await mouse("mouseMoved", rowX - dx, rowY); await pause(20); }
+  await mouse("mouseReleased", rowX - 140, rowY);
+  await until(() => evaluate(`document.querySelector('[data-budget-movement="${swipeId}"] [data-budget-delete-movement]')?.tabIndex === 0`), "row swiped open");
+  assert.ok(!(await evaluate("!!document.querySelector('[data-budget-sheet]')")), "a swipe does not open the sheet");
+  await shot("swipe-fr-dark-390", 600);
+  const beforeDelete = deletes("budget_transactions");
+  await click(`[data-budget-movement="${swipeId}"] [data-budget-delete-movement]`);
+  await until(() => evaluate(`!!${undoButton}`), "undo offered");
+  assert.equal(deletes("budget_transactions"), beforeDelete + 1, "deleted without asking");
+  await shot("deleted-undo-fr-dark-390", 500);
+  const beforeUndo = posts("budget_transactions");
+  await evaluate(`${undoButton}.click()`);
+  await until(() => posts("budget_transactions") === beforeUndo + 1, "movement put back");
+  result.saved.push("delete-undo");
+
   // The new-account form with its live card.
   await go("/budget/nouveau-compte");
   await type("[data-budget-name]", "Carte voyage");
@@ -101,6 +143,62 @@ export async function checkBudget({ send, evaluate, navigatePage, ready, until: 
   await until(() => evaluate("document.querySelector('[data-budget-account-form] [data-budget-card]')?.textContent.includes('Carte voyage')"), "preview follows");
   assert.ok(await evaluate("document.querySelector('[data-budget-account-form] .bk-card').classList.contains('bk-emerald')"), "savings default to emerald");
   await shot("new-account-fr-dark-390");
+
+  // ---- Card order: hold a card and drag it to the front, the order sheet, "Bring to front" ----
+  await go("/budget");
+  await until(() => evaluate("document.querySelectorAll('[data-budget-slot]').length === 4 && !!document.querySelector('[data-budget-stats-entry]')"), "wallet with the statistics entry");
+  await evaluate(`document.querySelector('[data-budget-slot="${savings}"]').scrollIntoView({ block: 'center' })`);
+  await pause(400);
+  const back = await rect(`[data-budget-slot="${savings}"]`);
+  const holdX = back.x + back.w / 2, holdY = back.y + 18;
+  await mouse("mousePressed", holdX, holdY);
+  await pause(450);
+  for (const dy of [10, 40, 80, 120, 132]) { await mouse("mouseMoved", holdX, holdY + dy); await pause(40); }
+  await until(() => evaluate("!!document.querySelector('.bk-slot.is-lifted')"), "card lifted");
+  await shot("card-lifted-fr-dark-390", 250);
+  const beforeOrder = patches("budget_accounts");
+  await mouse("mouseReleased", holdX, holdY + 132);
+  await until(() => evaluate(`document.querySelector('.bk-slot.is-front')?.dataset.budgetSlot === '${savings}'`), "savings card in front");
+  await until(() => patches("budget_accounts") === beforeOrder + 4, "order saved");
+  assert.ok(!(await evaluate("!!document.querySelector('.bk-pile.is-open')")), "the drop does not open the card");
+  await shot("card-front-fr-dark-390", 900);
+
+  await click("[data-budget-reorder]");
+  await until(() => evaluate("!!document.querySelector('[data-budget-order]')"), "order sheet");
+  assert.equal(await evaluate("document.querySelector('[data-budget-order-row]').dataset.budgetOrderRow"), savings, "front card first in the list");
+  await click(`[data-budget-order-down="${savings}"]`);
+  assert.equal(await evaluate("document.querySelector('[data-budget-order-row]').dataset.budgetOrderRow"), current, "moved down with the arrow");
+  await shot("order-sheet-fr-dark-390", 500);
+  await click("[data-budget-order-done]");
+  await until(() => patches("budget_accounts") === beforeOrder + 8 && evaluate(`document.querySelector('.bk-slot.is-front')?.dataset.budgetSlot === '${current}'`), "order sheet saved");
+
+  await click(`[data-budget-slot="${euros}"]`);
+  await until(() => evaluate("!!document.querySelector('[data-budget-panel-front]')"), "bring to front offered");
+  await shot("open-card-front-fr-dark-390", 1000);
+  await click("[data-budget-panel-front]");
+  await until(async () => patches("budget_accounts") === beforeOrder + 12 && !(await evaluate("!!document.querySelector('[data-budget-panel-front]')")), "brought to front");
+  await evaluate("document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))");
+  await until(() => evaluate(`!document.querySelector('.bk-pile.is-open') && document.querySelector('.bk-slot.is-front')?.dataset.budgetSlot === '${euros}'`), "euros card in front");
+  result.saved.push("card-order");
+
+  // ---- Statistics: the month, six months, trends ----
+  await go("/budget/statistiques");
+  await until(() => evaluate("document.querySelectorAll('[data-budget-stats-kpi]').length === 4 && !!document.querySelector('[data-budget-stats-donut]')"), "statistics of the month");
+  assert.ok(await evaluate("document.querySelectorAll('[data-budget-stats-category]').length >= 4"), "spending by category");
+  await noOverflow("stats month 390");
+  await shot("stats-month-fr-dark-390", 1800);
+  await click("[data-budget-stats-part]");
+  await pause(300);
+  await click("[data-budget-stats-tab=evolution]");
+  await until(() => evaluate("!!document.querySelector('[data-budget-stats-bars]') && !!document.querySelector('[data-budget-stats-worth]')"), "evolution");
+  assert.equal(await evaluate("document.querySelectorAll('[data-budget-stats-avg]').length"), 3, "three averages");
+  await noOverflow("stats evolution 390");
+  await shot("stats-evolution-fr-dark-390", 1800);
+  await click("[data-budget-stats-tab=trends]");
+  await until(() => evaluate("!!document.querySelector('[data-budget-stats-calendar]') && !!document.querySelector('[data-budget-stats-lead]')"), "trends");
+  assert.ok(await evaluate("document.querySelectorAll('[data-budget-stats-day]').length >= 28"), "a cell per day");
+  await noOverflow("stats trends 390");
+  await shot("stats-trends-fr-dark-390", 1500);
 
   // ---- Step 3: the Budget tour, asked again from the Guide ----
   await go("/budget?tour=1", "/budget");
@@ -152,7 +250,8 @@ export async function checkBudget({ send, evaluate, navigatePage, ready, until: 
 
   // The month: three budgets, alerts, the previous month.
   await go("/budget/mois");
-  await until(() => evaluate("document.querySelectorAll('[data-budget-limit-row]').length === 3"), "three budgets in the month");
+  await until(() => evaluate("document.querySelectorAll('[data-budget-limit-row]').length === 3 && !!document.querySelector('[data-budget-month-hero]')"), "three budgets in the month");
+  assert.ok(await evaluate("!!document.querySelector('[data-budget-month-stats]')"), "statistics from the month");
   await noOverflow("month 390");
   await shot("month-fr-dark-390", 1500);
   await click("[data-budget-month-prev]");
@@ -260,6 +359,17 @@ export async function checkBudget({ send, evaluate, navigatePage, ready, until: 
   await until(() => evaluate("document.querySelectorAll('[data-budget-limit-row]').length === 3"), "arabic month");
   await noOverflow("month ar 360");
   await shot("month-ar-light-360", 1500);
+  await go("/budget/statistiques?vue=evolution", "/budget/statistiques");
+  await until(() => evaluate("!!document.querySelector('[data-budget-stats-bars]')"), "arabic evolution");
+  await noOverflow("stats ar 360");
+  await shot("stats-evolution-ar-light-360", 1800);
+  profile.language = "fr";
+  await go("/budget/budgets/groceries");
+  await until(() => evaluate("!!document.querySelector('[data-budget-limit-hero]')"), "light budget detail");
+  await shot("limit-fr-light-360", 1500);
+  await go("/budget/statistiques?vue=trends", "/budget/statistiques");
+  await until(() => evaluate("!!document.querySelector('[data-budget-stats-calendar]')"), "light trends");
+  await shot("stats-trends-fr-light-360", 1500);
   profile.language = "fr";
   await size(320); await go("/budget");
   await noOverflow("wallet 320");
