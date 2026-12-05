@@ -380,6 +380,14 @@ export async function checkBudget({ send, evaluate, navigatePage, ready, until: 
   await click("[data-budget-fixed-new]");
   await until(() => evaluate("!!document.querySelector('[data-budget-fixed-save]')"), "fixed sheet");
   await type("[data-budget-fixed-name]", "Assurance auto");
+  // The category chips scroll sideways inside the sheet, up to the last one.
+  assert.ok(await evaluate("(() => { const row = document.querySelector('[data-budget-fixed-category]').parentElement; const sheet = document.querySelector('[data-budget-fixed-sheet]'); return row.scrollWidth > row.clientWidth && row.getBoundingClientRect().right <= sheet.getBoundingClientRect().right + 1; })()"), "category row fits the sheet and scrolls");
+  await evaluate("document.querySelector('[data-budget-fixed-category]').parentElement.scrollLeft = 10000");
+  assert.ok(await evaluate("document.querySelector('[data-budget-fixed-category]').parentElement.scrollLeft > 0"), "category row scrolled");
+  await evaluate("document.querySelector('[data-budget-fixed-category=other]').scrollIntoView({ inline: 'nearest', block: 'nearest' })");
+  assert.ok(await evaluate("(() => { const chip = document.querySelector('[data-budget-fixed-category=other]').getBoundingClientRect(); const sheet = document.querySelector('[data-budget-fixed-sheet]').getBoundingClientRect(); return chip.right <= sheet.right + 1 && chip.left >= sheet.left - 1; })()"), "last category reachable");
+  await click("[data-budget-fixed-category=other]");
+  await click("[data-budget-fixed-category=bills]");
   await type("[data-budget-fixed-amount]", "420");
   await click("[data-budget-fixed-day=\"12\"]");
   await click("[data-budget-fixed-mode=auto]");

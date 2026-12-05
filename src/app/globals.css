@@ -731,6 +731,8 @@ input[type="password"]::-ms-clear {
 @media (min-width: 768px) { .budget-sheet { left: 50%; right: auto; bottom: 50%; width: 460px; transform: translate(-50%, 50%); border-radius: 28px; border: 1px solid rgba(255,255,255,.12); animation: none; } }
 @keyframes budget-sheet-in { from { translate: 0 100%; } }
 .budget-sheet input, .budget-sheet select, .budget-sheet textarea { color-scheme: dark; }
+/* A fieldset is as wide as its content by default: its chip rows would be cut instead of scrolling. */
+.budget-page fieldset, .budget-sheet fieldset { min-width: 0; }
 .budget-big-input { width: 100%; min-width: 0; border: 0; background: transparent; padding: 0; outline: none; color: #fff;
   font-size: 40px; font-weight: 800; letter-spacing: -.03em; font-variant-numeric: tabular-nums; text-align: center; }
 .budget-field { display: flex; flex-direction: column; gap: 6px; }
