@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useCallback, useContext, useRef, useState, type CSSProperties, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from "react";
+import { createContext, useCallback, useContext, useRef, useState, type CSSProperties, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { useLanguage } from "@/components/language-provider";
 import { useToast } from "@/components/toast/toast-provider";
 import { Amount } from "@/components/budget/bank-card";
@@ -54,8 +54,10 @@ const ACTIONS_WIDTH = 148;
  * was, which account, and the signed amount. Inside a MovementEditor a tap opens it for editing and
  * a swipe to the left shows "Edit" and "Delete".
  */
-export function MovementRow({ movement, accounts, accountId, hidden, subtitle, index = 0 }: {
+export function MovementRow({ movement, accounts, accountId, hidden, subtitle, index = 0, renderTitle }: {
   movement: Movement; accounts: Account[]; accountId?: string; hidden: boolean; subtitle?: string; index?: number;
+  /** Draws the title differently (the search highlights the words found). */
+  renderTitle?: (title: string) => ReactNode;
 }) {
   const { t, language } = useLanguage();
   const editor = useContext(MovementEditContext);
@@ -130,7 +132,7 @@ export function MovementRow({ movement, accounts, accountId, hidden, subtitle, i
         : <CategoryGlyph category={movement.category ?? "other"} size={18} color={color} />}
     </span>
     <span className="min-w-0 flex-1 text-start">
-      <span className="block truncate text-[14.5px] font-semibold">{title}</span>
+      <span className="block truncate text-[14.5px] font-semibold">{renderTitle ? renderTitle(title) : title}</span>
       <span className="block truncate text-xs text-foreground-muted">{subtitle ?? [movement.kind === "transfer" ? t("budget.move.transfer") : t(`budget.categories.${movement.category ?? "other"}`), seen?.name].filter(Boolean).join(" · ")}</span>
     </span>
     <Amount hidden={hidden} className={`shrink-0 text-[14.5px] font-bold ${change > 0 ? "bk-in-text" : change < 0 ? "bk-out-text" : "text-foreground-muted"}`}>

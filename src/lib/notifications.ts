@@ -4,12 +4,12 @@
  * A notification only goes out when it is useful: once a thing is done, nothing is sent.
  */
 
-export const NOTIFY_KINDS = ["habits", "streak", "mood", "sleep", "water", "review", "budget", "income"] as const;
+export const NOTIFY_KINDS = ["habits", "streak", "mood", "sleep", "water", "review", "budget", "income", "bills", "recap"] as const;
 /** Kinds that belong to the Budget module: offered only when it is on. */
-export const BUDGET_KINDS: readonly NotifyKind[] = ["budget", "income"];
+export const BUDGET_KINDS: readonly NotifyKind[] = ["budget", "income", "bills", "recap"];
 export type NotifyKind = (typeof NOTIFY_KINDS)[number];
 /** Most useful first: when the daily cap is reached, these win. */
-const PRIORITY: NotifyKind[] = ["streak", "income", "budget", "habits", "sleep", "mood", "review", "water"];
+const PRIORITY: NotifyKind[] = ["streak", "bills", "income", "budget", "recap", "habits", "sleep", "mood", "review", "water"];
 
 export type KindSetting = { on: boolean; time: string };
 export type NotifySettings = {
@@ -37,6 +37,8 @@ export const DEFAULT_KINDS: Record<NotifyKind, KindSetting> = {
   review: { on: true, time: "09:00" },
   budget: { on: true, time: "19:00" },
   income: { on: true, time: "09:00" },
+  bills: { on: true, time: "09:30" },
+  recap: { on: true, time: "10:00" },
 };
 
 export const DEFAULT_SETTINGS: NotifySettings = {
@@ -87,6 +89,7 @@ export function localNow(timezone: string, now: Date) {
 }
 
 const isMonday = (date: string) => new Date(`${date}T12:00:00Z`).getUTCDay() === 1;
+const isFirstOfMonth = (date: string) => date.slice(8, 10) === "01";
 
 /**
  * The kinds whose time has come (up to two hours late), not sent yet today, outside quiet
@@ -102,6 +105,7 @@ export function dueKinds(settings: NotifySettings, date: string, time: string, s
     const k = settings.kinds[kind];
     if (!k.on || sentToday.includes(kind) || without.includes(kind)) return false;
     if (kind === "review" && !isMonday(date)) return false;
+    if (kind === "recap" && !isFirstOfMonth(date)) return false;
     const late = now - minutes(k.time);
     return late >= 0 && late <= CATCH_UP_MINUTES;
   });
@@ -123,6 +127,10 @@ export type DayFacts = {
   incomes?: string[];
   /** Automatic incomes added today: "name · amount". */
   incomesAdded?: string[];
+  /** Fixed expenses to pay today, those added by themselves ("name (amount)"), and loans due today. */
+  bills?: { due: string[]; added: string[]; loans: { person: string; lent: boolean }[] };
+  /** Last month told in one line (null when nothing happened in it). */
+  recap?: { month: string; saved: string; top: string | null } | null;
 };
 
 export type Message = { title: string; body: string; url: string };
@@ -165,6 +173,23 @@ export function messageFor(kind: NotifyKind, facts: DayFacts, t: T, number: (n: 
       if (!names.length && added.length) return { title: m("addedTitle"), body: added.length === 1 ? m("addedOne", { name: added[0] }) : m("addedMany", { count: added.length, names: added.slice(0, 2).join(", ") + (added.length > 2 ? "…" : "") }), url: "/budget" };
       if (!names.length) return null;
       return { title: m("title"), body: names.length === 1 ? m("one", { name: names[0] }) : m("many", { count: names.length, names: names.slice(0, 2).join(", ") + (names.length > 2 ? "…" : "") }), url: "/budget" };
+    }
+    case "bills": {
+      const b = facts.bills;
+      if (!b) return null;
+      const list = (items: string[]) => items.slice(0, 2).join(", ") + (items.length > 2 ? "…" : "");
+      if (b.due.length) return { title: m("dueTitle"), body: b.due.length === 1 ? m("dueOne", { name: b.due[0] }) : m("dueMany", { count: b.due.length, names: list(b.due) }), url: "/budget/fixes" };
+      if (b.loans.length) {
+        const loan = b.loans[0];
+        return { title: m("loanTitle"), body: m(loan.lent ? "loanLent" : "loanBorrowed", { name: loan.person }), url: "/budget/prets" };
+      }
+      if (b.added.length) return { title: m("addedTitle"), body: b.added.length === 1 ? m("addedOne", { name: b.added[0] }) : m("addedMany", { count: b.added.length, names: list(b.added) }), url: "/budget/fixes" };
+      return null;
+    }
+    case "recap": {
+      const r = facts.recap;
+      if (!r) return null;
+      return { title: m("title", { month: r.month }), body: r.top ? m("body", { saved: r.saved, top: r.top }) : m("bodyShort", { saved: r.saved }), url: "/budget/bilan" };
     }
   }
 }

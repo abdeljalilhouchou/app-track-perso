@@ -2,7 +2,7 @@
 // compared with last month. Everything is computed on the phone from the movements already loaded.
 // Transfers are not spending: only their fee counts as an expense, as in the rest of Budget.
 
-import { balances, convert, monthFlows, totalIn, type Account, type Currency, type Movement, type Rates } from "@/lib/budget";
+import { balances, convert, isLoanMovement, monthFlows, totalIn, type Account, type Currency, type Movement, type Rates } from "@/lib/budget";
 import { daysInMonth, savedInMonth, shiftMonth } from "@/lib/budget-plan";
 
 /** The three statistics screens: the month, six months side by side, what moved. */
@@ -26,7 +26,7 @@ function spending(movements: Movement[], month: string, { accounts, currency, ra
   for (const movement of movements) {
     if (!movement.occurred_on.startsWith(month)) continue;
     const day = Number(movement.occurred_on.slice(8, 10));
-    if (day > untilDay) continue;
+    if (day > untilDay || isLoanMovement(movement)) continue;
     const from = byId.get(movement.account_id)?.currency ?? currency;
     if (movement.kind === "expense") out.push({ movement, category: movement.category ?? "other", amount: convert(movement.amount, from, currency, rates), day });
     else if (movement.kind === "transfer" && movement.fee > 0) out.push({ movement, category: "other", amount: convert(movement.fee, from, currency, rates), day });

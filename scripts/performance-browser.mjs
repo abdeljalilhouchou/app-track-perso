@@ -213,6 +213,40 @@ if (budgetMode) {
     .map(([name, category, amount, account_id, day_of_month, mode], position) => ({ id: `22222220-0000-4000-8000-00000000000${position}`, user_id: uid, name, icon: category, category, amount, account_id, day_of_month, mode, position, created_at: user.created_at, updated_at: user.created_at }));
   tables.budget_savings_plans = [{ account_id: savings, user_id: uid, amount: 1000, day_of_month: 5, start_on: day(120), end_on: null, created_at: user.created_at, updated_at: user.created_at }];
   tables.budget_goals = [{ id: "33333330-0000-4000-8000-000000000000", user_id: uid, name: "Voyage", target: 10000, saved: 4000, due_on: null, account_id: savings, position: 0, created_at: user.created_at, updated_at: user.created_at }];
+
+  // Fixed expenses: the internet bill due today (reminder), the gym late, the rent to come and
+  // a streaming subscription already paid today by the server.
+  const td = new Date().getDate();
+  tables.budget_income_templates.push(...[
+    ["Internet", "bills", 349, current, td, "remind"], ["Salle de sport", "sport", 300, cash, Math.max(1, td - 3), "remind"],
+    ["Loyer", "housing", 4500, current, Math.min(28, td + 8), "remind"], ["Streaming", "entertainment", 65, current, td, "auto"],
+  ].map(([name, category, amount, account_id, day_of_month, mode], index) => ({ id: `22222221-0000-4000-8000-00000000000${index}`, user_id: uid, kind: "expense", name, icon: category, category, amount, account_id, day_of_month, mode, position: index, created_at: user.created_at, updated_at: user.created_at })));
+  // Loans: Karim owes 2 000 (half paid back), a debt to Sara due in 9 days, a settled one with Yassine.
+  tables.budget_loans = [["Karim", "lent", 2000, day(40), day(5), null, "Dépannage voiture"], ["Sara", "borrowed", 1200, day(20), day(-9), null, null], ["Yassine", "lent", 500, day(80), null, day(30), "Concert"]]
+    .map(([person, direction, amount, started_on, due_on, settled_on, note], index) => ({ id: `44444440-0000-4000-8000-00000000000${index}`, user_id: uid, person, direction, amount, currency: "MAD", note, started_on, due_on, settled_on, created_at: `${started_on}T12:00:00Z`, updated_at: `${started_on}T12:00:00Z` }));
+  tables.budget_loan_payments = [[0, 1000, 15], [2, 500, 30]]
+    .map(([loan, amount, offset], index) => ({ id: `55555550-0000-4000-8000-00000000000${index}`, user_id: uid, loan_id: tables.budget_loans[loan].id, amount, paid_on: day(offset), account_id: null, created_at: `${day(offset)}T12:00:00Z` }));
+  // Budget links: 50 days of moods, with outings on the low days, meals noted and habits done on
+  // the good ones, sport three times a week every other week. The cash spending is balanced by an
+  // older refund, so the wallet total stays the same.
+  tables.mood_entries = []; tables.meal_entries = []; tables.habit_logs = []; tables.workouts = [...tables.workouts];
+  const linked = [];
+  for (let offset = 8; offset < 58; offset++) {
+    const score = offset % 5 === 0 ? 2 : offset % 3 === 0 ? 3 : offset % 2 ? 4 : 5;
+    tables.mood_entries.push({ id: `c4c4c4c4-0000-4000-8000-${String(offset).padStart(12, "0")}`, user_id: uid, entry_date: day(offset), mood_score: score, energy_level: 3, notes: null, created_at: `${day(offset)}T21:00:00Z` });
+    if (score === 2) linked.push(["restaurant", 240, offset, "Livraison"], ["shopping", 160, offset, null]);
+    else if (score === 3) linked.push(["restaurant", 90, offset, null]);
+    else if (offset % 4 === 0) linked.push(["leisure", 40, offset, "Cinéma"]);
+    if (score >= 4) {
+      tables.meal_entries.push({ id: `e4e4e4e4-0000-4000-8000-${String(offset).padStart(12, "0")}`, user_id: uid, entry_date: day(offset), occurred_at: `${day(offset)}T12:00:00Z`, meal_type: "lunch", food_name: "Riz", icon: null, quantity_grams: 200, unit: "g", calories: 260, protein: 5, carbs: 56, fat: 1, fiber: 1, sugar: 0, sodium: 1, caffeine: 0, created_at: `${day(offset)}T12:00:00Z` });
+      tables.habit_logs.push({ id: `d4d4d4d4-0000-4000-8000-${String(offset).padStart(12, "0")}`, user_id: uid, habit_id: "d4d4d4d4-0000-4000-8000-ffffffffffff", log_date: day(offset), is_joker: false, created_at: `${day(offset)}T20:00:00Z` });
+    }
+    if (Math.floor(offset / 7) % 2 === 0 && offset % 2 === 0) tables.workouts.push({ id: `b4b4b4b4-0000-4000-8000-${String(offset).padStart(12, "0")}`, user_id: uid, workout_date: day(offset), activity: "Full body", duration_minutes: 40, intensity: 3, notes: null, muscle_groups: [], template_id: null, discipline: "strength", created_at: `${day(offset)}T18:00:00Z` });
+  }
+  const linkedTotal = linked.reduce((sum, [, amount]) => sum + amount, 0) + 65;
+  const base = tables.budget_transactions.length;
+  tables.budget_transactions.push(...[...linked.map(([category, amount, offset, note]) => ["expense", cash, category, amount, offset, note, null]), ["expense", current, "entertainment", 65, 0, "Streaming", "22222221-0000-4000-8000-000000000003"], ["income", cash, "refund", linkedTotal, 88, "Remboursement assurance", null]]
+    .map(([kind, account_id, category, amount, offset, note, template_id], index) => ({ id: `fedcbb${String(index).padStart(2, "0")}-0000-4000-8000-000000000000`, user_id: uid, kind, account_id, to_account_id: null, amount, to_amount: null, fee: 0, category, note, template_id, occurred_on: day(offset), created_at: `${day(offset)}T${String(8 + ((base + index) % 12)).padStart(2, "0")}:00:00Z` })));
 }
 let fixtureState = "normal";
 const mock = http.createServer((request, response) => {

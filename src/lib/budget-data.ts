@@ -4,10 +4,14 @@ import { createClient } from "@/lib/supabase/server";
 import { getBudgetSettings, getCurrentUser } from "@/lib/supabase/read-context";
 import { fetchAllRows } from "@/lib/paging";
 import { monthBudgets, monthTotals, toGoal, toLimit, toLimitMove, toPlan, toTemplate, type Goal, type IncomeTemplate, type Limit, type LimitMove, type SavingsPlan } from "@/lib/budget-plan";
+import { toLoan, toLoanPayment, type Loan, type LoanPayment } from "@/lib/budget-more";
 import { balances, monthFlows, orderAccounts, sanitizeSettings, toAccount, toMovement, totalIn, type Account, type BudgetSettings, type CardStyle, type Currency, type Movement } from "@/lib/budget";
 
-/** Step 2 (migration 0028): budgets, their moves, income templates, savings plans and goals. */
-export type PlanData = { limits: Limit[]; moves: LimitMove[]; templates: IncomeTemplate[]; plans: SavingsPlan[]; goals: Goal[] };
+/**
+ * Step 2 (migration 0028): budgets, their moves, income templates, savings plans and goals.
+ * Step 4 (migration 0031): `fixed`, the fixed expenses, kept in the same table as the incomes.
+ */
+export type PlanData = { limits: Limit[]; moves: LimitMove[]; templates: IncomeTemplate[]; fixed: IncomeTemplate[]; plans: SavingsPlan[]; goals: Goal[] };
 
 export type BudgetData =
   | { state: "schema" }
@@ -23,7 +27,11 @@ async function loadPlan(supabase: Awaited<ReturnType<typeof createClient>>, user
       fetchAllRows<Record<string, unknown>>((from, to) => supabase.from("budget_savings_plans").select("*").eq("user_id", userId).order("account_id").range(from, to)),
       fetchAllRows<Record<string, unknown>>((from, to) => supabase.from("budget_goals").select("*").eq("user_id", userId).order("position").order("id").range(from, to)),
     ]);
-    return { limits: limits.map(toLimit), moves: moves.map(toLimitMove), templates: templates.map(toTemplate), plans: plans.map(toPlan), goals: goals.map(toGoal) };
+    const all = templates.map(toTemplate);
+    return {
+      limits: limits.map(toLimit), moves: moves.map(toLimitMove), plans: plans.map(toPlan), goals: goals.map(toGoal),
+      templates: all.filter((template) => template.kind === "income"), fixed: all.filter((template) => template.kind === "expense"),
+    };
   } catch {
     return null;
   }
@@ -60,6 +68,51 @@ export async function loadBudget(): Promise<BudgetData> {
   } catch {
     return { state: "schema" };
   }
+}
+
+/** Step 4 (migration 0031): loans and their repayments; null while the migration has not been run. */
+export type LoansData = { loans: Loan[]; payments: LoanPayment[] } | null;
+
+export async function loadLoans(): Promise<LoansData> {
+  const user = await getCurrentUser();
+  if (!user) redirect("/login");
+  const supabase = await createClient();
+  try {
+    const [loans, payments] = await Promise.all([
+      fetchAllRows<Record<string, unknown>>((from, to) => supabase.from("budget_loans").select("*").eq("user_id", user.id).order("created_at").order("id").range(from, to)),
+      fetchAllRows<Record<string, unknown>>((from, to) => supabase.from("budget_loan_payments").select("*").eq("user_id", user.id).order("paid_on").order("created_at").order("id").range(from, to)),
+    ]);
+    return { loans: loans.map(toLoan), payments: payments.map(toLoanPayment) };
+  } catch {
+    return null;
+  }
+}
+
+/** What the other modules noted over the last days, for "what your modules tell". Each part is empty when its module has nothing. */
+export type LinksData = { since: string; until: string; moods: { date: string; score: number }[]; sessions: string[]; meals: string[]; habits: string[] };
+
+export async function loadLinks(today: string, days = 90): Promise<LinksData> {
+  const user = await getCurrentUser();
+  if (!user) redirect("/login");
+  const supabase = await createClient();
+  const start = new Date(`${today}T12:00:00Z`);
+  start.setUTCDate(start.getUTCDate() - days + 1);
+  const since = start.toISOString().slice(0, 10);
+  // Each module is read on its own: one missing table must not hide the others.
+  const read = async <T,>(page: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: { message: string } | null }>) => { try { return await fetchAllRows<T>(page); } catch { return [] as T[]; } };
+  const [moods, workouts, meals, habits] = await Promise.all([
+    read<{ entry_date: string; mood_score: number }>((from, to) => supabase.from("mood_entries").select("entry_date, mood_score").eq("user_id", user.id).gte("entry_date", since).lte("entry_date", today).order("entry_date").range(from, to)),
+    read<{ workout_date: string }>((from, to) => supabase.from("workouts").select("workout_date").eq("user_id", user.id).gte("workout_date", since).lte("workout_date", today).order("workout_date").range(from, to)),
+    read<{ entry_date: string }>((from, to) => supabase.from("meal_entries").select("entry_date").eq("user_id", user.id).gte("entry_date", since).lte("entry_date", today).order("entry_date").range(from, to)),
+    read<{ log_date: string; is_joker?: boolean | null }>((from, to) => supabase.from("habit_logs").select("log_date, is_joker").eq("user_id", user.id).gte("log_date", since).lte("log_date", today).order("log_date").range(from, to)),
+  ]);
+  return {
+    since, until: today,
+    moods: moods.map((row) => ({ date: row.entry_date, score: Number(row.mood_score) })),
+    sessions: workouts.map((row) => row.workout_date),
+    meals: [...new Set(meals.map((row) => row.entry_date))],
+    habits: [...new Set(habits.filter((row) => !row.is_joker).map((row) => row.log_date))],
+  };
 }
 
 export type BudgetSummary = {

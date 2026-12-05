@@ -12,6 +12,7 @@ export const notifyFr = {
   receiveHint: "Une notification part seulement si elle sert : si c’est déjà fait, rien n’est envoyé.",
   time: "Heure",
   mondayAt: "Lundi à",
+  firstAt: "Le 1er à",
   around: "Vers",
   example: "Exemple",
   kinds: {
@@ -23,6 +24,8 @@ export const notifyFr = {
     review: { title: "Bilan de la semaine", when: "Le lundi matin", example: "Ton bilan de la semaine est prêt." },
     budget: { title: "Alertes budget", when: "Le soir, quand un budget atteint un seuil ou va trop vite · une fois par seuil et par mois", example: "Budget Restaurant · 80 % : il te reste 300 MAD pour 12 jours." },
     income: { title: "Revenus attendus", when: "Le jour où un revenu de tes modèles est attendu ou ajouté tout seul", example: "« Salaire » est attendu aujourd’hui. Confirme-le en un geste." },
+    bills: { title: "Dépenses fixes et prêts", when: "Le jour d’un loyer, d’un abonnement ou d’un remboursement prévu", example: "« Loyer » est à payer aujourd’hui. Touche « Payé » quand c’est fait." },
+    recap: { title: "Bilan du mois", when: "Le 1er du mois, sur le mois qui vient de finir", example: "Ton bilan de novembre est prêt : 3 000 MAD mis de côté, Courses −12 %." },
   },
   calm: "Calme",
   quiet: "Heures calmes",
@@ -60,6 +63,8 @@ export const notifyFr = {
     review: { title: "Bilan de la semaine", body: "Ton bilan est prêt : ton score, ce qui a marché et ton objectif." },
     budget: { overTitle: "Budget {name} dépassé", overBody: "{value} au-dessus, avec encore {days} jours dans le mois.", levelTitle: "Budget {name} · {level} %", levelBody: "Il te reste {value} pour {days} jours.", paceTitle: "{name} : ça va vite", paceBody: "À ce rythme, tu dépasses de {value} à la fin du mois." },
     income: { title: "Revenu attendu", one: "« {name} » est attendu aujourd’hui. Confirme-le en un geste.", many: "{count} revenus attendus aujourd’hui : {names}", addedTitle: "Revenu ajouté", addedOne: "{name} a été ajouté à ton budget.", addedMany: "{count} revenus ajoutés aujourd’hui : {names}", },
+    bills: { dueTitle: "À payer aujourd’hui", dueOne: "« {name} » est à payer aujourd’hui. Touche « Payé » quand c’est fait.", dueMany: "{count} dépenses fixes à payer aujourd’hui : {names}", addedTitle: "Dépense fixe ajoutée", addedOne: "{name} a été ajouté à ton budget.", addedMany: "{count} dépenses fixes ajoutées aujourd’hui : {names}", loanTitle: "Remboursement prévu", loanLent: "{name} devait te rembourser aujourd’hui.", loanBorrowed: "Tu as prévu de rembourser {name} aujourd’hui." },
+    recap: { title: "Ton bilan de {month} est prêt ✨", body: "{saved} mis de côté, {top}. Touche pour le voir.", bodyShort: "{saved} mis de côté. Touche pour le voir." },
   },
 };
 
@@ -77,6 +82,7 @@ export const notifyEn: typeof notifyFr = {
   receiveHint: "A notification only goes out when it helps: once it's done, nothing is sent.",
   time: "Time",
   mondayAt: "Monday at",
+  firstAt: "On the 1st at",
   around: "Around",
   example: "Example",
   kinds: {
@@ -88,6 +94,8 @@ export const notifyEn: typeof notifyFr = {
     review: { title: "Weekly review", when: "Monday morning", example: "Your weekly review is ready." },
     budget: { title: "Budget alerts", when: "In the evening, when a budget reaches a level or goes too fast · once per level and month", example: "Restaurant budget · 80 %: 300 MAD left for 12 days." },
     income: { title: "Expected incomes", when: "On the day an income from your templates is expected or added by itself", example: "“Salary” is expected today. Confirm it in one tap." },
+    bills: { title: "Fixed expenses and loans", when: "On the day of a rent, a subscription or a planned repayment", example: "“Rent” is due today. Tap “Paid” once it’s done." },
+    recap: { title: "Monthly recap", when: "On the 1st, about the month that just ended", example: "Your November recap is ready: 3,000 MAD saved, Groceries −12 %." },
   },
   calm: "Quiet",
   quiet: "Quiet hours",
@@ -125,6 +133,8 @@ export const notifyEn: typeof notifyFr = {
     review: { title: "Weekly review", body: "Your review is ready: your score, what worked and your goal." },
     budget: { overTitle: "{name} budget exceeded", overBody: "{value} over, with {days} days still to go this month.", levelTitle: "{name} budget · {level} %", levelBody: "{value} left for {days} days.", paceTitle: "{name}: going fast", paceBody: "At this pace, you’ll be {value} over by the end of the month." },
     income: { title: "Income expected", one: "“{name}” is expected today. Confirm it in one tap.", many: "{count} incomes expected today: {names}", addedTitle: "Income added", addedOne: "{name} was added to your budget.", addedMany: "{count} incomes added today: {names}", },
+    bills: { dueTitle: "Due today", dueOne: "“{name}” is due today. Tap “Paid” once it’s done.", dueMany: "{count} fixed expenses due today: {names}", addedTitle: "Fixed expense added", addedOne: "{name} was added to your budget.", addedMany: "{count} fixed expenses added today: {names}", loanTitle: "Repayment planned", loanLent: "{name} was to pay you back today.", loanBorrowed: "You planned to pay {name} back today." },
+    recap: { title: "Your {month} recap is ready ✨", body: "{saved} saved, {top}. Tap to see it.", bodyShort: "{saved} saved. Tap to see it." },
   },
 };
 
@@ -142,6 +152,7 @@ export const notifyAr: typeof notifyFr = {
   receiveHint: "لا يُرسل إشعار إلا إذا كان مفيدًا: إذا أُنجز الأمر، لا يُرسل شيء.",
   time: "الساعة",
   mondayAt: "الاثنين على",
+  firstAt: "في اليوم الأول على",
   around: "حوالي",
   example: "مثال",
   kinds: {
@@ -153,6 +164,8 @@ export const notifyAr: typeof notifyFr = {
     review: { title: "حصيلة الأسبوع", when: "صباح الاثنين", example: "حصيلة أسبوعك جاهزة." },
     budget: { title: "تنبيهات الميزانية", when: "مساءً، عندما تبلغ ميزانية عتبة أو تسير بسرعة · مرة لكل عتبة وشهر", example: "ميزانية المطعم · 80 %: يتبقى لك 300 MAD لـ 12 يومًا." },
     income: { title: "المداخيل المتوقعة", when: "في يوم دخل متوقع أو مضاف تلقائيًا من نماذجك", example: "«الراتب» متوقع اليوم. أكّده بلمسة." },
+    bills: { title: "المصاريف الثابتة والقروض", when: "يوم الكراء أو الاشتراك أو التسديد المتوقع", example: "«الكراء» مستحق اليوم. اضغط «تم الدفع» عند الانتهاء." },
+    recap: { title: "حصيلة الشهر", when: "في الأول من الشهر، عن الشهر الذي انتهى", example: "حصيلة نونبر جاهزة: 3 000 MAD مدخرة، البقالة −12 %." },
   },
   calm: "الهدوء",
   quiet: "ساعات الهدوء",
@@ -190,5 +203,7 @@ export const notifyAr: typeof notifyFr = {
     review: { title: "حصيلة الأسبوع", body: "حصيلتك جاهزة: نتيجتك، ما نجح وهدفك." },
     budget: { overTitle: "تم تجاوز ميزانية {name}", overBody: "{value} فوقها، مع {days} يومًا متبقية في الشهر.", levelTitle: "ميزانية {name} · {level} %", levelBody: "يتبقى لك {value} لـ {days} يومًا.", paceTitle: "{name}: الإنفاق سريع", paceBody: "بهذا الإيقاع، ستتجاوز بـ {value} في نهاية الشهر." },
     income: { title: "دخل متوقع", one: "«{name}» متوقع اليوم. أكّده بلمسة.", many: "{count} مداخيل متوقعة اليوم: {names}", addedTitle: "تمت إضافة دخل", addedOne: "تمت إضافة {name} إلى ميزانيتك.", addedMany: "تمت إضافة {count} مداخيل اليوم: {names}", },
+    bills: { dueTitle: "للدفع اليوم", dueOne: "«{name}» مستحق اليوم. اضغط «تم الدفع» عند الانتهاء.", dueMany: "{count} مصاريف ثابتة مستحقة اليوم: {names}", addedTitle: "تمت إضافة مصروف ثابت", addedOne: "تمت إضافة {name} إلى ميزانيتك.", addedMany: "تمت إضافة {count} مصاريف ثابتة اليوم: {names}", loanTitle: "تسديد متوقع", loanLent: "كان على {name} أن يسدد لك اليوم.", loanBorrowed: "خططت لتسديد {name} اليوم." },
+    recap: { title: "حصيلة {month} جاهزة ✨", body: "{saved} مدخرة، {top}. اضغط لرؤيتها.", bodyShort: "{saved} مدخرة. اضغط لرؤيتها." },
   },
 };

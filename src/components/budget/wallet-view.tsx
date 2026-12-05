@@ -12,7 +12,9 @@ import { AlertCard, Ring, STATUS_COLOR, useBudgetRows } from "@/components/budge
 import { useToast } from "@/components/toast/toast-provider";
 import { applyAutoIncomes } from "@/lib/actions/budget-plan";
 import { saveAccountOrder } from "@/lib/actions/budget";
-import { dueTemplates, monthTotals } from "@/lib/budget-plan";
+import { dueTemplates, monthTotals, type IncomeTemplate } from "@/lib/budget-plan";
+import { fixedOfMonth } from "@/lib/budget-more";
+import { PayFixedSheet } from "@/components/budget/fixed-view";
 import type { PlanData } from "@/lib/budget-data";
 import { useLocalToday } from "@/lib/offline/outbox";
 import {
@@ -23,6 +25,14 @@ import {
 const CARD = 216;
 const STEP = 40;
 const TUCK = 16;
+
+/** The Budget tools under the month: fixed expenses, loans, links with the other modules, the monthly recap. */
+const TOOLS = [
+  { key: "fixed", href: "/budget/fixes", color: "#facc15", path: "M6 2h12v20l-3-2-3 2-3-2-3 2zM9 7h6M9 11h6" },
+  { key: "loans", href: "/budget/prets", color: "#34d399", path: "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" },
+  { key: "links", href: "/budget/liens", color: "#f472b6", path: "M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" },
+  { key: "recap", href: "/budget/bilan", color: "#a78bfa", path: "M12 3l1.9 5.8H20l-4.9 3.6 1.9 5.8-5-3.6-5 3.6 1.9-5.8L4 8.8h6.1z" },
+] as const;
 
 /** Digits that roll into place, like a counter. Anything that is not a digit stays as it is. */
 export function Odometer({ text }: { text: string }) {
@@ -85,13 +95,21 @@ export function WalletView({ settings, accounts: serverAccounts, movements, plan
   const { rows, alerts } = useBudgetRows(plan, movements, accounts, settings, month, today);
   const totals = monthTotals(rows);
   const expected = useMemo(() => plan ? dueTemplates(plan.templates, movements, today).filter((template) => template.mode === "remind") : [], [plan, movements, today]);
+  // Fixed expenses to pay today (or already late this month), reminded ones only: automatic ones add themselves.
+  const fixedDue = plan?.fixed?.length && today ? fixedOfMonth(plan.fixed, movements, accounts, month, today, settings.currency, settings.rates).items
+    .filter((item) => (item.status === "due" || item.status === "late") && item.template.mode === "remind") : [];
+  const [paying, setPaying] = useState<IncomeTemplate | null>(null);
+  const [laterIds, setLaterIds] = useState<string[]>([]);
 
-  // Automatic incomes (salary on the 1st…) are added once their day has come, when Budget opens.
+  // Automatic incomes and fixed expenses (salary on the 1st, rent…) are added once their day has come, when Budget opens.
   const autoAsked = useRef(false);
   useEffect(() => {
-    if (!plan || autoAsked.current || !today || !dueTemplates(plan.templates, movements, today).some((template) => template.mode === "auto")) return;
+    if (!plan || autoAsked.current || !today || !dueTemplates([...plan.templates, ...(plan.fixed ?? [])], movements, today).some((template) => template.mode === "auto")) return;
     autoAsked.current = true;
-    void applyAutoIncomes(today).then((result) => { if (result.added?.length) toast.success(t("budgetPlan.template.autoAdded", { names: result.added.join(", ") })); }).catch(() => {});
+    void applyAutoIncomes(today).then((result) => {
+      if (result.added?.length) toast.success(t("budgetPlan.template.autoAdded", { names: result.added.join(", ") }));
+      if (result.addedFixed?.length) toast.success(t("budgetMore.fixed.autoAdded", { names: result.addedFixed.join(", ") }));
+    }).catch(() => {});
   }, [plan, movements, today, toast, t]);
 
   useEffect(() => {
@@ -200,6 +218,9 @@ export function WalletView({ settings, accounts: serverAccounts, movements, plan
         : <h1 className="text-2xl font-semibold tracking-tight">{t("budget.title")}</h1>}
       {open && <h1 className="sr-only">{t("budget.title")}</h1>}
       <span className="flex items-center gap-2">
+        {!open && accounts.length > 0 && <Link href="/budget/recherche" aria-label={t("budgetMore.tools.search")} className="grid h-11 w-11 place-items-center rounded-full border border-border bg-surface text-foreground-muted transition hover:text-foreground" data-budget-search-entry>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" aria-hidden><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
+        </Link>}
         {!open && accounts.length > 1 && <button type="button" onClick={() => setReordering(true)} className="min-h-9 rounded-full border border-border bg-surface px-3 text-[12.5px] font-semibold text-foreground transition hover:bg-surface-muted" data-budget-reorder>{t("budget.order.reorder")}</button>}
         <EyeButton hidden={hidden} onToggle={toggleHidden} />
       </span>
@@ -253,6 +274,17 @@ export function WalletView({ settings, accounts: serverAccounts, movements, plan
           <button type="button" tabIndex={open ? -1 : 0} onClick={() => setSheet({ kind: "income", templateId: template.id })} className="min-h-10 shrink-0 rounded-xl bg-foreground px-3.5 text-sm font-bold text-background" data-budget-expected-add>{t("budgetPlan.template.add")}</button>
         </div>)}
 
+        {fixedDue.filter((item) => !laterIds.includes(item.template.id)).slice(0, 2).map((item) => <div key={item.template.id} className="bk-in bk-due-glow flex items-center gap-3 rounded-2xl border border-[#facc15]/35 bg-[#facc15]/10 p-3" data-budget-fixed-due={item.template.id}>
+          <span className="bk-shake grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#facc15]/20 text-[#ca8a04]" aria-hidden>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round"><path d="M6 2h12v20l-3-2-3 2-3-2-3 2z" /><path d="M9 7h6M9 11h6" /></svg>
+          </span>
+          <span className="min-w-0 flex-1"><span className="block truncate text-sm font-bold">{item.template.name}</span>
+            <span className="block truncate text-xs text-foreground-muted"><span className={`font-semibold ${item.status === "late" ? "bk-out-text" : "bk-warn-text"}`}>{t(`budgetMore.fixed.status.${item.status === "late" ? "late" : "due"}`)}</span>
+              {item.template.amount !== null && <> · <Amount hidden={hidden}>{formatMoney(item.template.amount, accounts.find((account) => account.id === item.template.account_id)?.currency ?? settings.currency, language, { decimals: false })}</Amount></>}</span></span>
+          <button type="button" tabIndex={open ? -1 : 0} onClick={() => setLaterIds((ids) => [...ids, item.template.id])} className="min-h-10 shrink-0 rounded-xl px-2 text-xs font-semibold text-foreground-muted" data-budget-fixed-later>{t("budgetMore.fixed.later")}</button>
+          <button type="button" tabIndex={open ? -1 : 0} onClick={() => setPaying(item.template)} className="bk-press min-h-10 shrink-0 rounded-xl px-3.5 text-sm font-extrabold text-[#1a1405]" style={{ background: "linear-gradient(135deg, #fde047, #f59e0b)" }} data-budget-fixed-due-pay>{t("budgetMore.fixed.pay")}</button>
+        </div>)}
+
         {accounts.length > 0 && <div className="flex gap-2.5">
         {plan && <Link href="/budget/mois" tabIndex={open ? -1 : 0} className="bk-in flex min-w-0 flex-1 items-center gap-3.5 rounded-[22px] border border-border bg-surface p-3.5 transition hover:bg-surface-muted" style={{ ["--i" as string]: 2 } as CSSProperties} data-budget-month-entry>
           {rows.length > 0
@@ -277,6 +309,13 @@ export function WalletView({ settings, accounts: serverAccounts, movements, plan
         </Link>
         </div>}
         {alerts[0] && <Link href="/budget/mois" tabIndex={open ? -1 : 0} className="block" data-budget-wallet-alert><AlertCard alert={alerts[0]} currency={settings.currency} hidden={hidden} /></Link>}
+        {accounts.length > 0 && <nav aria-label={t("budgetMore.tools.title")} className="grid grid-cols-4 gap-2" data-budget-tools>
+          {TOOLS.map(({ key, href, color, path }, index) => <Link key={key} href={href} tabIndex={open ? -1 : 0} className="bk-in bk-press flex flex-col items-center gap-1.5 rounded-[20px] border border-border bg-surface px-1 py-3 text-[12px] font-semibold transition hover:bg-surface-muted" style={{ ["--i" as string]: index + 3 } as CSSProperties} data-budget-tool={key}>
+            <span className="bk-pop-in grid h-10 w-10 place-items-center rounded-[14px]" style={{ ["--i" as string]: index + 4, background: `color-mix(in srgb, ${color} 15%, transparent)` } as CSSProperties} aria-hidden>
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round"><path d={path} /></svg>
+            </span>{t(`budgetMore.tools.${key}`)}
+          </Link>)}
+        </nav>}
       </div>
     </div>
 
@@ -345,6 +384,7 @@ export function WalletView({ settings, accounts: serverAccounts, movements, plan
     </p>
 
     {reordering && <CardOrder accounts={accounts} balances={balanceById} hidden={hidden} onDone={(ids) => { setReordering(false); saveOrder(ids); }} />}
+    {paying && <PayFixedSheet template={paying} accounts={accounts} today={today} onClose={() => setPaying(null)} />}
     {sheet && <MovementSheet initialKind={sheet.kind} initialAccountId={sheet.accountId} initialTemplateId={sheet.templateId} accounts={accounts} balances={balanceById} rates={settings.rates}
       budget={{ plan, movements, settings }} onClose={closeSheet} />}
   </div>;

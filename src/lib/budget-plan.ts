@@ -2,7 +2,7 @@
 // plan and goals. Pure functions (no I/O), so they can be tested and used on both sides.
 
 import {
-  convert, EXPENSE_CATEGORIES, INCOME_CATEGORIES, parseAmount,
+  convert, EXPENSE_CATEGORIES, INCOME_CATEGORIES, isLoanMovement, parseAmount,
   type Account, type Currency, type Movement, type Rates,
 } from "./budget";
 
@@ -16,9 +16,12 @@ export type Limit = {
   alert_at: AlertLevel[]; pace_alert: boolean; carry_over: boolean;
 };
 export type LimitMove = { id: string; month: string; from_category: string; to_category: string; amount: number };
+export const TEMPLATE_KINDS = ["income", "expense"] as const;
+export type TemplateKind = (typeof TEMPLATE_KINDS)[number];
+/** A recurring income (salary…) or, since migration 0031, a fixed expense (rent, subscription…). */
 export type IncomeTemplate = {
   id: string; name: string; icon: string; category: string; amount: number | null; account_id: string;
-  day_of_month: number | null; mode: TemplateMode; position: number;
+  day_of_month: number | null; mode: TemplateMode; position: number; kind: TemplateKind;
 };
 export type SavingsPlan = { account_id: string; amount: number; day_of_month: number; start_on: string; end_on: string | null };
 export type Goal = { id: string; name: string; target: number; saved: number; due_on: string | null; account_id: string | null; position: number };
@@ -65,9 +68,11 @@ export function toLimitMove(row: Record<string, unknown>): LimitMove {
   return { id: String(row.id), month: String(row.month ?? ""), from_category: String(row.from_category ?? ""), to_category: String(row.to_category ?? ""), amount: num(row.amount) };
 }
 export function toTemplate(row: Record<string, unknown>): IncomeTemplate {
+  const kind: TemplateKind = row.kind === "expense" ? "expense" : "income";
+  const categories: readonly string[] = kind === "expense" ? EXPENSE_CATEGORIES : INCOME_CATEGORIES;
   return {
-    id: String(row.id), name: String(row.name ?? ""), icon: String(row.icon ?? "salary"),
-    category: typeof row.category === "string" && (INCOME_CATEGORIES as readonly string[]).includes(row.category) ? row.category : "other",
+    id: String(row.id), name: String(row.name ?? ""), icon: String(row.icon ?? "salary"), kind,
+    category: typeof row.category === "string" && categories.includes(row.category) ? row.category : "other",
     amount: row.amount === null || row.amount === undefined ? null : num(row.amount), account_id: String(row.account_id ?? ""),
     day_of_month: row.day_of_month === null || row.day_of_month === undefined ? null : num(row.day_of_month),
     mode: (TEMPLATE_MODES as readonly unknown[]).includes(row.mode) ? row.mode as TemplateMode : "keep", position: num(row.position),
@@ -89,7 +94,7 @@ export function spentByCategory(movements: Movement[], accounts: Account[], mont
   for (const movement of movements) {
     if (!movement.occurred_on.startsWith(month)) continue;
     const account = byId.get(movement.account_id);
-    if (!account) continue;
+    if (!account || isLoanMovement(movement)) continue;
     const value = movement.kind === "expense" ? movement.amount : movement.kind === "transfer" ? movement.fee : 0;
     if (!value) continue;
     const category = movement.kind === "expense" ? movement.category ?? "other" : "other";
@@ -228,7 +233,7 @@ export function savedInMonth(movements: Movement[], accounts: Account[], month: 
     if (movement.kind === "transfer" && movement.to_account_id && savings.has(movement.to_account_id) && !savings.has(movement.account_id)) {
       total += convert(movement.to_amount ?? 0, savings.get(movement.to_account_id)!.currency, currency, rates);
     }
-    if (movement.kind === "income" && savings.has(movement.account_id)) total += convert(movement.amount, savings.get(movement.account_id)!.currency, currency, rates);
+    if (movement.kind === "income" && savings.has(movement.account_id) && !isLoanMovement(movement)) total += convert(movement.amount, savings.get(movement.account_id)!.currency, currency, rates);
   }
   return round2(total);
 }
@@ -268,11 +273,13 @@ export function validateLimitInput(input: Record<string, unknown>): LimitInput |
   };
 }
 
-export type TemplateInput = { name: string; icon: string; category: string; amount: number | null; accountId: string; day: number | null; mode: TemplateMode };
+export type TemplateInput = { name: string; icon: string; category: string; amount: number | null; accountId: string; day: number | null; mode: TemplateMode; kind: TemplateKind };
 export function validateTemplateInput(input: Record<string, unknown>): TemplateInput | null {
   const name = typeof input.name === "string" ? input.name.trim().replace(/\s+/g, " ") : "";
   if (!name || name.length > 40 || !isId(input.accountId)) return null;
-  const category = typeof input.category === "string" && (INCOME_CATEGORIES as readonly string[]).includes(input.category) ? input.category : "other";
+  const kind: TemplateKind = input.kind === "expense" ? "expense" : "income";
+  const categories: readonly string[] = kind === "expense" ? EXPENSE_CATEGORIES : INCOME_CATEGORIES;
+  const category = typeof input.category === "string" && categories.includes(input.category) ? input.category : "other";
   const amount = input.amount === null || input.amount === undefined || input.amount === "" ? null : parseAmount(input.amount);
   if (input.amount !== null && input.amount !== undefined && input.amount !== "" && amount === null) return null;
   const day = input.day === null || input.day === undefined || input.day === "" ? null : Number(input.day);
@@ -282,7 +289,7 @@ export function validateTemplateInput(input: Record<string, unknown>): TemplateI
   if (mode === "auto" && (amount === null || day === null)) return null;
   if (mode === "remind" && day === null) return null;
   const icon = typeof input.icon === "string" && /^[a-z]{1,20}$/.test(input.icon) ? input.icon : category;
-  return { name, icon, category, amount, accountId: input.accountId, day, mode };
+  return { name, icon, category, amount, accountId: input.accountId, day, mode, kind };
 }
 
 export type PlanInput = { accountId: string; amount: number; day: number; start: string; end: string | null };
@@ -311,9 +318,9 @@ export function validateGoalInput(input: Record<string, unknown>): GoalInput | n
 }
 
 
-/** The movement an automatic income adds on its day. */
+/** The movement an automatic income (or fixed expense) adds on its day. */
 export function toMovementTemplateRow(template: IncomeTemplate, userId: string, date: string) {
-  return { user_id: userId, kind: "income", account_id: template.account_id, amount: template.amount ?? 0, category: template.category, note: template.name, occurred_on: date, template_id: template.id };
+  return { user_id: userId, kind: template.kind, account_id: template.account_id, amount: template.amount ?? 0, category: template.category, note: template.name, occurred_on: date, template_id: template.id };
 }
 
 /* ---------- Push notifications ---------- */
@@ -334,12 +341,12 @@ export function nextBudgetAlert(alerts: BudgetAlert[], sent: readonly { category
 
 /** Incomes expected exactly today (reminded or automatic) and not added yet this month. */
 export function incomesDueToday(templates: IncomeTemplate[], movements: Movement[], today: string): IncomeTemplate[] {
-  return dueTemplates(templates, movements, today).filter((template) => template.day_of_month !== null && dayIn(today.slice(0, 7), template.day_of_month) === today);
+  return dueTemplates(templates.filter((template) => template.kind === "income"), movements, today).filter((template) => template.day_of_month !== null && dayIn(today.slice(0, 7), template.day_of_month) === today);
 }
 
 /** Automatic incomes added on today's date (by the server or when Budget opened), for the notification. */
 export function incomesAddedToday(templates: IncomeTemplate[], movements: Movement[], today: string): { name: string; movement: Movement }[] {
-  const auto = new Map(templates.filter((template) => template.mode === "auto").map((template) => [template.id, template]));
+  const auto = new Map(templates.filter((template) => template.mode === "auto" && template.kind === "income").map((template) => [template.id, template]));
   return movements.filter((movement) => movement.kind === "income" && movement.template_id && auto.has(movement.template_id) && movement.occurred_on === today)
     .map((movement) => ({ name: auto.get(movement.template_id as string)!.name, movement }));
 }

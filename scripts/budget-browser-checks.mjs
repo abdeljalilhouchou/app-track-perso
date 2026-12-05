@@ -92,7 +92,7 @@ export async function checkBudget({ send, evaluate, navigatePage, ready, until: 
 
   // An account's page: balance line and history by day.
   await go(`/budget/compte/${current}`);
-  await until(() => evaluate("document.querySelectorAll('[data-budget-movement]').length === 5"), "five movements on the current account");
+  await until(() => evaluate("document.querySelectorAll('[data-budget-movement]').length === 6"), "six movements on the current account (the streaming one paid today)");
   assert.ok(await evaluate("!!document.querySelector('.bk-line')"), "balance line drawn");
   await noOverflow("account 390");
   await shot("account-fr-dark-390", 1600);
@@ -348,6 +348,148 @@ export async function checkBudget({ send, evaluate, navigatePage, ready, until: 
   await go("/dashboard");
   assert.ok(!(await evaluate("!!document.querySelector('[data-home-tile=budget]')")), "no home tile when off");
   tables.budget_settings[0].enabled = true;
+
+  // ---- Step 4: fixed expenses, search and export, loans, links, the month's recap ----
+  const internet = "22222221-0000-4000-8000-000000000000";
+  await go("/budget");
+  await until(() => evaluate(`!!document.querySelector('[data-budget-fixed-due="${internet}"]') && document.querySelectorAll('[data-budget-tool]').length === 4`), "fixed due banner and tools");
+  assert.ok(await evaluate("!!document.querySelector('[data-budget-search-entry]')"), "search from the wallet");
+  await evaluate("document.querySelector('[data-budget-tools]').scrollIntoView({ block: 'center' })");
+  await noOverflow("wallet tools 390");
+  await shot("wallet-tools-fr-dark-390", 1200);
+  await evaluate(`document.querySelector('[data-budget-fixed-due="${internet}"]').scrollIntoView({ block: 'center' })`);
+  await shot("wallet-fixed-due-fr-dark-390", 800);
+
+  // The fixed expenses: paid, late, due today, to come; the money really free.
+  await go("/budget/fixes");
+  await until(() => evaluate("document.querySelectorAll('[data-budget-fixed-row]').length === 4 && !!document.querySelector('[data-budget-fixed-summary]')"), "four fixed expenses");
+  assert.equal(await evaluate("document.querySelector('[data-budget-fixed-row=\"22222221-0000-4000-8000-000000000003\"]').dataset.status"), "paid", "streaming paid");
+  assert.equal(await evaluate(`document.querySelector('[data-budget-fixed-row="${internet}"]').dataset.status`), "due", "internet due today");
+  assert.ok(await evaluate("!!document.querySelector('[data-budget-fixed-free]') && !!document.querySelector('[data-budget-fixed-year]')"), "free to spend and per year");
+  await noOverflow("fixed 390");
+  await shot("fixed-fr-dark-390", 1800);
+  await click(`[data-budget-fixed-pay="${internet}"]`);
+  await until(() => evaluate("!!document.querySelector('[data-budget-pay-confirm]')"), "pay sheet");
+  assert.equal(await evaluate("document.querySelector('[data-budget-pay-amount]').value.replace(/\\s/g, '')"), "349", "usual amount filled in");
+  await shot("fixed-pay-fr-dark-390");
+  const beforePay = posts("budget_transactions");
+  await click("[data-budget-pay-confirm]");
+  await until(() => evaluate("!document.querySelector('[data-budget-pay-confirm]')"), "pay sheet closed");
+  assert.equal(posts("budget_transactions"), beforePay + 1, "fixed expense paid once");
+  result.saved.push("pay-fixed");
+  await click("[data-budget-fixed-new]");
+  await until(() => evaluate("!!document.querySelector('[data-budget-fixed-save]')"), "fixed sheet");
+  await type("[data-budget-fixed-name]", "Assurance auto");
+  await type("[data-budget-fixed-amount]", "420");
+  await click("[data-budget-fixed-day=\"12\"]");
+  await click("[data-budget-fixed-mode=auto]");
+  await shot("fixed-sheet-fr-dark-390");
+  const beforeFixed = posts("budget_income_templates");
+  await click("[data-budget-fixed-save]");
+  await until(() => evaluate("!document.querySelector('[data-budget-fixed-save]')"), "fixed sheet closed");
+  assert.equal(posts("budget_income_templates"), beforeFixed + 1, "fixed expense sent once");
+  result.saved.push("fixed");
+
+  // The month shows the fixed expenses card.
+  await go("/budget/mois");
+  await until(() => evaluate("!!document.querySelector('[data-budget-month-fixed]')"), "fixed card in the month");
+  await evaluate("document.querySelector('[data-budget-month-fixed]').scrollIntoView({ block: 'center' })");
+  await shot("month-fixed-fr-dark-390", 1200);
+
+  // Search: words are found without accents, highlighted, then exported.
+  await go("/budget/recherche");
+  await until(() => evaluate("!!document.querySelector('[data-budget-search-input]')"), "search screen");
+  await type("[data-budget-search-input]", "livraison");
+  await until(() => evaluate("!!document.querySelector('[data-budget-search-count]') && !!document.querySelector('.bk-mark')"), "results highlighted");
+  assert.match(await text("[data-budget-search-count]"), /\d+ résultats/, "result count");
+  await noOverflow("search 390");
+  await shot("search-fr-dark-390", 1200);
+  await type("[data-budget-search-input]", "cinema");
+  await until(() => evaluate("[...document.querySelectorAll('.bk-mark')].some((mark) => mark.textContent === 'Cinéma')"), "accents ignored");
+  await type("[data-budget-search-input]", "zzzz");
+  await until(() => evaluate("!!document.querySelector('[data-budget-search-none]')"), "nothing found");
+  await type("[data-budget-search-input]", "");
+  await evaluate("navigator.canShare = () => false; window.__exported = []; const create = URL.createObjectURL; URL.createObjectURL = (blob) => { window.__exported.push({ type: blob.type, size: blob.size }); return create(blob); }");
+  await click("[data-budget-search-export]");
+  await until(() => evaluate("!!document.querySelector('[data-budget-export-go]')"), "export sheet");
+  await shot("export-fr-dark-390", 1400);
+  await click("[data-budget-export-format=csv]");
+  await click("[data-budget-export-go]");
+  await until(() => evaluate("window.__exported.length === 1 && window.__exported[0].size > 200"), "CSV made on the phone");
+  result.saved.push("export-csv");
+  await evaluate("document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))");
+  await pause(400);
+  if (await evaluate("!document.querySelector('[data-budget-export-go]')")) await click("[data-budget-search-export]");
+  await until(() => evaluate("!!document.querySelector('[data-budget-export-go]')"), "export sheet again");
+  await click("[data-budget-export-format=pdf]");
+  await click("[data-budget-export-go]");
+  await until(() => evaluate("window.__exported.length === 2 && window.__exported[1].type === 'application/pdf'"), "PDF made on the phone", 30000);
+  result.saved.push("export-pdf");
+
+  // Loans: what people owe and what is owed, a late one on top, then one loan in detail.
+  await go("/budget/prets");
+  await until(() => evaluate("document.querySelectorAll('[data-budget-loan-row]').length >= 2 && !!document.querySelector('[data-budget-loans-owed]')"), "loans");
+  assert.ok(await evaluate("!!document.querySelector('[data-budget-loan-late]')"), "Karim is late");
+  await noOverflow("loans 390");
+  await shot("loans-fr-dark-390", 1600);
+  await click("[data-budget-loan-new]");
+  await until(() => evaluate("!!document.querySelector('[data-budget-loan-save]')"), "loan sheet");
+  await type("[data-budget-loan-person]", "Nadia");
+  await type("[data-budget-loan-amount]", "300");
+  await shot("loan-sheet-fr-dark-390");
+  const beforeLoan = posts("budget_loans");
+  await click("[data-budget-loan-save]");
+  await until(() => evaluate("!document.querySelector('[data-budget-loan-save]')"), "loan sheet closed");
+  assert.equal(posts("budget_loans"), beforeLoan + 1, "loan sent once");
+  result.saved.push("loan");
+  await go("/budget/prets/44444440-0000-4000-8000-000000000000");
+  await until(() => evaluate("!!document.querySelector('[data-budget-loan-open]') && document.querySelectorAll('[data-budget-loan-event]').length === 2"), "loan detail");
+  await noOverflow("loan 390");
+  await shot("loan-fr-dark-390", 1600);
+  await click("[data-budget-loan-repay]");
+  await until(() => evaluate("!!document.querySelector('[data-budget-repay-save]')"), "repay sheet");
+  await type("[data-budget-repay-amount]", "400");
+  await shot("repay-fr-dark-390");
+  const beforeRepay = posts("budget_loan_payments");
+  await click("[data-budget-repay-save]");
+  await until(() => evaluate("!document.querySelector('[data-budget-repay-save]')"), "repay sheet closed");
+  assert.equal(posts("budget_loan_payments"), beforeRepay + 1, "payment sent once");
+  result.saved.push("repay");
+  await go("/budget/prets/44444440-0000-4000-8000-000000000002");
+  await until(() => evaluate("!!document.querySelector('[data-budget-loan-settled]') || document.querySelector('[data-budget-loan]')?.dataset.settled === 'true'"), "settled loan");
+  await shot("loan-settled-fr-dark-390", 1800);
+
+  // Links with Mood, Meals, Sport and Habits.
+  await go("/budget/liens");
+  await until(() => evaluate("!!document.querySelector('[data-budget-link-mood-text]') && document.querySelectorAll('.bk-vbar').length >= 2"), "mood link");
+  await noOverflow("links 390");
+  await shot("links-fr-dark-390", 1800);
+
+  // The month's recap, as stories.
+  await go("/budget/bilan");
+  await until(() => evaluate("document.querySelector('[data-budget-recap]')?.dataset.budgetRecap === 'saved'"), "recap first story");
+  await shot("recap-1-fr-dark-390", 1800);
+  for (const slide of ["where", "numbers", "end"]) {
+    await click("[data-budget-recap-next]");
+    await until(() => evaluate(`document.querySelector('[data-budget-recap]')?.dataset.budgetRecap === '${slide}'`), `recap ${slide}`);
+    await shot(`recap-${slide}-fr-dark-390`, 1500);
+  }
+  await noOverflow("recap 390");
+
+  // Arabic and light on the new screens.
+  profile.language = "ar"; profile.theme = "light";
+  await size(360);
+  for (const [route, selector, name] of [["/budget/fixes", "[data-budget-fixed-row]", "fixed"], ["/budget/prets", "[data-budget-loan-row]", "loans"], ["/budget/liens", "[data-budget-link-mood-text]", "links"], ["/budget/recherche", "[data-budget-search-input]", "search"]]) {
+    await go(route);
+    await until(() => evaluate(`!!document.querySelector(${JSON.stringify(selector)})`), `arabic ${name}`);
+    await noOverflow(`${name} ar 360`);
+    await shot(`${name}-ar-light-360`, 1600);
+  }
+  await go("/budget/bilan");
+  await until(() => evaluate("!!document.querySelector('[data-budget-recap]')"), "arabic recap");
+  await shot("recap-ar-light-360", 1800);
+  profile.language = "fr"; profile.theme = "dark";
+  await size(390);
 
   // Arabic (right to left) and light, then the desktop with the sidebar link.
   profile.language = "ar"; profile.theme = "light";

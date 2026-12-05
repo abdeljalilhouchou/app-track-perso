@@ -134,7 +134,7 @@ test("inputs are checked", () => {
   assert.equal(plan.validateLimitInput({ category: "groceries", amount: "100", alert_at: [90] }), null);
   assert.equal(plan.validateTemplateInput({ name: "Salaire", accountId: A, amount: "", day: 1, mode: "auto" }), null, "automatic needs an amount");
   assert.deepEqual(plan.validateTemplateInput({ name: " Prime ", accountId: A, amount: "", category: "bonus", mode: "keep" }),
-    { name: "Prime", icon: "bonus", category: "bonus", amount: null, accountId: A, day: null, mode: "keep" });
+    { name: "Prime", icon: "bonus", category: "bonus", amount: null, accountId: A, day: null, mode: "keep", kind: "income" });
   assert.equal(plan.validatePlanInput({ accountId: S, amount: "3000", day: 6, start: "2026-10-01", end: "2026-09-01" }), null);
   assert.deepEqual(plan.validatePlanInput({ accountId: S, amount: "3 000", day: "6", start: "2026-10-01", end: "" }), { accountId: S, amount: 3000, day: 6, start: "2026-10-01", end: null });
   assert.deepEqual(plan.validateGoalInput({ name: "Voyage", target: "12 000", saved: "7000", due: "2027-08-01" }), { name: "Voyage", target: 12000, saved: 7000, due: "2027-08-01", accountId: null });

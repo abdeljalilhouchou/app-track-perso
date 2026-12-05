@@ -80,13 +80,16 @@ export async function saveTemplate(input: Record<string, unknown>): Promise<Acti
     day_of_month: value.day, mode: value.mode, updated_at: new Date().toISOString(),
   };
   if (isId(input.id)) {
-    const { error } = await supabase.from("budget_income_templates").update(fields).eq("id", input.id).eq("user_id", user.id);
+    // A fixed expense stays one (the kind column only exists from migration 0031).
+    const query = supabase.from("budget_income_templates").update(fields).eq("id", input.id).eq("user_id", user.id);
+    const { error } = await (value.kind === "expense" ? query.eq("kind", "expense") : query);
     if (error) return planFail(error);
     refresh();
     return { error: null, id: input.id };
   }
   const { count } = await supabase.from("budget_income_templates").select("id", { count: "exact", head: true }).eq("user_id", user.id);
-  const { data, error } = await supabase.from("budget_income_templates").insert({ ...fields, user_id: user.id, position: count ?? 0 }).select("id").single();
+  // Only a fixed expense names its kind, so incomes still save before migration 0031.
+  const { data, error } = await supabase.from("budget_income_templates").insert({ ...fields, ...(value.kind === "expense" ? { kind: "expense" } : {}), user_id: user.id, position: count ?? 0 }).select("id").single();
   if (error) return planFail(error);
   refresh();
   return { error: null, id: data?.id };
@@ -103,10 +106,11 @@ export async function deleteTemplate(id: string): Promise<ActionResult> {
 }
 
 /**
- * Adds this month's automatic incomes whose day has come (salary on the 1st…). Called when the
- * Budget opens; a unique index keeps each one to once a month even if two screens ask at once.
+ * Adds this month's automatic incomes and fixed expenses whose day has come (salary on the 1st,
+ * rent…). Called when the Budget opens; a unique index keeps each one to once a month even if
+ * two screens ask at once.
  */
-export async function applyAutoIncomes(today: unknown): Promise<ActionResult & { added?: string[] }> {
+export async function applyAutoIncomes(today: unknown): Promise<ActionResult & { added?: string[]; addedFixed?: string[] }> {
   if (!isDay(today) || today > latestAllowed()) return fail("validation");
   const { supabase, user } = await signedIn();
   if (!user) return fail("auth");
@@ -118,15 +122,15 @@ export async function applyAutoIncomes(today: unknown): Promise<ActionResult & {
   if (templatesResult.error) return planFail(templatesResult.error);
   if (usedResult.error) return planFail(usedResult.error);
   const due = dueTemplates((templatesResult.data ?? []).map(toTemplate), (usedResult.data ?? []).map(toMovement), today);
-  const added: string[] = [];
+  const added: string[] = [], addedFixed: string[] = [];
   for (const template of due) {
     if (template.amount === null || template.day_of_month === null) continue;
     const { error } = await supabase.from("budget_transactions").insert(toMovementTemplateRow(template, user.id, dayIn(month, template.day_of_month)));
-    if (!error) added.push(template.name);
+    if (!error) (template.kind === "expense" ? addedFixed : added).push(template.name);
     else if (error.code !== "23505") return planFail(error);
   }
-  if (added.length) refresh();
-  return { error: null, added };
+  if (added.length || addedFixed.length) refresh();
+  return { error: null, added, addedFixed };
 }
 
 /* ---------- Savings plan and goals ---------- */

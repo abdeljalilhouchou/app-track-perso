@@ -12,7 +12,7 @@ export const budgetFr = {
   categories: {
     groceries: "Courses", restaurant: "Restaurant", transport: "Transport", housing: "Logement", bills: "Factures",
     health: "Santé", family: "Soutien familial", education: "Éducation", entertainment: "Divertissement", purchases: "Achats",
-    leisure: "Loisirs", shopping: "Shopping", sport: "Sport", other: "Autre",
+    leisure: "Loisirs", shopping: "Shopping", sport: "Sport", other: "Autre", loan: "Prêt",
     salary: "Salaire", bonus: "Prime", sale: "Vente", gift: "Cadeau", refund: "Remboursement",
   },
   day: { today: "Aujourd’hui", yesterday: "Hier" },
@@ -126,7 +126,7 @@ export const budgetEn: typeof budgetFr = {
   categories: {
     groceries: "Groceries", restaurant: "Restaurant", transport: "Transport", housing: "Housing", bills: "Bills",
     health: "Health", family: "Family support", education: "Education", entertainment: "Entertainment", purchases: "Purchases",
-    leisure: "Leisure", shopping: "Shopping", sport: "Sport", other: "Other",
+    leisure: "Leisure", shopping: "Shopping", sport: "Sport", other: "Other", loan: "Loan",
     salary: "Salary", bonus: "Bonus", sale: "Sale", gift: "Gift", refund: "Refund",
   },
   day: { today: "Today", yesterday: "Yesterday" },
@@ -240,7 +240,7 @@ export const budgetAr: typeof budgetFr = {
   categories: {
     groceries: "بقالة", restaurant: "مطعم", transport: "نقل", housing: "سكن", bills: "فواتير",
     health: "صحة", family: "دعم عائلي", education: "تعليم", entertainment: "تسلية", purchases: "مشتريات",
-    leisure: "ترفيه", shopping: "تسوق", sport: "رياضة", other: "آخر",
+    leisure: "ترفيه", shopping: "تسوق", sport: "رياضة", other: "آخر", loan: "قرض",
     salary: "راتب", bonus: "علاوة", sale: "بيع", gift: "هدية", refund: "استرداد",
   },
   day: { today: "اليوم", yesterday: "أمس" },

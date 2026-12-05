@@ -10,6 +10,7 @@ import { useLocalToday } from "@/lib/offline/outbox";
 import { formatMoney, type Account, type BudgetSettings, type Movement } from "@/lib/budget";
 import { daysInMonth, monthTotals, savedInMonth, shiftMonth, spentByCategory } from "@/lib/budget-plan";
 import type { PlanData } from "@/lib/budget-data";
+import { fixedOfMonth } from "@/lib/budget-more";
 
 /** "This month": the month's budgets, what is left per day, alerts, and what went into savings. */
 export function MonthView({ settings, accounts, movements, plan, month: chosen, serverToday }: {
@@ -30,6 +31,7 @@ export function MonthView({ settings, accounts, movements, plan, month: chosen, 
   const outside = Object.entries(spentByCategory(movements, accounts, month, settings.currency, settings.rates)).filter(([category]) => !budgeted.has(category)).reduce((sum, [, value]) => sum + value, 0);
   const saved = savedInMonth(movements, accounts, month, settings.currency, settings.rates);
   const planned = (plan?.plans ?? []).filter((item) => item.start_on.slice(0, 7) <= month && (!item.end_on || item.end_on.slice(0, 7) >= month)).reduce((sum, item) => sum + item.amount, 0);
+  const fixed = plan?.fixed?.length ? fixedOfMonth(plan.fixed, movements, accounts, month, today, settings.currency, settings.rates) : null;
   const ringColor = totals.share > 1 ? STATUS_COLOR.over : totals.share >= 0.8 ? STATUS_COLOR.near : "#818cf8";
   const sectionTitle = "text-xs font-bold uppercase tracking-[.1em] text-foreground-muted";
   const arrow = "grid h-11 w-11 shrink-0 place-items-center text-foreground-muted transition hover:text-foreground";
@@ -89,6 +91,18 @@ export function MonthView({ settings, accounts, movements, plan, month: chosen, 
           </li>)}</ul>}
       {outside > 0 && <Amount hidden={hidden} className="block px-3 pb-3 text-xs text-foreground-muted">{p("month.unbudgeted", { value: money(outside) })}</Amount>}
     </section>}
+
+    {fixed && <Link href="/budget/fixes" className="bk-in flex items-center gap-3.5 rounded-[20px] border border-[#facc15]/30 px-4 py-3.5 transition hover:brightness-110" style={{ ["--i" as string]: 3, background: "linear-gradient(135deg, rgba(250,204,21,.14), transparent 70%), var(--surface)" } as CSSProperties} data-budget-month-fixed>
+      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#facc15]/18 text-[#ca8a04]" aria-hidden>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round"><path d="M6 2h12v20l-3-2-3 2-3-2-3 2z" /><path d="M9 7h6M9 11h6" /></svg>
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-[14.5px] font-bold">{t("budgetMore.fixed.monthCard")}</span>
+        <Amount hidden={hidden} className="block truncate text-xs text-foreground-muted">{fixed.paidCount === fixed.count ? t("budgetMore.fixed.monthCardDone") : t("budgetMore.fixed.monthCardText", { paid: fixed.paidCount, count: fixed.count, left: money(fixed.left) })}</Amount>
+      </span>
+      <span className="flex shrink-0 gap-[3px]" aria-hidden>{fixed.items.slice(0, 8).map((item, index) => <span key={item.template.id} className="bk-pop-in h-2.5 w-2.5 rounded-full" style={{ ["--i" as string]: index, background: item.status === "paid" ? "#34d399" : item.status === "late" ? "#fb7185" : "color-mix(in srgb, var(--foreground) 18%, transparent)" } as CSSProperties} />)}</span>
+      <span aria-hidden className="text-foreground-muted rtl:rotate-180">›</span>
+    </Link>}
 
     {(saved > 0 || planned > 0) && <section className="bk-in bk-save-card rounded-[20px] px-4 py-3.5" style={{ ["--i" as string]: 3 } as CSSProperties} aria-label={p("month.savings")} data-budget-month-savings>
       <div className="flex items-baseline justify-between gap-2">

@@ -37,7 +37,14 @@ export type Movement = {
   occurred_on: string; created_at: string;
   /** The income template it came from (migration 0028); null otherwise. */
   template_id?: string | null;
+  /** The loan it belongs to (migration 0031): money lent, borrowed or paid back. */
+  loan_id?: string | null;
 };
+
+/** The category of money lent, borrowed or paid back: not spending, not income. */
+export const LOAN_CATEGORY = "loan";
+/** Loans and their repayments move money between the person and someone else: kept out of spending and income. */
+export const isLoanMovement = (movement: Pick<Movement, "category" | "kind">) => movement.kind !== "transfer" && movement.category === LOAN_CATEGORY;
 
 export type BudgetSettings = { enabled: boolean; currency: Currency; rates: Rates };
 
@@ -89,6 +96,7 @@ export function toMovement(row: Record<string, unknown>): Movement {
     category: typeof row.category === "string" ? row.category : null, note: typeof row.note === "string" ? row.note : null,
     occurred_on: String(row.occurred_on ?? ""), created_at: String(row.created_at ?? ""),
     template_id: typeof row.template_id === "string" ? row.template_id : null,
+    loan_id: typeof row.loan_id === "string" ? row.loan_id : null,
   };
 }
 
@@ -143,6 +151,7 @@ export function monthFlows(movements: Movement[], accounts: Account[], month: st
   for (const movement of movements) {
     if (!movement.occurred_on.startsWith(month)) continue;
     if (accountId && movement.account_id !== accountId && movement.to_account_id !== accountId) continue;
+    if (isLoanMovement(movement)) continue;
     const from = byId.get(movement.account_id)?.currency ?? currency;
     if (movement.kind === "income" && (!accountId || movement.account_id === accountId)) income += cents(convert(movement.amount, from, currency, rates));
     else if (movement.kind === "expense" && (!accountId || movement.account_id === accountId)) expense += cents(convert(movement.amount, from, currency, rates));
@@ -257,7 +266,8 @@ export function validateMovementInput(input: Record<string, unknown>, latest: st
     if (fee === null) return null;
     return { kind: "transfer", accountId: input.accountId, toAccountId: input.toAccountId, amount, toAmount, fee, category: null, note, date: input.date };
   }
-  const category = typeof input.category === "string" && categoriesFor(input.kind).includes(input.category) ? input.category : "other";
+  // A loan's movement keeps its category when it is edited.
+  const category = typeof input.category === "string" && (categoriesFor(input.kind).includes(input.category) || input.category === LOAN_CATEGORY) ? input.category : "other";
   return { kind: input.kind, accountId: input.accountId, toAccountId: null, amount, toAmount: null, fee: 0, category, note, date: input.date };
 }
 

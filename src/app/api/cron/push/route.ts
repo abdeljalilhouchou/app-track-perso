@@ -9,6 +9,7 @@ import { BUDGET_KINDS, DEFAULT_SETTINGS, dueKinds, localNow, messageFor, parseSe
 import { pushReady, sendPush } from "@/lib/push";
 import { formatMoney, sanitizeSettings, toAccount, toMovement } from "@/lib/budget";
 import { alertKey, budgetAlerts, dayIn, dueTemplates, incomesAddedToday, incomesDueToday, monthBudgets, nextBudgetAlert, shiftMonth, toLimit, toLimitMove, toMovementTemplateRow, toTemplate } from "@/lib/budget-plan";
+import { fixedAddedToday, fixedDueToday, loansDueToday, monthRecap, toLoan, toLoanPayment } from "@/lib/budget-more";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -28,7 +29,8 @@ type Translate = (path: string, vars?: Record<string, string | number>) => strin
  * The Budget facts: the alert to send and the incomes expected today. Nothing when the module
  * is off or its tables are missing (migrations 0028 and 0029), so nothing is sent by mistake.
  */
-async function budgetFacts(supabase: Admin, userId: string, date: string, kinds: NotifyKind[], language: string, t: Translate): Promise<Pick<DayFacts, "budget" | "incomes" | "incomesAdded"> & { alertKey?: string }> {
+type BudgetFacts = Pick<DayFacts, "budget" | "incomes" | "incomesAdded" | "bills" | "recap"> & { alertKey?: string };
+async function budgetFacts(supabase: Admin, userId: string, date: string, kinds: NotifyKind[], language: string, t: Translate): Promise<BudgetFacts> {
   const { data: settingsRow, error: settingsError } = await supabase.from("budget_settings").select("*").eq("user_id", userId).maybeSingle();
   if (settingsError || !settingsRow) return {};
   const settings = sanitizeSettings(settingsRow);
@@ -38,11 +40,15 @@ async function budgetFacts(supabase: Admin, userId: string, date: string, kinds:
   if (logError) return {};
   const [accountRows, movementRows] = await Promise.all([
     fetchAllRows<Record<string, unknown>>((f, to) => supabase.from("budget_accounts").select("*").eq("user_id", userId).order("id").range(f, to)),
-    fetchAllRows<Record<string, unknown>>((f, to) => supabase.from("budget_transactions").select("*").eq("user_id", userId).gte("occurred_on", `${shiftMonth(month, -1)}-01`).order("id").range(f, to)),
+    // The recap compares last month with the one before it.
+    fetchAllRows<Record<string, unknown>>((f, to) => supabase.from("budget_transactions").select("*").eq("user_id", userId).gte("occurred_on", `${shiftMonth(month, kinds.includes("recap") ? -2 : -1)}-01`).order("id").range(f, to)),
   ]);
   const accounts = accountRows.map(toAccount);
   const movements = movementRows.map(toMovement);
-  const facts: Pick<DayFacts, "budget" | "incomes" | "incomesAdded"> & { alertKey?: string } = {};
+  const facts: BudgetFacts = {};
+  const money = (value: number, currency = settings.currency) => formatMoney(value, currency, language, { decimals: false });
+  let templateCache: ReturnType<typeof toTemplate>[] | null = null;
+  const templates = async () => templateCache ??= (await fetchAllRows<Record<string, unknown>>((f, to) => supabase.from("budget_income_templates").select("*").eq("user_id", userId).order("position").order("id").range(f, to))).map(toTemplate);
   if (kinds.includes("budget")) {
     const [limitRows, moveRows] = await Promise.all([
       fetchAllRows<Record<string, unknown>>((f, to) => supabase.from("budget_limits").select("*").eq("user_id", userId).order("id").range(f, to)),
@@ -51,7 +57,6 @@ async function budgetFacts(supabase: Admin, userId: string, date: string, kinds:
     const rows = monthBudgets(limitRows.map(toLimit), moveRows.map(toLimitMove), movements, accounts, month, date, settings.currency, settings.rates);
     const alert = nextBudgetAlert(budgetAlerts(rows), sentRows ?? []);
     if (alert) {
-      const money = (value: number) => formatMoney(value, settings.currency, language, { decimals: false });
       const name = t(`budget.categories.${alert.category}`);
       facts.budget = alert.kind === "over" ? { category: alert.category, name, kind: "over", value: money(alert.over), days: alert.daysLeft }
         : alert.kind === "level" ? { category: alert.category, name, kind: "level", level: alert.level, value: money(alert.left), days: alert.daysLeft }
@@ -59,13 +64,39 @@ async function budgetFacts(supabase: Admin, userId: string, date: string, kinds:
       facts.alertKey = alertKey(alert);
     }
   }
+  const currencyOf = new Map(accounts.map((account) => [account.id, account.currency]));
   if (kinds.includes("income")) {
-    const templateRows = await fetchAllRows<Record<string, unknown>>((f, to) => supabase.from("budget_income_templates").select("*").eq("user_id", userId).order("position").order("id").range(f, to));
-    const templates = templateRows.map(toTemplate);
-    facts.incomes = incomesDueToday(templates, movements, date).map((template) => template.name);
-    const currencyOf = new Map(accounts.map((account) => [account.id, account.currency]));
-    facts.incomesAdded = incomesAddedToday(templates, movements, date)
-      .map(({ name, movement }) => `${name} (${formatMoney(movement.amount, currencyOf.get(movement.account_id) ?? settings.currency, language, { decimals: false })})`);
+    const all = await templates();
+    facts.incomes = incomesDueToday(all, movements, date).map((template) => template.name);
+    facts.incomesAdded = incomesAddedToday(all, movements, date)
+      .map(({ name, movement }) => `${name} (${money(movement.amount, currencyOf.get(movement.account_id) ?? settings.currency)})`);
+  }
+  if (kinds.includes("bills")) {
+    const all = await templates();
+    // Loans need migration 0031: without it, only the fixed expenses speak.
+    const [loanRows, paymentRows] = await Promise.all([
+      supabase.from("budget_loans").select("*").eq("user_id", userId).eq("due_on", date).is("settled_on", null),
+      supabase.from("budget_loan_payments").select("*").eq("user_id", userId),
+    ]);
+    const loans = loanRows.error || paymentRows.error ? [] : loansDueToday((loanRows.data ?? []).map(toLoan), (paymentRows.data ?? []).map(toLoanPayment), date);
+    facts.bills = {
+      due: fixedDueToday(all, movements, date).map((template) => template.name),
+      added: fixedAddedToday(all, movements, date).map(({ name, movement }) => `${name} (${money(movement.amount, currencyOf.get(movement.account_id) ?? settings.currency)})`),
+      loans: loans.map((loan) => ({ person: loan.person, lent: loan.direction === "lent" })),
+    };
+  }
+  if (kinds.includes("recap")) {
+    const last = shiftMonth(month, -1);
+    const recap = monthRecap(movements, accounts, last, settings.currency, settings.rates);
+    if (recap.hasData) {
+      const locale = language === "ar" ? "ar-MA" : language === "en" ? "en-US" : "fr-FR";
+      const moved = recap.top.find((item) => item.change !== null && item.change !== 0);
+      facts.recap = {
+        month: new Intl.DateTimeFormat(locale, { month: "long", numberingSystem: "latn" }).format(new Date(`${last}-15T12:00:00Z`)),
+        saved: money(recap.saved),
+        top: moved ? `${t(`budget.categories.${moved.category}`)} ${(moved.change as number) > 0 ? "+" : "−"}${Math.abs(moved.change as number)} %` : null,
+      };
+    } else facts.recap = null;
   }
   return facts;
 }
@@ -106,7 +137,7 @@ async function factsFor(supabase: Admin, userId: string, date: string, kinds: No
 }
 
 /**
- * Automatic incomes (templates in "auto" mode) are added on their day in each person's time
+ * Automatic incomes and fixed expenses (templates in "auto" mode) are added on their day in each person's time
  * zone, even if Budget is never opened. The unique index on (template, month) keeps it to once
  * a month, also when the app adds it at the same moment. Returns how many were added.
  */
@@ -177,7 +208,7 @@ export async function GET(request: NextRequest) {
       const locale = language === "ar" ? "ar" : language === "en" ? "en-US" : "fr-FR";
       const number = (n: number) => new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(n);
       const facts = await factsFor(supabase, row.user_id, date, due, profile?.water_goal_ml ?? 2000);
-      const budget = due.some((kind) => kind === "budget" || kind === "income") ? await budgetFacts(supabase, row.user_id, date, due, language, t) : {};
+      const budget = due.some((kind) => (BUDGET_KINDS as readonly string[]).includes(kind)) ? await budgetFacts(supabase, row.user_id, date, due, language, t) : {};
       Object.assign(facts, budget);
 
       for (const kind of due) {

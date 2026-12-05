@@ -3,7 +3,7 @@
 export const CATEGORY_COLORS: Record<string, string> = {
   groceries: "#f59e0b", restaurant: "#fb7185", transport: "#38bdf8", housing: "#a78bfa", bills: "#facc15",
   health: "#f472b6", leisure: "#c084fc", family: "#f87171", education: "#818cf8", entertainment: "#e879f9", purchases: "#2dd4bf", shopping: "#fb923c", sport: "#34d399", other: "#94a3b8",
-  salary: "#34d399", bonus: "#6ee7b7", sale: "#5eead4", gift: "#f9a8d4", refund: "#93c5fd",
+  salary: "#34d399", bonus: "#6ee7b7", sale: "#5eead4", gift: "#f9a8d4", refund: "#93c5fd", loan: "#fcd34d",
 };
 
 /** One drawing per category, in a 24 × 24 box, stroked. */
@@ -27,6 +27,7 @@ export const CATEGORY_PATHS: Record<string, string[]> = {
   sale: ["M3 12V4h8l10 10-8 8z", "M7.5 6.5a1 1 0 1 0 0 2 1 1 0 0 0 0-2z"],
   gift: ["M4 11h16v10H4zM3 7h18v4H3zM12 7v14", "M12 7S10 3 7.5 4 9 7 12 7zM12 7s2-4 4.5-3S15 7 12 7z"],
   refund: ["M4 12a8 8 0 1 0 2.3-5.7", "M4 4v4h4"],
+  loan: ["M7 11l3-3a2.5 2.5 0 0 1 3.5 0l.5.5", "M3 12l4-4 3 1 4-1 7 6-3 3", "M8 15l2 2M11 14l2 2M14 13l2 2"],
 };
 
 /** The category drawing alone, in the category colour unless `color` says otherwise. */

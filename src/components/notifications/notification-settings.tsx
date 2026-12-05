@@ -8,7 +8,7 @@ import { removePushSubscription, savePushSubscription, saveNotificationSettings,
 import { BUDGET_KINDS, NOTIFY_KINDS, type NotifyKind, type NotifySettings } from "@/lib/notifications";
 import { currentSubscription, deviceTimezone, pushSupport, subscribePush, unsubscribePush, type PushSupport } from "@/lib/push-client";
 
-const COLORS: Record<NotifyKind, string> = { habits: "var(--habit)", streak: "var(--nutrition)", mood: "var(--mood)", sleep: "var(--accent)", water: "var(--water)", review: "var(--accent)", budget: "#fb923c", income: "#34d399" };
+const COLORS: Record<NotifyKind, string> = { habits: "var(--habit)", streak: "var(--nutrition)", mood: "var(--mood)", sleep: "var(--accent)", water: "var(--water)", review: "var(--accent)", budget: "#fb923c", income: "#34d399", bills: "#facc15", recap: "#a78bfa" };
 const ICONS: Record<NotifyKind, string> = {
   habits: "M12 3l2.6 5.6 6 .9-4.4 4.2 1 6-5.2-2.8L6.8 19.7l1-6L3.4 9.5l6-.9z",
   streak: "M12 2c1 4 5 6 5 11a5 5 0 0 1-10 0c0-3 2-4 2-7 2 1 3 3 3 3s1-3 0-7z",
@@ -18,6 +18,8 @@ const ICONS: Record<NotifyKind, string> = {
   review: "M4 20V10M10 20V4M16 20v-7M22 20H2",
   budget: "M12 9v4M12 17h.01M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z",
   income: "M12 19V5M5 12l7-7 7 7",
+  bills: "M6 2h12v20l-3-2-3 2-3-2-3 2zM9 7h6M9 11h6",
+  recap: "M12 3l1.9 5.8H20l-4.9 3.6 1.9 5.8-5-3.6-5 3.6 1.9-5.8L4 8.8h6.1z",
 };
 
 function Switch({ on, label, onChange, disabled, color = "var(--accent)", data }: { on: boolean; label: string; onChange: () => void; disabled?: boolean; color?: string; data?: string }) {
@@ -130,7 +132,7 @@ export function NotificationSettings({ initial, schemaReady, budgetEnabled = fal
             </div>
             {k.on && <div className="mt-3 space-y-2.5 border-t border-border pt-3">
               <div className="flex items-center justify-between gap-3">
-                <label htmlFor={`notify-${kind}`} className="text-[13px] text-foreground-muted">{n(kind === "review" ? "mondayAt" : kind === "water" ? "around" : "time")}</label>
+                <label htmlFor={`notify-${kind}`} className="text-[13px] text-foreground-muted">{n(kind === "review" ? "mondayAt" : kind === "recap" ? "firstAt" : kind === "water" ? "around" : "time")}</label>
                 <input id={`notify-${kind}`} type="time" value={k.time} disabled={!active || !schemaReady} onChange={(e) => e.target.value && setKind(kind, { time: e.target.value }, 600)} className={timeInput} />
               </div>
               <p className="rounded-xl bg-[color-mix(in_srgb,var(--foreground)_4%,transparent)] px-3 py-2.5 text-[13px] leading-snug"><span className="text-foreground-muted">{n("example")} · </span>{n(`kinds.${kind}.example`)}</p>

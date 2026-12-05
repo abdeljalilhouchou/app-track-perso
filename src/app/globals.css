@@ -848,3 +848,40 @@ input[type="password"]::-ms-clear {
   animation: bk-angle 3s linear infinite; opacity: .9; }
 @keyframes bk-angle { to { --bk-angle: 360deg; } }
 @media (prefers-reduced-motion: reduce) { .bk-home-tile, .bk-tile-cards, .bk-home-tile.is-new::before { animation: none; } .bk-tile-back, .bk-tile-front { transition: none; } }
+
+/* Budget step 4: fixed expenses, search, loans, links, monthly recap. */
+.bk-tl-line { transform-origin: 50% 0; animation: bk-tl-line 1.2s var(--bk-ease) .2s backwards; }
+@keyframes bk-tl-line { from { scale: 1 0; } }
+.bk-tl-dot { animation: bk-pop-in .55s var(--bk-spring) backwards; animation-delay: calc(var(--i, 0) * 110ms + 300ms); }
+.bk-late { animation: bk-late 1.8s ease-in-out infinite; }
+@keyframes bk-late { 0%, 100% { box-shadow: 0 0 0 0 rgba(251,113,133,.45); } 50% { box-shadow: 0 0 0 6px rgba(251,113,133,0); } }
+.bk-due-glow { animation: bk-due-glow 2.4s ease-in-out infinite; }
+@keyframes bk-due-glow { 0%, 100% { box-shadow: 0 0 0 1px rgba(250,204,21,.35), 0 0 0 0 rgba(250,204,21,.25); } 50% { box-shadow: 0 0 0 1px rgba(250,204,21,.55), 0 0 26px 0 rgba(250,204,21,.18); } }
+.bk-paid-in { animation: bk-paid-in .6s var(--bk-spring) backwards; }
+@keyframes bk-paid-in { from { opacity: 0; scale: .3; rotate: -40deg; } }
+.bk-mark { border-radius: 4px; color: #fde68a; background: linear-gradient(rgba(250,204,21,.3), rgba(250,204,21,.3)) no-repeat left / 100% 100%; animation: bk-mark .5s var(--bk-ease) .15s backwards; }
+[dir="rtl"] .bk-mark { background-position: right; }
+@keyframes bk-mark { from { background-size: 0 100%; } }
+:root:not([data-theme="dark"]) .bk-mark { color: inherit; }
+.bk-paper { animation: bk-paper-in .9s var(--bk-ease) backwards, bk-paper 6s ease-in-out 1s infinite; transform: perspective(900px) rotateX(8deg) rotateY(-10deg); }
+@keyframes bk-paper-in { from { opacity: 0; transform: perspective(900px) rotateX(30deg) rotateY(-10deg) translateY(40px); } }
+@keyframes bk-paper { 0%, 100% { transform: perspective(900px) rotateX(8deg) rotateY(-10deg) translateY(0); } 50% { transform: perspective(900px) rotateX(4deg) rotateY(-4deg) translateY(-6px); } }
+.bk-avatar { animation: bk-pop-in .6s var(--bk-spring) backwards; animation-delay: calc(var(--i, 0) * 70ms + 150ms); }
+.bk-settle { animation: bk-settle .9s var(--bk-spring) backwards; }
+@keyframes bk-settle { 0% { opacity: 0; scale: .4; } 60% { opacity: 1; scale: 1.08; } }
+.bk-halo { animation: bk-halo 2.6s ease-in-out infinite; }
+@keyframes bk-halo { 0%, 100% { box-shadow: 0 0 0 0 rgba(52,211,153,.35); } 50% { box-shadow: 0 0 0 14px rgba(52,211,153,0); } }
+.bk-vbar { transform-origin: 50% 100%; animation: bk-vbar .9s var(--bk-ease) backwards; animation-delay: calc(var(--i, 0) * 110ms + 250ms); }
+@keyframes bk-vbar { from { scale: 1 0; } }
+.bk-recap { position: fixed; inset: 0; z-index: 80; overflow: hidden; color: #ededf2; color-scheme: dark; outline: none;
+  background: radial-gradient(90% 60% at 15% 10%, color-mix(in srgb, var(--glow, #818cf8) 30%, transparent), transparent 65%), radial-gradient(80% 60% at 90% 95%, color-mix(in srgb, var(--glow2, #34d399) 22%, transparent), transparent 60%), #0b0b10;
+  transition: background .8s ease; }
+@media (min-width: 768px) { .bk-recap { left: 50%; right: auto; top: 50%; bottom: auto; width: 420px; height: min(860px, 94dvh); transform: translate(-50%, -50%); border-radius: 32px; border: 1px solid rgba(255,255,255,.1); } }
+.bk-recap-aurora { position: absolute; inset: -30%; pointer-events: none; opacity: .5; background: conic-gradient(from 0deg at 50% 50%, transparent, color-mix(in srgb, var(--glow, #818cf8) 25%, transparent), transparent 40%); animation: bk-aurora 14s linear infinite; filter: blur(40px); }
+@keyframes bk-aurora { to { rotate: 360deg; } }
+.bk-story-fill { transform-origin: left; animation: bk-story-fill .6s var(--bk-ease) backwards; }
+[dir="rtl"] .bk-story-fill { transform-origin: right; }
+@keyframes bk-story-fill { from { scale: 0 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .bk-tl-line, .bk-tl-dot, .bk-late, .bk-due-glow, .bk-paid-in, .bk-mark, .bk-paper, .bk-avatar, .bk-settle, .bk-halo, .bk-vbar, .bk-recap-aurora, .bk-story-fill { animation: none; }
+}

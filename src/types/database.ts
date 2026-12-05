@@ -455,7 +455,7 @@ export type Database = {
         Row: {
           id: string; user_id: string; kind: string; account_id: string; to_account_id: string | null;
           amount: number; to_amount: number | null; fee: number; category: string | null; note: string | null;
-          occurred_on: string; created_at: string; template_id: string | null;
+          occurred_on: string; created_at: string; template_id: string | null; loan_id: string | null;
         };
         Insert: Partial<Database["public"]["Tables"]["budget_transactions"]["Row"]> & { user_id: string; kind: string; account_id: string; amount: number; occurred_on: string };
         Update: Partial<Database["public"]["Tables"]["budget_transactions"]["Row"]>;
@@ -474,9 +474,21 @@ export type Database = {
         Relationships: [];
       };
       budget_income_templates: {
-        Row: { id: string; user_id: string; name: string; icon: string; category: string; amount: number | null; account_id: string; day_of_month: number | null; mode: string; position: number; created_at: string; updated_at: string };
+        Row: { id: string; user_id: string; name: string; icon: string; category: string; amount: number | null; account_id: string; day_of_month: number | null; mode: string; position: number; kind: string; created_at: string; updated_at: string };
         Insert: Partial<Database["public"]["Tables"]["budget_income_templates"]["Row"]> & { user_id: string; name: string; account_id: string };
         Update: Partial<Database["public"]["Tables"]["budget_income_templates"]["Row"]>;
+        Relationships: [];
+      };
+      budget_loans: {
+        Row: { id: string; user_id: string; person: string; direction: string; amount: number; currency: string; note: string | null; started_on: string; due_on: string | null; settled_on: string | null; created_at: string; updated_at: string };
+        Insert: Partial<Database["public"]["Tables"]["budget_loans"]["Row"]> & { user_id: string; person: string; direction: string; amount: number; started_on: string };
+        Update: Partial<Database["public"]["Tables"]["budget_loans"]["Row"]>;
+        Relationships: [];
+      };
+      budget_loan_payments: {
+        Row: { id: string; loan_id: string; user_id: string; amount: number; paid_on: string; account_id: string | null; created_at: string };
+        Insert: Partial<Database["public"]["Tables"]["budget_loan_payments"]["Row"]> & { loan_id: string; user_id: string; amount: number; paid_on: string };
+        Update: Partial<Database["public"]["Tables"]["budget_loan_payments"]["Row"]>;
         Relationships: [];
       };
       budget_savings_plans: {
