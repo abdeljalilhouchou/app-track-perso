@@ -38,3 +38,13 @@ export const getBudgetSettings = cache(async (): Promise<{ enabled: boolean; cur
   if (error) return null;
   return data ?? { enabled: false, currency: "MAD", rates: null };
 });
+
+/** Whether the Notes module is on; null when it can't be read (migration not run yet). */
+export const getNotesSettings = cache(async (): Promise<{ enabled: boolean } | null> => {
+  const user = await getCurrentUser();
+  if (!user) return null;
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("notes_settings").select("enabled").eq("user_id", user.id).maybeSingle();
+  if (error) return null;
+  return { enabled: data?.enabled === true };
+});

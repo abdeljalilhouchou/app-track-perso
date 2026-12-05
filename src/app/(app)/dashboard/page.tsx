@@ -16,6 +16,8 @@ import { getLanguage, getT } from "@/lib/i18n/get-dictionary";
 import { fetchAllRows } from "@/lib/paging";
 import { loadBudgetSummary } from "@/lib/budget-data";
 import { BudgetTile } from "@/components/budget/budget-tile";
+import { loadNotesSummary } from "@/lib/notes-data";
+import { NotesTile } from "@/components/notes/notes-tile";
 
 export default async function DashboardPage() {
   const supabase = await createClient();
@@ -41,6 +43,7 @@ export default async function DashboardPage() {
     weightLogs,
     stats,
     budget,
+    notesSummary,
   ] = await Promise.all([
     getT(),
     getLanguage(),
@@ -78,6 +81,7 @@ export default async function DashboardPage() {
     ),
     computeProfileStats(supabase, user.id),
     loadBudgetSummary(todayStr),
+    loadNotesSummary(todayStr),
   ]);
 
   // First steps: has the person ever done each of these? (One row is enough to know.)
@@ -196,6 +200,7 @@ export default async function DashboardPage() {
       <QuickActions />
       <ModuleTiles data={tiles} />
       {budget && <BudgetTile summary={budget} />}
+      {notesSummary && <NotesTile summary={notesSummary} />}
       {!isNew && (
         // Monday and Tuesday the review opens as a story; the rest of the week, as the page.
         <Link href={isoDay <= 2 ? "/bilan?story=1" : "/bilan"} className="glass-card glow-left flex items-center gap-3.5 p-4 transition hover:brightness-105" style={{ "--glow": "var(--accent)" } as CSSProperties} data-home-review>

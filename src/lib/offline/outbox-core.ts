@@ -10,7 +10,9 @@ export type OutboxEntry =
   | { id: string; at: number; kind: "habit"; habitId: string; date: string }
   | { id: string; at: number; kind: "water"; date: string; ml: number }
   | { id: string; at: number; kind: "mood"; date: string; fields: Record<string, string> }
-  | { id: string; at: number; kind: "sleep"; input: SleepPayload };
+  | { id: string; at: number; kind: "sleep"; input: SleepPayload }
+  /** A new note: its id comes from the phone, so sending it twice keeps one note. */
+  | { id: string; at: number; kind: "note"; input: Record<string, unknown> & { id: string; note_date: string } };
 
 export type NewEntry = OutboxEntry extends infer E ? (E extends OutboxEntry ? Omit<E, "id" | "at"> : never) : never;
 
@@ -39,6 +41,10 @@ export function addEntry(list: readonly OutboxEntry[], entry: NewEntry, id: stri
     const same = next.findIndex((e) => e.kind === "sleep" && e.input.wakeDate === entry.input.wakeDate);
     if (same >= 0) next.splice(same, 1);
   }
+  if (entry.kind === "note") {
+    const same = next.findIndex((e) => e.kind === "note" && e.input.id === entry.input.id);
+    if (same >= 0) next.splice(same, 1);
+  }
   next.push({ ...entry, id, at } as OutboxEntry);
   return next.slice(-MAX_ENTRIES);
 }
@@ -49,6 +55,10 @@ export function pendingHabits(list: readonly OutboxEntry[]) {
 }
 export function pendingWater(list: readonly OutboxEntry[], date: string) {
   return list.reduce((sum, e) => sum + (e.kind === "water" && e.date === date ? e.ml : 0), 0);
+}
+/** The notes written offline, still on the phone (newest last). */
+export function pendingNotes(list: readonly OutboxEntry[]) {
+  return list.filter((e): e is Extract<OutboxEntry, { kind: "note" }> => e.kind === "note").map((e) => e.input);
 }
 
 /** Only well-formed entries survive a read from storage. */
@@ -61,6 +71,7 @@ export function parseOutbox(raw: unknown): OutboxEntry[] {
     if (e.kind === "water") return date(e.date) && Number.isFinite(e.ml);
     if (e.kind === "mood") return date(e.date) && !!e.fields && typeof e.fields === "object";
     if (e.kind === "sleep") return !!e.input && date(e.input.wakeDate);
+    if (e.kind === "note") return !!e.input && typeof e.input === "object" && typeof e.input.id === "string" && date(e.input.note_date);
     return false;
   });
 }

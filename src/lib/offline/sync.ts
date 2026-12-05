@@ -4,6 +4,7 @@ import { toggleHabitLog } from "@/lib/actions/habits";
 import { logMood } from "@/lib/actions/mood";
 import { addWater } from "@/lib/actions/nutrition";
 import { saveSleep } from "@/lib/actions/sleep";
+import { saveNote } from "@/lib/actions/notes";
 import { flushEntries, type OutboxEntry, type SendResult } from "./outbox-core";
 import { getOutbox, isNetworkFailure, setOutbox } from "./outbox";
 
@@ -13,6 +14,7 @@ async function send(entry: OutboxEntry): Promise<SendResult> {
     if (entry.kind === "habit") result = await toggleHabitLog(entry.habitId, entry.date);
     else if (entry.kind === "water") result = await addWater(entry.ml, entry.date);
     else if (entry.kind === "sleep") result = await saveSleep(entry.input);
+    else if (entry.kind === "note") result = await saveNote(entry.input);
     else {
       const form = new FormData();
       for (const [key, value] of Object.entries(entry.fields)) form.set(key, value);

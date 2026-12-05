@@ -22,6 +22,7 @@ const offlineMode = process.argv.includes("--offline");
 const analyticsMode = process.argv.includes("--analytics");
 const exercise3dMode = process.argv.includes("--exercise-3d");
 const budgetMode = process.argv.includes("--budget");
+const notesMode = process.argv.includes("--notes");
 /** What the app sent to the (mock) analytics service: path and body. */
 const analyticsRequests = [];
 const nutrition = process.argv.includes("--nutrition") || process.argv.includes("--home") || process.argv.includes("--review");
@@ -248,6 +249,19 @@ if (budgetMode) {
   tables.budget_transactions.push(...[...linked.map(([category, amount, offset, note]) => ["expense", cash, category, amount, offset, note, null]), ["expense", current, "entertainment", 65, 0, "Streaming", "22222221-0000-4000-8000-000000000003"], ["income", cash, "refund", linkedTotal, 88, "Remboursement assurance", null]]
     .map(([kind, account_id, category, amount, offset, note, template_id], index) => ({ id: `fedcbb${String(index).padStart(2, "0")}-0000-4000-8000-000000000000`, user_id: uid, kind, account_id, to_account_id: null, amount, to_amount: null, fee: 0, category, note, template_id, occurred_on: day(offset), created_at: `${day(offset)}T${String(8 + ((base + index) % 12)).padStart(2, "0")}:00:00Z` })));
 }
+if (notesMode) {
+  const day = (offset) => { const date = new Date(); date.setDate(date.getDate() - offset); return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`; };
+  tables.notes_settings = [{ user_id: uid, enabled: true, updated_at: user.created_at }];
+  tables.notes = [
+    ["Objectifs 2027", "Courir un 10 km, lire 12 livres, épargner pour le Japon.", "yellow", ["perso"], true, [], 4],
+    ["Courses", "", "green", ["a-faire"], true, [["Lait", true], ["Œufs", true], ["Pain", false]], 1],
+    ["Réunion client", "Envoyer le devis avant vendredi.\nDemander le planning de janvier.", "sky", ["travail"], false, [], 0],
+    ["", "Un mode focus de 25 min dans Habitudes.", "violet", ["idee"], false, [], 0],
+    ["Cadeau maman", "Le foulard vu au souk, couleur bleu nuit.", "pink", ["perso"], false, [], 0],
+    ["Voiture", "Vidange au garage tous les 10 000 km.", "none", ["perso"], false, [], 23],
+    ["Valise Japon", "", "none", [], false, [["Passeport", false], ["Adaptateur prise", false], ["Yens en liquide", false]], 2],
+  ].map(([title, body, color, tags, pinned, items, offset], index) => ({ id: `abcabc0${index}-0000-4000-8000-000000000000`, user_id: uid, title, body, color, tags, pinned, items: items.map(([text, done], i) => ({ id: `i${i}`, text, done })), note_date: day(offset), created_at: `${day(offset)}T0${index + 1}:00:00Z`, updated_at: `${day(offset)}T0${index + 1}:00:00Z` }));
+}
 let fixtureState = "normal";
 const mock = http.createServer((request, response) => {
   const url = new URL(request.url, "http://localhost");
@@ -275,7 +289,7 @@ const mock = http.createServer((request, response) => {
   // The reset-email request succeeds so the confirmation screen can be checked; nothing is stored.
   if (url.pathname === "/auth/v1/recover" && request.method === "POST") { response.end("{}"); return; }
   // The Budget campaign saves movements and settings: answered with a new id, nothing is stored.
-  if (budgetMode && request.method === "POST" && /^\/rest\/v1\/budget_[a-z_]+$/.test(url.pathname)) {
+  if ((budgetMode && request.method === "POST" && /^\/rest\/v1\/budget_[a-z_]+$/.test(url.pathname)) || (notesMode && request.method === "POST" && /^\/rest\/v1\/notes(_settings)?$/.test(url.pathname))) {
     request.resume();
     response.writeHead(201);
     const row = { id: `99999999-0000-4000-8000-${String(requests.length).padStart(12, "0")}` };
@@ -283,7 +297,7 @@ const mock = http.createServer((request, response) => {
     return;
   }
   // Editing or deleting a movement and reordering cards: answered with the row asked for, nothing is stored.
-  if (budgetMode && (request.method === "PATCH" || request.method === "DELETE") && /^\/rest\/v1\/budget_[a-z_]+$/.test(url.pathname)) {
+  if (((budgetMode && /^\/rest\/v1\/budget_[a-z_]+$/.test(url.pathname)) || (notesMode && /^\/rest\/v1\/notes(_settings)?$/.test(url.pathname))) && (request.method === "PATCH" || request.method === "DELETE")) {
     request.resume();
     const id = url.searchParams.get("id")?.replace(/^eq\./, "") ?? null;
     response.end(JSON.stringify(id ? [{ id }] : []));
@@ -402,7 +416,7 @@ try {
   await navigatePage(`http://127.0.0.1:${appPort}/sport`);
   await ready("/sport");
   console.log("Sport Hub loaded with local fixtures.");
-  if (!anatomyOnly && !exerciseMedia && !exercisePremiumV4 && !sportModules && !accountMenu && !authIntro && !sessionCards && !mood && !nutrition && !habitsMode && !home && !musculation && !reviewMode && !notificationsMode && !offlineMode && !analyticsMode && !exercise3dMode && !guideMode && !budgetMode) {
+  if (!anatomyOnly && !exerciseMedia && !exercisePremiumV4 && !sportModules && !accountMenu && !authIntro && !sessionCards && !mood && !nutrition && !habitsMode && !home && !musculation && !reviewMode && !notificationsMode && !offlineMode && !analyticsMode && !exercise3dMode && !guideMode && !notesMode && !budgetMode) {
   assert.ok(await evaluate("document.body.innerText.includes('QA Dos & Biceps')"));
   for (const width of [320, 360, 375, 390, 430, 768, 1440]) {
     await send("Emulation.setDeviceMetricsOverride", { width, height: 900, deviceScaleFactor: 1, mobile: width < 768 });
@@ -645,6 +659,10 @@ try {
     const { checkOffline } = await import("./offline-browser-checks.mjs");
     await checkOffline({ send, evaluate, navigatePage, ready, until, pause, results, profile, output, appPort, mockPort });
   }
+  if (notesMode) {
+    const { checkNotes } = await import("./notes-browser-checks.mjs");
+    await checkNotes({ send, evaluate, navigatePage, ready, until, pause, results, profile, tables, requests, output, appPort });
+  }
   if (budgetMode) {
     const { checkBudget } = await import("./budget-browser-checks.mjs");
     await checkBudget({ send, evaluate, navigatePage, ready, until, pause, results, profile, tables, requests, output, appPort });
@@ -677,7 +695,7 @@ try {
     const { checkExerciseExperience } = await import("./exercise-experience-v3-browser-checks.mjs");
     await checkExerciseExperience({ send, evaluate, navigatePage, ready, until, pause, results, profile, requests, networkRequests, output, appPort });
   }
-  results.writes = requests.filter((request) => !["GET", "HEAD"].includes(request.method) && !(analyticsMode && /^\/(e|i|batch|flags|decide|s)(\/|$)/.test(request.resource)) && !(authIntro && ["/auth/v1/logout", "/auth/v1/token", "/auth/v1/recover"].includes(request.resource)) && !((guideMode || budgetMode) && request.method === "PATCH" && request.resource === "/rest/v1/profiles") && !(budgetMode && ["POST", "PATCH", "DELETE"].includes(request.method) && /^\/rest\/v1\/budget_/.test(request.resource)));
+  results.writes = requests.filter((request) => !["GET", "HEAD"].includes(request.method) && !(analyticsMode && /^\/(e|i|batch|flags|decide|s)(\/|$)/.test(request.resource)) && !(authIntro && ["/auth/v1/logout", "/auth/v1/token", "/auth/v1/recover"].includes(request.resource)) && !((guideMode || budgetMode) && request.method === "PATCH" && request.resource === "/rest/v1/profiles") && !(budgetMode && ["POST", "PATCH", "DELETE"].includes(request.method) && /^\/rest\/v1\/budget_/.test(request.resource)) && !(notesMode && ["POST", "PATCH", "DELETE"].includes(request.method) && /^\/rest\/v1\/notes(_settings)?$/.test(request.resource)));
   assert.deepEqual(results.writes, []);
   if (!sportModules && !reviewMode) assert.ok(!requests.some((request) => /calisthenics_|running_/.test(request.resource)), "Disabled disciplines queried their schema");
   assert.deepEqual(results.consoleErrors, []);

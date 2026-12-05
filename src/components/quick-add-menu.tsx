@@ -7,6 +7,7 @@ import { useActionToast } from "@/components/toast/use-action-toast";
 import { addWater } from "@/lib/actions/nutrition";
 import { localToday, queueable, useOnline } from "@/lib/offline/outbox";
 import { SleepSheet } from "@/components/sleep/sleep-sheet";
+import { NoteQuickSheet } from "@/components/notes/note-quick-sheet";
 
 const PATHS = {
   night: <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" />,
@@ -23,12 +24,13 @@ const MONEY = [
   { kind: "transfer", path: "M4 8h14l-3-3M20 16H6l3 3", gradient: "linear-gradient(160deg, #818cf8 0%, #4338ca 100%)", glow: "#4338ca" },
 ] as const;
 
-export function QuickAddMenu({ budgetEnabled = false }: { budgetEnabled?: boolean }) {
+export function QuickAddMenu({ budgetEnabled = false, notesEnabled = false }: { budgetEnabled?: boolean; notesEnabled?: boolean }) {
   const t = useT();
   const run = useActionToast();
   const online = useOnline();
   const [open, setOpen] = useState(false);
   const [sleep, setSleep] = useState(false);
+  const [note, setNote] = useState(false);
   const [pending, startTransition] = useTransition();
 
   useEffect(() => {
@@ -72,8 +74,14 @@ export function QuickAddMenu({ budgetEnabled = false }: { budgetEnabled?: boolea
             : <span aria-disabled="true" className={`${tile} cursor-not-allowed border-dashed opacity-60`} data-quick-food-offline><Icon name="food" color="var(--foreground-muted)" />{t("sleep.quick.food")}<span className={hint}>{t("offline.needsNetwork")}</span></span>}
           <button type="button" disabled={pending} onClick={() => startTransition(async () => { await run(queueable({ kind: "water", date: localToday(), ml: 250 }, () => addWater(250)), { success: t("home.todo.waterAdded") }); close(); })} className={tile}><Icon name="water" color="var(--water)" />{t("home.quick.water")}<span className={hint}>{t("sleep.quick.waterHint")}</span></button>
         </div>
+        {/* Notes: a full-width tile under the others, it works offline too. */}
+        {notesEnabled && <button type="button" onClick={() => { close(); setNote(true); }} className="mt-2.5 flex min-h-[64px] w-full items-center gap-3 rounded-2xl border px-4 text-start transition active:scale-[.98]" style={{ borderColor: "color-mix(in srgb, var(--nt-accent) 45%, var(--border))", background: "color-mix(in srgb, var(--nt-accent) 10%, var(--surface))" }} data-quick-note>
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--nt-accent)" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M4 20h4L19 9l-4-4L4 16z" /><path d="M13.5 6.5l4 4" /></svg>
+          <span className="min-w-0 flex-1"><span className="block text-sm font-bold">{t("notes.quick.tile")}</span><span className="block text-[11px] font-medium text-foreground-muted">{t("notes.quick.hint")}</span></span>
+        </button>}
       </div>
     </>}
     {sleep && <SleepSheet onClose={() => setSleep(false)} />}
+    {note && <NoteQuickSheet onClose={() => setNote(false)} />}
   </>;
 }

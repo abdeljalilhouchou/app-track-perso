@@ -1,15 +1,17 @@
 import { getDictionary, getT } from "@/lib/i18n/get-dictionary";
-import { getBudgetSettings } from "@/lib/supabase/read-context";
+import { getBudgetSettings, getNotesSettings } from "@/lib/supabase/read-context";
+import { NotesModule } from "@/components/notes/notes-module";
 import { ProfileSubpageHeader } from "@/components/profile-subpage-header";
 import { ModulesView } from "@/components/budget/modules-view";
 import { sanitizeSettings } from "@/lib/budget";
 
 export default async function ModulesPage() {
-  const [dict, t, raw] = await Promise.all([getDictionary(), getT(), getBudgetSettings()]);
+  const [dict, t, raw, notes] = await Promise.all([getDictionary(), getT(), getBudgetSettings(), getNotesSettings()]);
   return (
     <div className="mx-auto max-w-2xl space-y-5 animate-fade-in" data-modules-page>
       <ProfileSubpageHeader title={t("budget.modules.title")} backLabel={dict.nav.profile} />
       <ModulesView settings={sanitizeSettings(raw)} available={raw !== null} />
+      <NotesModule enabled={notes?.enabled === true} available={notes !== null} />
     </div>
   );
 }

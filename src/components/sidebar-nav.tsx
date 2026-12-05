@@ -29,7 +29,11 @@ function WalletIcon({ className }: { className?: string }) {
   return <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M3 7a2 2 0 0 1 2-2h12v4" /><rect x="3" y="7" width="18" height="13" rx="2.5" /><path d="M16 13.5h2" /></svg>;
 }
 
-export function SidebarNav({ displayName, avatarUrl, budgetEnabled = false }: { displayName: string; avatarUrl: string | null; budgetEnabled?: boolean }) {
+function NoteIcon({ className }: { className?: string }) {
+  return <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M4 20h4L19 9l-4-4L4 16z" /><path d="M13.5 6.5l4 4" /></svg>;
+}
+
+export function SidebarNav({ displayName, avatarUrl, budgetEnabled = false, notesEnabled = false }: { displayName: string; avatarUrl: string | null; budgetEnabled?: boolean; notesEnabled?: boolean }) {
   const pathname = usePathname();
   const t = useT();
 
@@ -42,13 +46,14 @@ export function SidebarNav({ displayName, avatarUrl, budgetEnabled = false }: { 
     { href: "/sommeil", label: t("sleep.title"), shortLabel: t("sleep.title"), Icon: MoonIcon },
     { href: "/bilan", label: t("review.title"), shortLabel: t("review.nav"), Icon: ChartIcon },
     ...(budgetEnabled ? [{ href: "/budget", label: t("budget.nav"), shortLabel: t("budget.nav"), Icon: WalletIcon }] : []),
+    ...(notesEnabled ? [{ href: "/notes", label: t("notes.nav"), shortLabel: t("notes.nav"), Icon: NoteIcon }] : []),
     { href: "/profil", label: t("nav.profile"), shortLabel: t("nav.profile"), Icon: UserCircleIcon },
   ];
   const primaryLinks = links.filter((link) => link.href !== "/profil");
   const isActive = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
 
   // Mood is reached from the "+" in the middle of the floating menu.
-  const mobileLinks = primaryLinks.filter((link) => link.href !== "/humeur" && link.href !== "/sommeil" && link.href !== "/bilan" && link.href !== "/budget");
+  const mobileLinks = primaryLinks.filter((link) => link.href !== "/humeur" && link.href !== "/sommeil" && link.href !== "/bilan" && link.href !== "/budget" && link.href !== "/notes");
   const tab = ({ href, label, shortLabel, Icon }: (typeof links)[number]) => {
         const active = isActive(href);
         return (
@@ -94,7 +99,7 @@ export function SidebarNav({ displayName, avatarUrl, budgetEnabled = false }: { 
         className="mobile-bottom-nav md:hidden"
       >
         {mobileLinks.slice(0, 2).map(tab)}
-        <QuickAddMenu budgetEnabled={budgetEnabled} />
+        <QuickAddMenu budgetEnabled={budgetEnabled} notesEnabled={notesEnabled} />
         {mobileLinks.slice(2).map(tab)}
       </nav>
 

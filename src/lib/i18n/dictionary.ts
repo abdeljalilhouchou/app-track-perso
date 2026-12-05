@@ -14,6 +14,7 @@ import { sleepAr, sleepEn, sleepFr } from "./modules/sleep";
 import { budgetAr, budgetEn, budgetFr } from "./modules/budget";
 import { budgetPlanAr, budgetPlanEn, budgetPlanFr } from "./modules/budget-plan";
 import { budgetMoreAr, budgetMoreEn, budgetMoreFr } from "./modules/budget-more";
+import { notesAr, notesEn, notesFr } from "./modules/notes";
 import { reviewAr, reviewEn, reviewFr } from "./modules/review";
 import { notifyAr, notifyEn, notifyFr } from "./modules/notify";
 import { offlineAr, offlineEn, offlineFr } from "./modules/offline";
@@ -215,6 +216,7 @@ const fr = {
   budget: budgetFr,
   budgetPlan: budgetPlanFr,
   budgetMore: budgetMoreFr,
+  notes: notesFr,
   review: reviewFr,
   notify: notifyFr,
   offline: offlineFr,
@@ -410,6 +412,7 @@ const en: Dictionary = {
   budget: budgetEn,
   budgetPlan: budgetPlanEn,
   budgetMore: budgetMoreEn,
+  notes: notesEn,
   review: reviewEn,
   notify: notifyEn,
   offline: offlineEn,
@@ -605,6 +608,7 @@ const ar: Dictionary = {
   budget: budgetAr,
   budgetPlan: budgetPlanAr,
   budgetMore: budgetMoreAr,
+  notes: notesAr,
   review: reviewAr,
   notify: notifyAr,
   offline: offlineAr,
