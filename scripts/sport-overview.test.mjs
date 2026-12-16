@@ -92,3 +92,14 @@ test("discipline trends cover eight weeks and the month's challenge follows the 
   assert.deepEqual(result.challenge, { month: "2026-11-01", done: 2, goal: 13, daysLeft: 10, onTrack: false });
   assert.equal(build({ workouts: [] }).hasWorkouts, false);
 });
+
+test("the suggested session proposes +2.5 kg once every top set reached the target reps", () => {
+  const result = build({
+    workouts: [workout("push", "2026-11-17", { discipline: "strength", muscle_groups: ["Pectoraux"] })],
+    sets: [8, 8, 9].map((reps) => ({ workout_id: "push", exercise_name: "Développé couché", muscle_group: "Pectoraux", reps, weight_kg: 80 })),
+    setWorkoutIds: new Set(["push"]),
+    nextTemplate: { id: "a", name: "Push A", muscle_groups: ["Pectoraux"] },
+    templateExercises: [{ template_id: "a", exercise_name: "Développé couché", target_sets: 3, target_reps: 8, position: 0 }],
+  });
+  assert.deepEqual(result.next.exercises.map((exercise) => [exercise.weightKg, exercise.up]), [[82.5, true]]);
+});

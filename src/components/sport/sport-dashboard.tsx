@@ -259,7 +259,7 @@ function NextSession({ overview, t, h, n }: { overview: SportOverview; t: Transl
         {next.restDays === 0 ? h("restReasonToday") : h("restReason", { count: n.format(next.restDays) })}
       </p>}
       {next.exercises.length > 0 && <ol className="space-y-2">
-        {next.exercises.map((exercise, index) => <li key={index} className="flex justify-between gap-3 text-sm"><span className="min-w-0 truncate">{exercise.name}</span><bdi className="shrink-0 tabular-nums text-foreground-muted">{n.format(exercise.sets)} × {n.format(exercise.reps)}{exercise.weightKg ? ` · ${n.format(exercise.weightKg)} kg` : ""}</bdi></li>)}
+        {next.exercises.map((exercise, index) => <li key={index} className="flex justify-between gap-3 text-sm"><span className="min-w-0 truncate">{exercise.name}</span><bdi className="shrink-0 tabular-nums text-foreground-muted">{n.format(exercise.sets)} × {n.format(exercise.reps)}{exercise.weightKg ? ` · ${n.format(exercise.weightKg)} kg` : ""}{exercise.up && <span className="ms-1 font-bold text-success" title={h("loadUp")} aria-label={h("loadUp")}>↑</span>}</bdi></li>)}
         {next.exerciseCount > next.exercises.length && <li className="text-[13px] text-foreground-muted">{h("moreExercises", { count: n.format(next.exerciseCount - next.exercises.length) })}</li>}
       </ol>}
       <Link href="/sport/musculation" prefetch={false} className="flex min-h-[54px] items-center justify-center gap-2 rounded-2xl text-base font-bold text-[#062016] transition-transform active:scale-[0.98]" style={{ background: "var(--sport)", boxShadow: "0 10px 28px -12px var(--sport)" }} data-sport-start-session>

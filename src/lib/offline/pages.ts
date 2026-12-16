@@ -5,7 +5,7 @@ import { clearOutbox } from "./outbox";
 /** Kept in step with public/sw.js. */
 export const PAGES_CACHE = "track-perso-pages";
 /** The pages kept ready for offline use, refreshed in the background now and then. */
-export const WARM_PAGES = ["/dashboard", "/habits", "/sport", "/nutrition", "/humeur", "/sommeil", "/bilan"];
+export const WARM_PAGES = ["/dashboard", "/habits", "/sport", "/sport/musculation", "/nutrition", "/humeur", "/sommeil", "/bilan"];
 
 function worker() {
   return typeof navigator !== "undefined" && "serviceWorker" in navigator ? navigator.serviceWorker.controller : null;

@@ -133,3 +133,26 @@ export function matchingLine(note: Note, query: string): string {
   const line = (word && lines.find((part) => fold(part).includes(word))) || lines[0] || "";
   return line.length > 140 ? `${line.slice(0, 137).trimEnd()}…` : line;
 }
+
+/**
+ * Whether a note seems to hold a secret: a password, PIN, card or IBAN number, or a recovery
+ * key. Notes are stored as plain text, so the editor warns instead of keeping it silently.
+ */
+export function looksLikeSecret(text: string): boolean {
+  // A keyword followed by ":" or "=" and a value, e.g. "mdp : Soleil42" or "code PIN = 1234".
+  const labelled = /(?:^|[^\p{L}])(mot de passe|mdp|password|passwd|pwd|code pin|pin|code secret|كلمة السر|كلمة المرور|cvv|cvc|seed phrase|clé de récupération|recovery key)\s*[:=]\s*\S{3,}/iu;
+  if (labelled.test(text)) return true;
+  if (/\b[A-Z]{2}\d{2}(?:\s?[A-Z0-9]{4}){3,7}\b/.test(text)) return true; // IBAN
+  const digits = text.replace(/[\s-]/g, "").match(/\d{13,19}/g) ?? [];
+  return digits.some((run) => luhn(run)); // card number
+}
+
+function luhn(number: string) {
+  let sum = 0;
+  for (let i = 0; i < number.length; i++) {
+    let d = Number(number[number.length - 1 - i]);
+    if (i % 2) { d *= 2; if (d > 9) d -= 9; }
+    sum += d;
+  }
+  return sum % 10 === 0;
+}

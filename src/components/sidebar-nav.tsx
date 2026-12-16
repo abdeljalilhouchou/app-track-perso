@@ -61,7 +61,8 @@ export function SidebarNav({ displayName, avatarUrl, budgetEnabled = false, note
   // Four places on the mobile bar around the "+": three tabs, then "More" for every other module.
   const TABS = ["/dashboard", "/habits", "/sport"];
   const mobileLinks = TABS.map((href) => primaryLinks.find((link) => link.href === href)!).filter(Boolean);
-  const moreLinks = primaryLinks.filter((link) => !TABS.includes(link.href)).map(({ href, label, Icon }) => ({ href, label, Icon }));
+  const MODULE_COLORS: Record<string, string> = { "/nutrition": "var(--nutrition)", "/humeur": "var(--mood)", "/sommeil": "#818cf8", "/bilan": "var(--accent)", "/budget": "#10b981", "/notes": "var(--nt-accent)", "/journal": "var(--ev-accent)" };
+  const moreLinks = primaryLinks.filter((link) => !TABS.includes(link.href)).map(({ href, label, shortLabel, Icon }) => ({ href, label, shortLabel, Icon, color: MODULE_COLORS[href] ?? "var(--accent)" }));
   const tab = ({ href, label, shortLabel, Icon }: (typeof links)[number]) => {
         const active = isActive(href);
         return (

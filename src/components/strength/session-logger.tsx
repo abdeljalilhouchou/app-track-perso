@@ -7,6 +7,7 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Dialog } from "@/components/ui/dialog";
 import { useLanguage, useT } from "@/components/language-provider";
 import { saveStrengthSession } from "@/lib/actions/strength";
+import { queueable } from "@/lib/offline/outbox";
 import { exerciseKey, muscleColor, muscleGroupI18nPath, setsVolume } from "@/lib/strength";
 import { ExercisePicker } from "@/components/strength/exercise-picker";
 import { ExerciseThumbnail } from "@/components/sport/exercises/exercise-thumbnail";
@@ -280,8 +281,10 @@ export function SessionLogger({
   function save() {
     setError(null);
     startTransition(async () => {
+      const payload = { name: draft.name, date: today, templateId: draft.templateId, muscleGroups: draft.muscleGroups, durationMinutes: duration, intensity, notes, exercises: payloadExercises };
+      // No network at the gym: the session waits on the phone and is sent when it comes back.
       const result = await run(
-        () => saveStrengthSession({ name: draft.name, date: today, templateId: draft.templateId, muscleGroups: draft.muscleGroups, durationMinutes: duration, intensity, notes, exercises: payloadExercises }),
+        queueable({ kind: "strength", input: payload }, () => saveStrengthSession(payload)),
         { success: t("sport.common.sessionSavedToast", { name: draft.name }), failure: t("sport.common.sessionNotSaved") }
       );
       if (!result || result.error) return setError(result?.error ?? t("sport.common.saveError"));

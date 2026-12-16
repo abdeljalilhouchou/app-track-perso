@@ -4,6 +4,11 @@
  */
 
 export type SleepPayload = { wakeDate: string; bedtime: string; wakeTime: string; quality: number; tags: string[] };
+/** A finished strength session, as saveStrengthSession takes it. */
+export type StrengthPayload = {
+  name: string; date: string; templateId: string | null; muscleGroups: string[]; durationMinutes: number; intensity: number; notes: string;
+  exercises: { name: string; muscle: string; sets: { reps: number; weight: number }[] }[];
+};
 
 export type OutboxEntry =
   /** A habit ticked or unticked: the server toggles, so two toggles cancel out. */
@@ -14,7 +19,9 @@ export type OutboxEntry =
   /** A new note: its id comes from the phone, so sending it twice keeps one note. */
   | { id: string; at: number; kind: "note"; input: Record<string, unknown> & { id: string; note_date: string } }
   /** A day closed in the journal: one entry per day, the last version wins. */
-  | { id: string; at: number; kind: "evening"; input: Record<string, unknown> & { entry_date: string } };
+  | { id: string; at: number; kind: "evening"; input: Record<string, unknown> & { entry_date: string } }
+  /** A strength session finished at the gym without network; the server ignores a second copy. */
+  | { id: string; at: number; kind: "strength"; input: StrengthPayload };
 
 export type NewEntry = OutboxEntry extends infer E ? (E extends OutboxEntry ? Omit<E, "id" | "at"> : never) : never;
 
@@ -84,6 +91,7 @@ export function parseOutbox(raw: unknown): OutboxEntry[] {
     if (e.kind === "sleep") return !!e.input && date(e.input.wakeDate);
     if (e.kind === "note") return !!e.input && typeof e.input === "object" && typeof e.input.id === "string" && date(e.input.note_date);
     if (e.kind === "evening") return !!e.input && typeof e.input === "object" && date(e.input.entry_date);
+    if (e.kind === "strength") return !!e.input && typeof e.input === "object" && date(e.input.date) && Array.isArray(e.input.exercises);
     return false;
   });
 }

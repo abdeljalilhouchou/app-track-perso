@@ -6,7 +6,7 @@ import { useLanguage } from "@/components/language-provider";
 import { useToast } from "@/components/toast/toast-provider";
 import { deleteNote, saveNote } from "@/lib/actions/notes";
 import { queueable, useLocalToday } from "@/lib/offline/outbox";
-import { checklistProgress, LIMITS, normalizeTag, NOTE_COLORS, sortItems, SUGGESTED_TAGS, validateNoteInput, type Note, type NoteColor, type NoteItem } from "@/lib/notes";
+import { checklistProgress, LIMITS, looksLikeSecret, normalizeTag, NOTE_COLORS, sortItems, SUGGESTED_TAGS, validateNoteInput, type Note, type NoteColor, type NoteItem } from "@/lib/notes";
 import { PinGlyph, useDayLabel, useTagLabel } from "@/components/notes/note-ui";
 
 type Draft = Pick<Note, "title" | "body" | "color" | "tags" | "pinned" | "items">;
@@ -141,6 +141,12 @@ export function NoteEditor({ note, knownTags }: { note: Note | null; knownTags: 
         className="w-full bg-transparent text-[24px] font-black tracking-tight outline-none placeholder:text-foreground-muted/60" data-note-title />
       <textarea ref={body} value={draft.body} maxLength={LIMITS.body} rows={4} onChange={(event) => { change({ body: event.target.value }); grow(); }} onFocus={grow} placeholder={e("bodyPlaceholder")} aria-label={e("bodyPlaceholder")}
         className="block min-h-[110px] w-full resize-none bg-transparent text-[16px] leading-relaxed outline-none placeholder:text-foreground-muted/60" data-note-body />
+      {looksLikeSecret([draft.title, draft.body, ...draft.items.map((item) => item.text)].join("\n")) && (
+        <p role="status" className="flex gap-2 rounded-xl border px-3 py-2 text-xs leading-snug" style={{ borderColor: "color-mix(in srgb, var(--danger) 40%, var(--border))", background: "color-mix(in srgb, var(--danger) 8%, var(--surface))" }} data-note-secret>
+          <span aria-hidden>🔐</span>
+          <span>{e("secretWarning")}</span>
+        </p>
+      )}
 
       {listOpen && <div className="relative space-y-1" data-note-list>
         {progress && <div className="mb-2 flex items-center gap-3 text-xs font-bold">

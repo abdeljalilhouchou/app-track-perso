@@ -256,6 +256,15 @@ export async function saveStrengthSession(payload: SessionPayload): Promise<Resu
     ? payload.muscleGroups
     : Array.from(new Set(exercises.map((e) => e.muscle).filter(Boolean)));
 
+  // A session sent again (saved offline, then the network cut right after the server
+  // answered) must not be stored twice: same day, name, length and sets means the same one.
+  const setCount = exercises.reduce((sum, e) => sum + e.sets.length, 0);
+  const { data: twins, error: twinError } = await supabase.from("workouts").select("id, workout_sets(count)")
+    .eq("user_id", user.id).eq("workout_date", payload.date).eq("activity", name).eq("duration_minutes", payload.durationMinutes);
+  if (twinError) return { error: "Impossible d’enregistrer la séance." };
+  const twin = (twins ?? []).find((row) => (row.workout_sets as unknown as { count: number }[] | null)?.[0]?.count === setCount);
+  if (twin) return { error: null, workoutId: twin.id };
+
   const { data: workout, error } = await supabase
     .from("workouts")
     .insert({
@@ -386,6 +395,31 @@ export async function updateExercise(id: string, name: string, muscle: string): 
     ]);
     if (sets.error || lines.error) return { error: "L’exercice est renommé, mais son historique n’a pas pu suivre." };
   }
+  refresh();
+  revalidatePath("/sport/exercises");
+  return { error: null };
+}
+
+/**
+ * Folds a duplicate exercise into another one: every past set and program line of the
+ * duplicate takes the kept exercise's name and muscle, so history, records and progress
+ * curves are joined; then the duplicate leaves the catalog.
+ */
+export async function mergeExercises(sourceId: string, targetId: string): Promise<Result> {
+  if (!isUuid(sourceId) || !isUuid(targetId) || sourceId === targetId) return { error: "Exercice introuvable." };
+  const { supabase, user } = await currentUser();
+  if (!user) return { error: "Non connecté." };
+  const { data: pair, error: readError } = await supabase.from("exercises").select("id, name, muscle_group").eq("user_id", user.id).in("id", [sourceId, targetId]);
+  const source = pair?.find((row) => row.id === sourceId);
+  const target = pair?.find((row) => row.id === targetId);
+  if (readError || !source || !target) return { error: "Exercice introuvable." };
+  const [sets, lines] = await Promise.all([
+    supabase.from("workout_sets").update({ exercise_name: target.name, muscle_group: target.muscle_group }).eq("user_id", user.id).eq("exercise_name", source.name),
+    supabase.from("workout_template_exercises").update({ exercise_name: target.name, muscle_group: target.muscle_group }).eq("user_id", user.id).eq("exercise_name", source.name),
+  ]);
+  if (sets.error || lines.error) return { error: "Impossible de réunir l’historique des deux exercices." };
+  const { error } = await supabase.from("exercises").delete().eq("id", sourceId).eq("user_id", user.id);
+  if (error) return { error: "L’historique est réuni, mais le doublon n’a pas pu être retiré." };
   refresh();
   revalidatePath("/sport/exercises");
   return { error: null };

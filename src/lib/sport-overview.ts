@@ -1,5 +1,6 @@
 import { addDays, differenceInCalendarDays, format, getDaysInMonth, parseISO, startOfWeek, subWeeks } from "date-fns";
 import { exerciseKey } from "@/lib/strength";
+import { nextTarget } from "@/lib/strength-focus";
 import type { Workout } from "@/types/database";
 
 /**
@@ -106,21 +107,27 @@ export function buildSportOverview(input: OverviewInput, now = new Date()) {
   let next = null;
   if (input.nextTemplate) {
     const exercises = input.templateExercises.filter((exercise) => exercise.template_id === input.nextTemplate!.id).sort((a, b) => a.position - b.position);
-    // The load of the latest session that included each exercise.
-    const lastLoad = new Map<string, { date: string; weight: number }>();
+    // The sets of the latest session that included each exercise.
+    const lastSets = new Map<string, { date: string; sets: { reps: number; weight: number }[] }>();
     for (const set of strengthSets) {
       const name = exerciseKey(set.exercise_name);
       const date = dateOf.get(set.workout_id)!;
-      const current = lastLoad.get(name);
-      if (!current || date > current.date) lastLoad.set(name, { date, weight: Number(set.weight_kg) });
-      else if (date === current.date) current.weight = Math.max(current.weight, Number(set.weight_kg));
+      const current = lastSets.get(name);
+      const row = { reps: set.reps, weight: Number(set.weight_kg) };
+      if (!current || date > current.date) lastSets.set(name, { date, sets: [row] });
+      else if (date === current.date) current.sets.push(row);
     }
     const groups = input.nextTemplate.muscle_groups.length ? input.nextTemplate.muscle_groups : [];
     const rested = groups.map((group) => lastWorked.get(group)).filter((date): date is string => Boolean(date));
     next = {
       template: input.nextTemplate,
       exerciseCount: exercises.length,
-      exercises: exercises.slice(0, 3).map((exercise) => ({ name: exercise.exercise_name, sets: exercise.target_sets, reps: exercise.target_reps, weightKg: lastLoad.get(exerciseKey(exercise.exercise_name))?.weight || null })),
+      // Today's aim: the last load, +2.5 kg (+1 kg under 10 kg) once every top set reached the target reps.
+      exercises: exercises.slice(0, 3).map((exercise) => {
+        const last = lastSets.get(exerciseKey(exercise.exercise_name));
+        const aim = last ? nextTarget(last.sets, exercise.target_reps) : null;
+        return { name: exercise.exercise_name, sets: exercise.target_sets, reps: exercise.target_reps, weightKg: aim?.weight || null, up: aim?.up ?? false };
+      }),
       // Only when every muscle of the session has been worked before.
       restDays: rested.length && rested.length === groups.length ? Math.min(...rested.map(daysSince)) : null,
     };

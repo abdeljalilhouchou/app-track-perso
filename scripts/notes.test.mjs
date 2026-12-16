@@ -94,3 +94,15 @@ test("outbox: a note written offline is kept once per id, read back safely", () 
   assert.equal(core.parseOutbox([{ id: "x", at: 1, kind: "note", input: { id: ID } }]).length, 0, "a note without its day is dropped");
   assert.equal(core.parseOutbox(JSON.parse(JSON.stringify(list))).length, 1);
 });
+
+test("a note that seems to hold a secret is spotted", () => {
+  const n = sourceLoader()("src/lib/notes.ts");
+  assert.equal(n.looksLikeSecret("mdp : Soleil42"), true);
+  assert.equal(n.looksLikeSecret("Code PIN = 1234"), true);
+  assert.equal(n.looksLikeSecret("carte 4970 1012 3456 7890"), n.looksLikeSecret("4970101234567890"));
+  assert.equal(n.looksLikeSecret("4111 1111 1111 1111"), true);
+  assert.equal(n.looksLikeSecret("FR76 3000 6000 0112 3456 7890 189"), true);
+  assert.equal(n.looksLikeSecret("Acheter des épinards et du pain"), false);
+  assert.equal(n.looksLikeSecret("Penser à changer le mot de passe du wifi"), false);
+  assert.equal(n.looksLikeSecret("Spinning: 45 min"), false);
+});

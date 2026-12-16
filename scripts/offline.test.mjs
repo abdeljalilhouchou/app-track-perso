@@ -64,3 +64,11 @@ test("sending: in order, stops when the network drops, drops what the server ref
   const all = await o.flushEntries(result.left, async () => "sent");
   assert.deepEqual([all.sent, all.left.length, all.offline], [2, 0, false]);
 });
+
+test("a strength session finished offline is kept and survives a reload", () => {
+  const input = { name: "Push", date: "2026-12-16", templateId: null, muscleGroups: [], durationMinutes: 55, intensity: 3, notes: "", exercises: [{ name: "Développé couché", muscle: "Pectoraux", sets: [{ reps: 8, weight: 60 }] }] };
+  const list = add([], { kind: "strength", input });
+  assert.equal(list.length, 1);
+  assert.deepEqual(o.parseOutbox(JSON.parse(JSON.stringify(list))), list);
+  assert.deepEqual(o.parseOutbox([{ id: "x", at: 1, kind: "strength", input: { date: "bad", exercises: [] } }]), []);
+});
