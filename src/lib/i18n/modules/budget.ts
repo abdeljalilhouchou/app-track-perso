@@ -7,7 +7,7 @@ export const budgetFr = {
   privacy: "Rien n’est connecté à ta banque. Tes montants restent dans ton compte et ne vont jamais dans les statistiques.",
   kinds: { current: "Compte courant", savings: "Épargne", cash: "Espèces", other: "Autre" },
   kindsShort: { current: "Courant", savings: "Épargne", cash: "Espèces", other: "Autre" },
-  styles: { indigo: "Indigo", emerald: "Émeraude", graphite: "Graphite", sand: "Sable", rose: "Rose", ocean: "Océan" },
+  styles: { indigo: "Indigo", emerald: "Émeraude", graphite: "Graphite", sand: "Sable", rose: "Rose", ocean: "Océan", gold: "Or", silver: "Argent", black: "Noir métal", rosegold: "Or rose", amethyst: "Améthyste", aurora: "Aurore" },
   currencies: { MAD: "Dirham (MAD)", EUR: "Euro (€)", USD: "Dollar ($)" },
   categories: {
     groceries: "Courses", restaurant: "Restaurant", transport: "Transport", housing: "Logement", bills: "Factures",
@@ -78,7 +78,7 @@ export const budgetFr = {
   account: {
     newTitle: "Nouveau compte", editTitle: "Modifier le compte", name: "Nom", namePlaceholder: "Ex. Compte courant",
     kind: "Type", currency: "Devise", opening: "Solde aujourd’hui", openingHint: "Ce qu’il y a sur le compte en ce moment. Tu peux mettre un signe moins.",
-    last4: "4 derniers chiffres (facultatif)", last4Hint: "Seulement pour reconnaître la carte. Jamais le numéro complet.",
+    last4: "4 derniers chiffres (facultatif)", last4Hint: "Seulement pour reconnaître la carte. Jamais le numéro complet.", network: "Réseau de la carte", networkNone: "Aucun",
     style: "Couleur de la carte", preview: "Aperçu",
     save: "Créer le compte", saveEdit: "Enregistrer", saving: "Enregistrement…",
     saved: "Compte créé.", savedEdit: "Compte modifié.",
@@ -121,7 +121,7 @@ export const budgetEn: typeof budgetFr = {
   privacy: "Nothing is connected to your bank. Your amounts stay in your account and never go into the statistics.",
   kinds: { current: "Current account", savings: "Savings", cash: "Cash", other: "Other" },
   kindsShort: { current: "Current", savings: "Savings", cash: "Cash", other: "Other" },
-  styles: { indigo: "Indigo", emerald: "Emerald", graphite: "Graphite", sand: "Sand", rose: "Rose", ocean: "Ocean" },
+  styles: { indigo: "Indigo", emerald: "Emerald", graphite: "Graphite", sand: "Sand", rose: "Rose", ocean: "Ocean", gold: "Gold", silver: "Silver", black: "Black metal", rosegold: "Rose gold", amethyst: "Amethyst", aurora: "Aurora" },
   currencies: { MAD: "Dirham (MAD)", EUR: "Euro (€)", USD: "Dollar ($)" },
   categories: {
     groceries: "Groceries", restaurant: "Restaurant", transport: "Transport", housing: "Housing", bills: "Bills",
@@ -192,7 +192,7 @@ export const budgetEn: typeof budgetFr = {
   account: {
     newTitle: "New account", editTitle: "Edit account", name: "Name", namePlaceholder: "E.g. Current account",
     kind: "Type", currency: "Currency", opening: "Balance today", openingHint: "What is on the account right now. A minus sign is fine.",
-    last4: "Last 4 digits (optional)", last4Hint: "Only to recognise the card. Never the full number.",
+    last4: "Last 4 digits (optional)", last4Hint: "Only to recognise the card. Never the full number.", network: "Card network", networkNone: "None",
     style: "Card colour", preview: "Preview",
     save: "Create the account", saveEdit: "Save", saving: "Saving…",
     saved: "Account created.", savedEdit: "Account updated.",
@@ -235,7 +235,7 @@ export const budgetAr: typeof budgetFr = {
   privacy: "لا شيء متصل بالبنك. تبقى مبالغك في حسابك ولا تدخل أبدًا في الإحصائيات.",
   kinds: { current: "حساب جارٍ", savings: "ادخار", cash: "نقد", other: "آخر" },
   kindsShort: { current: "جارٍ", savings: "ادخار", cash: "نقد", other: "آخر" },
-  styles: { indigo: "نيلي", emerald: "زمردي", graphite: "رمادي", sand: "رملي", rose: "وردي", ocean: "محيطي" },
+  styles: { indigo: "نيلي", emerald: "زمردي", graphite: "رمادي", sand: "رملي", rose: "وردي", ocean: "محيطي", gold: "ذهبي", silver: "فضي", black: "أسود معدني", rosegold: "ذهبي وردي", amethyst: "جمشتي", aurora: "شفقي" },
   currencies: { MAD: "درهم (MAD)", EUR: "يورو (€)", USD: "دولار ($)" },
   categories: {
     groceries: "بقالة", restaurant: "مطعم", transport: "نقل", housing: "سكن", bills: "فواتير",
@@ -306,7 +306,7 @@ export const budgetAr: typeof budgetFr = {
   account: {
     newTitle: "حساب جديد", editTitle: "تعديل الحساب", name: "الاسم", namePlaceholder: "مثال: الحساب الجاري",
     kind: "النوع", currency: "العملة", opening: "الرصيد اليوم", openingHint: "ما يوجد في الحساب الآن. يمكنك وضع علامة ناقص.",
-    last4: "آخر 4 أرقام (اختياري)", last4Hint: "فقط للتعرف على البطاقة. ليس الرقم الكامل أبدًا.",
+    last4: "آخر 4 أرقام (اختياري)", last4Hint: "فقط للتعرف على البطاقة. ليس الرقم الكامل أبدًا.", network: "شبكة البطاقة", networkNone: "بدون",
     style: "لون البطاقة", preview: "معاينة",
     save: "إنشاء الحساب", saveEdit: "حفظ", saving: "جارٍ الحفظ…",
     saved: "تم إنشاء الحساب.", savedEdit: "تم تعديل الحساب.",

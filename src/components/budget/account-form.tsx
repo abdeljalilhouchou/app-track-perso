@@ -5,12 +5,12 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useLanguage } from "@/components/language-provider";
 import { useToast } from "@/components/toast/toast-provider";
-import { BankCard } from "@/components/budget/bank-card";
+import { BankCard, NetworkLogo } from "@/components/budget/bank-card";
 import { deleteAccount, saveAccount } from "@/lib/actions/budget";
 import { useOnline } from "@/lib/offline/outbox";
 import {
-  ACCOUNT_KINDS, CARD_STYLES, CURRENCIES, DEFAULT_STYLE, MAX_NAME, parseBalance,
-  type Account, type AccountKind, type CardStyle, type Currency,
+  ACCOUNT_KINDS, CARD_NETWORKS, CARD_STYLES, CURRENCIES, DEFAULT_STYLE, MAX_NAME, parseBalance,
+  type Account, type AccountKind, type CardNetwork, type CardStyle, type Currency,
 } from "@/lib/budget";
 
 const round2 = (value: number) => Math.round(value * 100) / 100;
@@ -30,12 +30,13 @@ export function AccountForm({ account, currentBalance, defaultCurrency }: { acco
   const [last4, setLast4] = useState(account?.last4 ?? "");
   const [style, setStyle] = useState<CardStyle>(account?.style ?? DEFAULT_STYLE.current);
   const [styleTouched, setStyleTouched] = useState(!!account);
+  const [network, setNetwork] = useState<CardNetwork | null>(account?.network ?? null);
   const [pending, startTransition] = useTransition();
 
   const balance = parseBalance(balanceText);
   const preview: Account = {
     id: account?.id ?? "preview", name: name.trim() || t(`budget.kinds.${kind}`), kind, currency, opening_balance: balance ?? 0,
-    last4: /^\d{4}$/.test(last4) ? last4 : null, style, position: 0, archived: false, created_at: "",
+    last4: /^\d{4}$/.test(last4) ? last4 : null, style, network: kind === "cash" ? null : network, position: 0, archived: false, created_at: "",
   };
   const valid = name.trim().length > 0 && balance !== null && (last4 === "" || /^\d{4}$/.test(last4));
 
@@ -46,7 +47,7 @@ export function AccountForm({ account, currentBalance, defaultCurrency }: { acco
     // The database keeps the starting balance: today's balance minus everything recorded since.
     const opening = account && currentBalance !== null ? round2(balance - (currentBalance - account.opening_balance)) : balance;
     try {
-      const result = await saveAccount({ id: account?.id, name, kind, currency, opening, last4, style });
+      const result = await saveAccount({ id: account?.id, name, kind, currency, opening, last4, style, network: kind === "cash" ? null : network });
       if (result.error) { toast.error(result.error === "schema" ? t("budget.schema") : a(result.error === "validation" ? "invalid" : "error")); return; }
       toast.success(a(account ? "savedEdit" : "saved"));
       router.push(account ? `/budget/compte/${account.id}` : "/budget");
@@ -105,12 +106,22 @@ export function AccountForm({ account, currentBalance, defaultCurrency }: { acco
         <input inputMode="numeric" maxLength={4} value={last4} onChange={(event) => setLast4(event.target.value.replace(/\D/g, "").slice(0, 4))} placeholder="4821" aria-describedby="budget-last4-hint" className={`${input} bk-mono tracking-[.2em]`} data-budget-last4 />
         <span id="budget-last4-hint" className="block text-xs text-foreground-muted">{a("last4Hint")}</span></label>
 
-      <fieldset className="space-y-1.5"><legend className={label}>{a("style")}</legend>
-        <div className="flex flex-wrap gap-2.5">
-          {CARD_STYLES.map((item, index) => <button key={item} type="button" aria-pressed={style === item} aria-label={t(`budget.styles.${item}`)} onClick={() => { setStyle(item); setStyleTouched(true); }}
-            className={`bk-${item} bk-pop-in h-11 w-16 rounded-xl transition ${style === item ? "ring-2 ring-accent ring-offset-2 ring-offset-background" : "opacity-80"}`} style={{ ["--i" as string]: index } as CSSProperties} data-budget-style={item} />)}
+      <fieldset className="space-y-2"><legend className={`${label} flex w-full items-baseline justify-between gap-2`}><span>{a("style")}</span><span className="text-xs font-semibold normal-case tracking-normal text-foreground-muted">{t(`budget.styles.${style}`)}</span></legend>
+        <div className="grid grid-cols-6 gap-2">
+          {CARD_STYLES.map((item, index) => <button key={item} type="button" aria-pressed={style === item} aria-label={t(`budget.styles.${item}`)} title={t(`budget.styles.${item}`)} onClick={() => { setStyle(item); setStyleTouched(true); }}
+            className={`bk-${item} bk-swatch bk-pop-in aspect-[1.586] w-full rounded-lg transition ${style === item ? "ring-2 ring-accent ring-offset-2 ring-offset-background scale-[1.04]" : "opacity-85 hover:opacity-100"}`} style={{ ["--i" as string]: index } as CSSProperties} data-budget-style={item} />)}
         </div>
       </fieldset>
+
+      {kind !== "cash" && <fieldset className="space-y-2"><legend className={label}>{a("network")}</legend>
+        <div className="grid grid-cols-5 gap-2">
+          <button type="button" aria-pressed={network === null} onClick={() => setNetwork(null)} className={`grid h-12 place-items-center rounded-xl border text-xs font-semibold transition ${network === null ? "border-accent bg-accent-soft text-accent" : "border-border bg-surface text-foreground-muted"}`} data-budget-network="none">{a("networkNone")}</button>
+          {CARD_NETWORKS.map((item) => <button key={item} type="button" aria-pressed={network === item} onClick={() => setNetwork(item)}
+            className={`grid h-12 place-items-center rounded-xl border px-1.5 transition ${network === item ? "border-accent bg-accent-soft" : "border-border bg-surface"}`} data-budget-network={item}>
+            <NetworkLogo network={item} className="h-6 max-w-full text-foreground" />
+          </button>)}
+        </div>
+      </fieldset>}
 
       {!online && <p className="text-sm text-[#d97706]">{t("budget.offline")}</p>}
       <button type="submit" disabled={pending || !valid || !online} className="min-h-14 w-full rounded-[18px] bg-accent text-base font-extrabold text-on-accent transition active:scale-[.98] disabled:opacity-50" data-budget-account-save>

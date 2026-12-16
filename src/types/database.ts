@@ -475,7 +475,7 @@ export type Database = {
       budget_accounts: {
         Row: {
           id: string; user_id: string; name: string; kind: string; currency: string; opening_balance: number;
-          last4: string | null; style: string; position: number; archived: boolean; created_at: string; updated_at: string;
+          last4: string | null; style: string; network: string | null; position: number; archived: boolean; created_at: string; updated_at: string;
         };
         Insert: Partial<Database["public"]["Tables"]["budget_accounts"]["Row"]> & { user_id: string; name: string; kind: string; currency: string };
         Update: Partial<Database["public"]["Tables"]["budget_accounts"]["Row"]>;

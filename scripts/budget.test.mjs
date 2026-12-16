@@ -78,11 +78,16 @@ test("a movement is checked before it is saved", () => {
 
 test("an account is checked before it is saved", () => {
   assert.deepEqual(budget.validateAccountInput({ name: "  Compte   courant ", kind: "current", currency: "MAD", opening: "18 400", last4: "4821" }),
-    { name: "Compte courant", kind: "current", currency: "MAD", opening: 18400, last4: "4821", style: "indigo" });
+    { name: "Compte courant", kind: "current", currency: "MAD", opening: 18400, last4: "4821", style: "indigo", network: null });
   assert.equal(budget.validateAccountInput({ name: "X", kind: "savings", currency: "EUR", opening: "" }).style, "emerald");
   assert.equal(budget.validateAccountInput({ name: "", kind: "current", currency: "MAD", opening: "0" }), null);
   assert.equal(budget.validateAccountInput({ name: "X", kind: "current", currency: "GBP", opening: "0" }), null);
   assert.equal(budget.validateAccountInput({ name: "X", kind: "current", currency: "MAD", opening: "0", last4: "48211" }), null);
+  const gold = budget.validateAccountInput({ name: "X", kind: "current", currency: "MAD", opening: "0", style: "gold", network: "visa" });
+  assert.deepEqual([gold.style, gold.network], ["gold", "visa"]);
+  // Cash has no network; an unknown one is dropped.
+  assert.equal(budget.validateAccountInput({ name: "X", kind: "cash", currency: "MAD", opening: "0", network: "mastercard" }).network, null);
+  assert.equal(budget.validateAccountInput({ name: "X", kind: "current", currency: "MAD", opening: "0", network: "diners" }).network, null);
 });
 
 test("history by day and the 30-day balance line", () => {

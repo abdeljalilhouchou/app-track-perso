@@ -2,7 +2,7 @@
 
 import { useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
 import { useLanguage } from "@/components/language-provider";
-import { formatMoney, SYMBOL, type Account } from "@/lib/budget";
+import { formatMoney, SYMBOL, type Account, type CardNetwork } from "@/lib/budget";
 
 const HIDE_KEY = "budget-hide-amounts";
 const listeners = new Set<() => void>();
@@ -38,6 +38,33 @@ function Chip() {
   </svg>;
 }
 
+/** Contactless waves, printed next to the chip. */
+function Contactless() {
+  return <svg width="18" height="22" viewBox="0 0 18 22" aria-hidden className="bk-contactless">
+    {[4, 8, 12].map((r, i) => <path key={r} d={`M${2 + i * 4} ${11 - r * 0.62}a${r} ${r} 0 0 1 0 ${r * 1.24}`} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />)}
+  </svg>;
+}
+
+/** The network's mark, drawn simply so it reads on every card finish. */
+export function NetworkLogo({ network, className = "" }: { network: CardNetwork; className?: string }) {
+  if (network === "mastercard") return <svg viewBox="0 0 48 30" className={`bk-network ${className}`} role="img" aria-label="Mastercard">
+    <circle cx="17" cy="15" r="12" fill="#eb001b" /><circle cx="31" cy="15" r="12" fill="#f79e1b" />
+    <path d="M24 5.4a12 12 0 0 1 0 19.2 12 12 0 0 1 0-19.2z" fill="#ff5f00" />
+  </svg>;
+  if (network === "visa") return <svg viewBox="0 0 64 22" className={`bk-network bk-network-visa ${className}`} role="img" aria-label="Visa">
+    <text x="32" y="19" textAnchor="middle" fontFamily="Arial Black, Arial, sans-serif" fontSize="22" fontStyle="italic" fontWeight="900" letterSpacing="-0.5" fill="currentColor">VISA</text>
+  </svg>;
+  if (network === "amex") return <svg viewBox="0 0 54 30" className={`bk-network ${className}`} role="img" aria-label="American Express">
+    <rect width="54" height="30" rx="5" fill="#1f72cd" />
+    <text x="27" y="13.5" textAnchor="middle" fontFamily="Arial, sans-serif" fontSize="8.4" fontWeight="900" fill="#fff" letterSpacing=".2">AMERICAN</text>
+    <text x="27" y="24" textAnchor="middle" fontFamily="Arial, sans-serif" fontSize="8.4" fontWeight="900" fill="#fff" letterSpacing=".2">EXPRESS</text>
+  </svg>;
+  return <svg viewBox="0 0 52 26" className={`bk-network ${className}`} role="img" aria-label="CMI">
+    <rect width="52" height="26" rx="6" fill="#fff" fillOpacity=".92" />
+    <text x="26" y="18.5" textAnchor="middle" fontFamily="Arial Black, Arial, sans-serif" fontSize="15" fontWeight="900" fill="#c8102e" letterSpacing="1">CMI</text>
+  </svg>;
+}
+
 function Bill() {
   return <svg width="44" height="29" viewBox="0 0 46 30" aria-hidden className="bk-chip">
     <rect x="1" y="1" width="44" height="28" rx="4" fill="none" stroke="currentColor" strokeOpacity=".55" strokeWidth="1.4" />
@@ -60,7 +87,7 @@ export function BankCard({ account, balance, hidden, className = "", style, chil
   const { t, language } = useLanguage();
   const foreign = account.currency !== "MAD";
   const kindLabel = t(`budget.kinds.${account.kind}`);
-  const name = <span className="block truncate text-[14px] font-bold">{account.name}{foreign && <span className="bk-gold ms-1.5">{SYMBOL[account.currency]}</span>}</span>;
+  const name = <span className="block truncate text-[14px] font-bold">{account.name}{foreign && <span className="bk-gold-text ms-1.5">{SYMBOL[account.currency]}</span>}</span>;
   if (tag) return <div className={`bk-card bk-${account.style} ${className}`} style={style} data-budget-card={account.id}>
     <span className="flex items-center justify-between gap-3"><span className="bk-muted text-[11px] font-bold tracking-[.12em]">{tag}</span>{account.kind === "cash" ? <Bill /> : <Chip />}</span>
     <span className="flex items-end justify-between gap-3">
@@ -77,14 +104,16 @@ export function BankCard({ account, balance, hidden, className = "", style, chil
       </span>
       {topAmount && <Amount hidden={hidden} className="bk-num bk-top-amount shrink-0 text-[15px] font-semibold">{formatMoney(balance, account.currency, language)}</Amount>}
     </span>
-    {account.kind === "cash" ? <Bill /> : <Chip />}
+    {account.kind === "cash" ? <Bill /> : <span className="flex items-center gap-2.5"><Chip /><Contactless /></span>}
     <span className="flex items-end justify-between gap-3">
       <span className="min-w-0">
         <span data-emb className="bk-mono block text-[14px] tracking-[.14em]">{account.last4 ? `•••• ${account.last4}` : "•••• ••••"}</span>
         <span className="bk-muted mt-1.5 block text-[10.5px] font-semibold uppercase tracking-[.08em]">{t("budget.detail.balance")}</span>
         <Amount hidden={hidden} className="bk-num block text-[22px] font-bold leading-tight">{formatMoney(balance, account.currency, language)}</Amount>
       </span>
-      {account.style === "graphite" ? <span className="bk-holo" aria-hidden /> : <span className="bk-muted text-end text-[10.5px] font-bold uppercase tracking-[.1em]">{t(`budget.kindsShort.${account.kind}`)}</span>}
+      {account.network && account.kind !== "cash" ? <NetworkLogo network={account.network} className="h-8 shrink-0" />
+        : account.style === "graphite" ? <span className="bk-holo" aria-hidden />
+        : <span className="bk-muted text-end text-[10.5px] font-bold uppercase tracking-[.1em]">{t(`budget.kindsShort.${account.kind}`)}</span>}
     </span>
     {children}
   </div>;

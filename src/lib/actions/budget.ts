@@ -55,7 +55,7 @@ export async function saveAccount(input: Record<string, unknown>): Promise<Actio
 
   const fields = {
     name: value.name, kind: value.kind, currency: value.currency, opening_balance: value.opening,
-    last4: value.last4, style: value.style, updated_at: new Date().toISOString(),
+    last4: value.last4, style: value.style, network: value.network, updated_at: new Date().toISOString(),
   };
   if (isId(input.id)) {
     const { error } = await supabase.from("budget_accounts").update(fields).eq("id", input.id).eq("user_id", user.id);

@@ -10,7 +10,11 @@ export type Currency = (typeof CURRENCIES)[number];
 export const ACCOUNT_KINDS = ["current", "savings", "cash", "other"] as const;
 export type AccountKind = (typeof ACCOUNT_KINDS)[number];
 
-export const CARD_STYLES = ["indigo", "emerald", "graphite", "sand", "rose", "ocean"] as const;
+export const CARD_STYLES = ["indigo", "emerald", "graphite", "sand", "rose", "ocean", "gold", "silver", "black", "rosegold", "amethyst", "aurora"] as const;
+/** The logo printed on the card; null draws none (cash, or not a card). */
+export const CARD_NETWORKS = ["visa", "mastercard", "amex", "cmi"] as const;
+export type CardNetwork = (typeof CARD_NETWORKS)[number];
+export const isCardNetwork = (value: unknown): value is CardNetwork => typeof value === "string" && (CARD_NETWORKS as readonly string[]).includes(value);
 export type CardStyle = (typeof CARD_STYLES)[number];
 
 /** The card a new account gets, before the person picks another colour. */
@@ -28,7 +32,7 @@ export const DEFAULT_RATES: Rates = { MAD: 1, EUR: 10.8, USD: 9.9 };
 
 export type Account = {
   id: string; name: string; kind: AccountKind; currency: Currency; opening_balance: number;
-  last4: string | null; style: CardStyle; position: number; archived: boolean; created_at: string;
+  last4: string | null; style: CardStyle; network: CardNetwork | null; position: number; archived: boolean; created_at: string;
 };
 
 export type Movement = {
@@ -83,7 +87,7 @@ export function toAccount(row: Record<string, unknown>): Account {
     id: String(row.id), name: String(row.name ?? ""), kind: isAccountKind(row.kind) ? row.kind : "other",
     currency: isCurrency(row.currency) ? row.currency : "MAD", opening_balance: num(row.opening_balance),
     last4: typeof row.last4 === "string" && /^\d{4}$/.test(row.last4) ? row.last4 : null,
-    style: isCardStyle(row.style) ? row.style : "indigo", position: num(row.position), archived: row.archived === true,
+    style: isCardStyle(row.style) ? row.style : "indigo", network: isCardNetwork(row.network) ? row.network : null, position: num(row.position), archived: row.archived === true,
     created_at: String(row.created_at ?? ""),
   };
 }
@@ -232,7 +236,7 @@ const isIsoDate = (value: unknown): value is string => {
 };
 const isId = (value: unknown): value is string => typeof value === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
 
-export type AccountInput = { name: string; kind: AccountKind; currency: Currency; opening: number; last4: string | null; style: CardStyle };
+export type AccountInput = { name: string; kind: AccountKind; currency: Currency; opening: number; last4: string | null; style: CardStyle; network: CardNetwork | null };
 
 export function validateAccountInput(input: Record<string, unknown>): AccountInput | null {
   const name = typeof input.name === "string" ? input.name.trim().replace(/\s+/g, " ") : "";
@@ -243,7 +247,8 @@ export function validateAccountInput(input: Record<string, unknown>): AccountInp
   const last4 = input.last4 === null || input.last4 === undefined || input.last4 === "" ? null : String(input.last4);
   if (last4 !== null && !/^\d{4}$/.test(last4)) return null;
   const style = isCardStyle(input.style) ? input.style : DEFAULT_STYLE[input.kind];
-  return { name, kind: input.kind, currency: input.currency, opening, last4, style };
+  const network = input.kind !== "cash" && isCardNetwork(input.network) ? input.network : null;
+  return { name, kind: input.kind, currency: input.currency, opening, last4, style, network };
 }
 
 export type MovementInput = {
