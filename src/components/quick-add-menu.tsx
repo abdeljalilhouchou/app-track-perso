@@ -1,5 +1,6 @@
 "use client";
 
+import { createPortal } from "react-dom";
 import { useEffect, useState, useTransition, type CSSProperties } from "react";
 import Link from "next/link";
 import { useT } from "@/components/language-provider";
@@ -50,7 +51,9 @@ export function QuickAddMenu({ budgetEnabled = false, notesEnabled = false }: { 
     <button type="button" aria-label={t("home.quick.label")} aria-expanded={open} aria-controls="quick-add-panel" onClick={() => setOpen((value) => !value)} className="quick-add-button" data-quick-add>
       <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.6} strokeLinecap="round" aria-hidden className={`transition-transform duration-200 ${open ? "rotate-45" : ""}`}><path d="M12 5v14M5 12h14" /></svg>
     </button>
-    {open && <>
+    {/* Rendered on the page, not inside the bar: the bar's backdrop blur would otherwise
+        trap the dimmed backdrop inside the bar itself and blur the tabs. */}
+    {open && createPortal(<>
       <button type="button" aria-label={t("home.quick.close")} onClick={close} className="fixed inset-0 z-40 bg-black/35 backdrop-blur-[2px] md:hidden" />
       <div id="quick-add-panel" role="dialog" aria-label={t("home.quick.label")} className="quick-add-panel md:hidden" data-quick-add-panel>
         <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-foreground-muted">{t("home.quick.label")}</p>
@@ -84,7 +87,7 @@ export function QuickAddMenu({ budgetEnabled = false, notesEnabled = false }: { 
           <span className="min-w-0 flex-1"><span className="block text-sm font-bold">{t("notes.quick.tile")}</span><span className="block text-[11px] font-medium text-foreground-muted">{t("notes.quick.hint")}</span></span>
         </button>}
       </div>
-    </>}
+    </>, document.body)}
     {sleep && <SleepSheet onClose={() => setSleep(false)} />}
     {note && <NoteQuickSheet onClose={() => setNote(false)} />}
   </>;

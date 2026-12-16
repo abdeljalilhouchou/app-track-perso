@@ -1,5 +1,6 @@
 "use client";
 
+import { createPortal } from "react-dom";
 import { useEffect, useState, type ComponentType, type CSSProperties } from "react";
 import Link from "next/link";
 import { useT } from "@/components/language-provider";
@@ -37,7 +38,9 @@ export function MobileMoreMenu({ links, isActive }: { links: MoreLink[]; isActiv
       <GridIcon className={`relative h-5 w-5 transition-transform duration-200 ${open ? "rotate-45 scale-90" : ""}`} />
       <span aria-hidden className="relative max-w-full truncate text-[10px] font-medium leading-tight">{t("home.quick.more")}</span>
     </button>
-    {open && <>
+    {/* Rendered on the page, not inside the bar: the bar's backdrop blur would otherwise
+        trap the dimmed backdrop inside the bar itself and blur the tabs. */}
+    {open && createPortal(<>
       <button type="button" aria-label={t("home.quick.close")} onClick={() => setOpen(false)} className="fixed inset-0 z-40 bg-black/35 backdrop-blur-[2px] md:hidden" />
       <nav id="mobile-more-panel" aria-label={t("home.quick.moreLabel")} className="quick-add-panel more-panel md:hidden" data-mobile-more-panel>
         <div className="mb-3 flex items-center justify-between">
@@ -76,6 +79,6 @@ export function MobileMoreMenu({ links, isActive }: { links: MoreLink[]; isActiv
           })}
         </div>
       </nav>
-    </>}
+    </>, document.body)}
   </>;
 }
