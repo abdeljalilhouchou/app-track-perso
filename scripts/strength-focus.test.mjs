@@ -56,7 +56,15 @@ test("program balance counts weekly sets per muscle and flags neglected main gro
     { exercises: [{ muscle: "Pectoraux", sets: 4 }, { muscle: "Pectoraux", sets: 3 }, { muscle: "Triceps", sets: 3 }] },
     { exercises: [{ muscle: "Dos", sets: 4 }, { muscle: "Dos", sets: 4 }, { muscle: "Biceps", sets: 3 }] },
   ]);
-  assert.deepEqual(result.slice(0, 2), [{ muscle: "Dos", sets: 8, low: false }, { muscle: "Pectoraux", sets: 7, low: false }]);
-  assert.deepEqual(result.find((item) => item.muscle === "Quadriceps"), { muscle: "Quadriceps", sets: 0, low: true });
+  assert.deepEqual(result.slice(0, 2), [{ muscle: "Dos", sets: 8, low: false, taggedOnly: [] }, { muscle: "Pectoraux", sets: 7, low: false, taggedOnly: [] }]);
+  assert.deepEqual(result.find((item) => item.muscle === "Quadriceps"), { muscle: "Quadriceps", sets: 0, low: true, taggedOnly: [] });
   assert.ok(result.find((item) => item.muscle === "Triceps").low);
+});
+
+test("program balance names a session labelled with a muscle none of its exercises works", () => {
+  const result = focus.programBalance([
+    { name: "Jambes et épaules", muscleGroups: ["Quadriceps", "Ischio-jambiers", "Épaules"], exercises: [{ muscle: "Quadriceps", sets: 4 }, { muscle: "Épaules", sets: 3 }] },
+  ]);
+  assert.deepEqual(result.find((item) => item.muscle === "Ischio-jambiers"), { muscle: "Ischio-jambiers", sets: 0, low: true, taggedOnly: ["Jambes et épaules"] });
+  assert.deepEqual(result.find((item) => item.muscle === "Quadriceps").taggedOnly, []);
 });

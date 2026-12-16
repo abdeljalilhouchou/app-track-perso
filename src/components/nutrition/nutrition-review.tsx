@@ -37,7 +37,7 @@ export function NutritionReview({ meals, today, goals }: { meals: ReviewMeal[]; 
   return (
     <div className="space-y-4" data-nutrition-review>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-foreground-muted">{t("nutrition.v2.loggedDays", { logged: review.loggedDays, days: review.days })}</p>
+        <p className="text-sm text-foreground-muted">{t(review.loggedDays === 1 ? "nutrition.v2.loggedDaysOne" : "nutrition.v2.loggedDays", { logged: review.loggedDays, days: review.days })}</p>
         <div role="group" aria-label={t("nutrition.v2.weekTitle")} className="flex gap-1 rounded-full bg-surface-muted p-1">
           {([7, 30] as const).map((value) => (
             <button key={value} type="button" aria-pressed={days === value} onClick={() => setDays(value)} className={`min-h-9 rounded-full px-3.5 text-xs font-semibold transition-colors ${days === value ? "bg-surface text-foreground shadow-sm" : "text-foreground-muted"}`} data-review-period={value}>

@@ -2,6 +2,8 @@ import type { weekdayAverages } from "@/lib/mood-insights";
 import type { comparePeriods, tagEffects } from "@/lib/mood-tags";
 import type { Insight } from "@/lib/dashboard";
 import type { Vars } from "@/lib/i18n/translate";
+import type { Language } from "@/lib/language";
+import { formatLocalizedNumber } from "@/lib/format-date";
 
 type Translator = (path: string, vars?: Vars) => string;
 
@@ -23,18 +25,19 @@ function Stat({ label, value, unit, delta, tone = "neutral", hint }: { label: st
 }
 
 /** Four figures: mood and energy over 30 days against the 30 before, the streak and coverage. */
-export function MoodStats({ periods, streak, t }: { periods: ReturnType<typeof comparePeriods>; streak: number; t: Translator }) {
+export function MoodStats({ periods, streak, t, language }: { periods: ReturnType<typeof comparePeriods>; streak: number; t: Translator; language: Language }) {
+  const one = (value: number) => formatLocalizedNumber(value, language, 1, 1);
   const delta = (now: number | null, before: number | null): { delta?: string; tone?: "good" | "bad" | "neutral" } => {
     if (now === null || before === null) return {};
     const diff = Math.round((now - before) * 10) / 10;
     if (Math.abs(diff) < 0.1) return { delta: t("mood.v2.deltaSame"), tone: "neutral" };
-    return { delta: `${diff > 0 ? "▲" : "▼"} ${Math.abs(diff).toFixed(1)} ${t("mood.v2.vsPrevious")}`, tone: diff > 0 ? "good" : "bad" };
+    return { delta: `${diff > 0 ? "▲" : "▼"} ${one(Math.abs(diff))} ${t("mood.v2.vsPrevious")}`, tone: diff > 0 ? "good" : "bad" };
   };
   const { current, previous } = periods;
   return (
     <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-      <Stat label={t("mood.v2.statMood")} value={current.mood === null ? "—" : current.mood.toFixed(1)} unit="/ 5" {...delta(current.mood, previous.mood)} />
-      <Stat label={t("mood.v2.statEnergy")} value={current.energy === null ? "—" : current.energy.toFixed(1)} unit="/ 5" {...delta(current.energy, previous.energy)} />
+      <Stat label={t("mood.v2.statMood")} value={current.mood === null ? "—" : one(current.mood)} unit="/ 5" {...delta(current.mood, previous.mood)} />
+      <Stat label={t("mood.v2.statEnergy")} value={current.energy === null ? "—" : one(current.energy)} unit="/ 5" {...delta(current.energy, previous.energy)} />
       <Stat label={t("mood.v2.statStreak")} value={String(streak)} unit={t("mood.v2.daysUnit")} />
       <Stat label={t("mood.v2.statDays")} value={String(current.days)} hint={t("mood.v2.ofDays", { total: 30 })} />
     </div>
@@ -42,7 +45,7 @@ export function MoodStats({ periods, streak, t }: { periods: ReturnType<typeof c
 }
 
 /** Factors chosen in check-ins, with how mood on those days compares with the average. */
-export function MoodFactors({ effects, t }: { effects: ReturnType<typeof tagEffects>; t: Translator }) {
+export function MoodFactors({ effects, t, language }: { effects: ReturnType<typeof tagEffects>; t: Translator; language: Language }) {
   const scale = Math.max(1, ...effects.map((effect) => Math.abs(effect.diff)));
   return (
     <section aria-labelledby="mood-factors" className={card} data-mood-factors>
@@ -52,6 +55,7 @@ export function MoodFactors({ effects, t }: { effects: ReturnType<typeof tagEffe
         <ul className="mt-4 space-y-3">
           {effects.slice(0, 6).map((effect) => {
             const up = effect.diff >= 0;
+            const flat = Math.abs(effect.diff) < 0.05;
             return (
               <li key={effect.tag} className="grid grid-cols-[minmax(0,7rem)_minmax(0,1fr)_auto] items-center gap-3 text-sm" data-mood-factor={effect.tag}>
                 <span className="truncate font-medium">{t(`mood.v2.tags.${effect.tag}`)}</span>
@@ -67,9 +71,9 @@ export function MoodFactors({ effects, t }: { effects: ReturnType<typeof tagEffe
                     }}
                   />
                 </span>
-                <span className="text-end text-xs tabular-nums" style={{ color: up ? "var(--success)" : "var(--danger)" }}>
-                  {up ? "+" : "−"}{Math.abs(effect.diff).toFixed(1)}
-                  <span className="ms-1.5 text-foreground-muted">{t("mood.v2.factorDays", { count: effect.days })}</span>
+                <span className="text-end text-xs tabular-nums" style={{ color: flat ? "var(--foreground-muted)" : up ? "var(--success)" : "var(--danger)" }}>
+                  {flat ? "≈ 0" : `${up ? "+" : "−"}${formatLocalizedNumber(Math.abs(effect.diff), language, 1, 1)}`}
+                  <span className="text-foreground-muted"> · {t("mood.v2.factorDays", { count: effect.days })}</span>
                 </span>
               </li>
             );
@@ -80,7 +84,7 @@ export function MoodFactors({ effects, t }: { effects: ReturnType<typeof tagEffe
   );
 }
 
-export function WeekdayBars({ data, t }: { data: ReturnType<typeof weekdayAverages>; t: Translator }) {
+export function WeekdayBars({ data, t, language }: { data: ReturnType<typeof weekdayAverages>; t: Translator; language: Language }) {
   const known = data.filter((d) => d.avg !== null);
   const best = known.length ? known.reduce((b, d) => (d.avg! > b.avg! ? d : b)) : null;
 
@@ -93,7 +97,7 @@ export function WeekdayBars({ data, t }: { data: ReturnType<typeof weekdayAverag
       <div className="flex h-36 items-end gap-2">
         {data.map((d) => (
           <div key={d.label} className="flex h-full flex-1 flex-col items-center justify-end gap-1">
-            <span className="text-[10px] tabular-nums text-foreground-muted">{d.avg ?? "—"}</span>
+            <span className="text-[10px] tabular-nums text-foreground-muted">{d.avg === null ? "—" : formatLocalizedNumber(d.avg, language, 1)}</span>
             <div
               className="w-full rounded-t-md"
               style={{

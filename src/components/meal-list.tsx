@@ -6,13 +6,15 @@ import { format } from "date-fns";
 import { motion } from "framer-motion";
 import { deleteMeal } from "@/lib/actions/nutrition";
 import { ConfirmDeleteButton } from "@/components/ui/confirm-delete-button";
-import { useT } from "@/components/language-provider";
+import { useLanguage } from "@/components/language-provider";
+import { formatLocalizedNumber } from "@/lib/format-date";
 import type { MealEntry } from "@/types/database";
 
 export function MealList({ meals, emptyLabel }: { meals: MealEntry[]; emptyLabel?: string }) {
   const [pending, startTransition] = useTransition();
   const run = useActionToast();
-  const t = useT();
+  const { t, language } = useLanguage();
+  const num = (value: number) => formatLocalizedNumber(value, language, 1);
 
   const MEAL_LABELS: Record<string, string> = {
     "petit-dejeuner": `🌅 ${t("nutrition.mealTypes.petitDejeuner")}`,
@@ -57,14 +59,14 @@ export function MealList({ meals, emptyLabel }: { meals: MealEntry[]; emptyLabel
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-medium">{m.food_name}</p>
                   <p className="text-xs text-foreground-muted">
-                    {m.quantity_grams}{m.unit} · {m.calories} kcal · {m.protein}g {t("nutrition.common.proteinAbbrev")} ·{" "}
-                    {m.carbs}g {t("nutrition.common.carbsAbbrev")} · {m.fat}g {t("nutrition.common.fatAbbrev")}
+                    {num(m.quantity_grams)}{m.unit} · {num(m.calories)} kcal · {num(m.protein)}g {t("nutrition.common.proteinAbbrev")} ·{" "}
+                    {num(m.carbs)}g {t("nutrition.common.carbsAbbrev")} · {num(m.fat)}g {t("nutrition.common.fatAbbrev")}
                   </p>
                   {(m.fiber > 0 || m.sugar > 0 || m.sodium > 0 || m.caffeine > 0) && (
                     <p className="text-[10px] text-foreground-muted/70">
-                      {m.fiber}g {t("nutrition.common.fiberWord")} · {m.sugar}g {t("nutrition.common.sugarWord")} ·{" "}
-                      {m.sodium}mg {t("nutrition.common.sodiumWord")}
-                      {m.caffeine > 0 ? ` · ☕ ${m.caffeine}mg ${t("nutrition.common.caffeineWord")}` : ""}
+                      {num(m.fiber)}g {t("nutrition.common.fiberWord")} · {num(m.sugar)}g {t("nutrition.common.sugarWord")} ·{" "}
+                      {num(m.sodium)}mg {t("nutrition.common.sodiumWord")}
+                      {m.caffeine > 0 ? ` · ☕ ${num(m.caffeine)}mg ${t("nutrition.common.caffeineWord")}` : ""}
                     </p>
                   )}
                 </div>

@@ -384,6 +384,11 @@ export function ProgramManager({ templates, catalog, suggestedId = null }: { tem
             <p className="text-xs" style={{ color: low.length ? "color-mix(in srgb, var(--nutrition) 75%, var(--foreground))" : "var(--foreground-muted)" }}>
               {low.length ? f("balanceLow", { muscles: low.map((item) => muscleLabel(item.muscle, t)).join(", ") }) : f("balanceOk")}
             </p>
+            {balance.filter((item) => item.taggedOnly.length).map((item) => (
+              <p key={`tagged-${item.muscle}`} className="text-xs text-foreground-muted" data-program-balance-tagged={item.muscle}>
+                {f("balanceTaggedOnly", { sessions: item.taggedOnly.map((name) => `« ${name} »`).join(", "), muscle: muscleLabel(item.muscle, t) })}
+              </p>
+            ))}
           </div>
         </section>
       )}

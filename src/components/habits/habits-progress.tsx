@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useLanguage } from "@/components/language-provider";
+import { formatLocalizedNumber } from "@/lib/format-date";
 import { weekdaySlug } from "@/lib/habit-categories";
 import { habitBadges, monthShares, moodEffects, periodStats, weekdayRates, type LogLite } from "@/lib/habits-v2";
 import type { Habit } from "@/types/database";
@@ -33,6 +34,7 @@ export function HabitsProgress({ habits, index, moods, today }: {
   const monthName = new Intl.DateTimeFormat(locale, { month: "long" }).format(new Date(`${today}T12:00:00`));
   const shade = (share: number | null) => share === null ? "transparent" : share === 0 ? "var(--surface-muted)" : `color-mix(in srgb, var(--habit) ${Math.round(25 + share * 75)}%, var(--surface))`;
   const sign = (value: number) => (value > 0 ? "+" : "−");
+  const one = (value: number) => formatLocalizedNumber(value, language, 1, 1);
 
   return (
     <div className="space-y-4" data-habits-progress>
@@ -133,9 +135,9 @@ export function HabitsProgress({ habits, index, moods, today }: {
           <div key={effect.id} className="flex items-start justify-between gap-3">
             <div className="min-w-0">
               <p className="truncate text-sm font-semibold">{effect.name}</p>
-              <p className="text-xs text-foreground-muted">{p("moodLine", { with: effect.withHabit.toFixed(1), without: effect.without.toFixed(1) })}</p>
+              <p className="text-xs text-foreground-muted">{p("moodLine", { with: one(effect.withHabit), without: one(effect.without) })}</p>
             </div>
-            <span className="shrink-0 text-sm font-bold tabular-nums" style={{ color: Math.abs(effect.diff) < 0.2 ? "var(--foreground-muted)" : effect.diff > 0 ? "var(--success)" : "var(--danger)" }}>{Math.abs(effect.diff) < 0.2 ? "≈ 0" : `${sign(effect.diff)}${Math.abs(effect.diff).toFixed(1)}`}</span>
+            <span className="shrink-0 text-sm font-bold tabular-nums" style={{ color: Math.abs(effect.diff) < 0.2 ? "var(--foreground-muted)" : effect.diff > 0 ? "var(--success)" : "var(--danger)" }}>{Math.abs(effect.diff) < 0.2 ? "≈ 0" : `${sign(effect.diff)}${one(Math.abs(effect.diff))}`}</span>
           </div>
         )) : <p className="text-sm text-foreground-muted">{p("moodEmpty")}</p>}
       </section>

@@ -1,4 +1,8 @@
+"use client";
+
 import { eachDayOfInterval, endOfWeek, format, startOfWeek, subWeeks } from "date-fns";
+import { useLanguage } from "@/components/language-provider";
+import { formatLocalizedDate } from "@/lib/format-date";
 
 type HeatmapProps = {
   /** Map of "yyyy-MM-dd" -> intensity from 0 (none) to 1 (max) */
@@ -8,6 +12,7 @@ type HeatmapProps = {
 };
 
 export function Heatmap({ values, color, weeks = 18 }: HeatmapProps) {
+  const { language } = useLanguage();
   const today = new Date();
   const rangeStart = startOfWeek(subWeeks(today, weeks - 1), { weekStartsOn: 1 });
   const rangeEnd = endOfWeek(today, { weekStartsOn: 1 });
@@ -33,7 +38,7 @@ export function Heatmap({ values, color, weeks = 18 }: HeatmapProps) {
           {col.map((day) => (
             <div
               key={day.toISOString()}
-              title={format(day, "d MMM yyyy")}
+              title={formatLocalizedDate(day, language, { day: "numeric", month: "short", year: "numeric" })}
               className="h-3 w-3 rounded-[3px]"
               style={{ ...cellStyle(day), border: day > today ? "none" : undefined }}
             />

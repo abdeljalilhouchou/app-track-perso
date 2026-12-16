@@ -9,7 +9,8 @@ import { searchOpenFoodFacts, type BarcodeResult, type OffResult } from "@/lib/a
 import { BarcodeScanner } from "@/components/nutrition/barcode-scanner";
 import { computeMacros } from "@/lib/food-database";
 import { useClickOutside } from "@/lib/use-click-outside";
-import { useT } from "@/components/language-provider";
+import { useLanguage } from "@/components/language-provider";
+import { formatLocalizedNumber } from "@/lib/format-date";
 import type { Food } from "@/types/database";
 
 type SelectedFood = {
@@ -68,7 +69,8 @@ function fromOff(r: OffResult): SelectedFood {
 export type MealMoment = "petit-dejeuner" | "dejeuner" | "diner" | "collation";
 
 export function MealForm({ foods, quickFoods = [], initialMealType = "dejeuner", onAdded }: { foods: Food[]; quickFoods?: Food[]; initialMealType?: MealMoment; onAdded?: () => void }) {
-  const t = useT();
+  const { t, language } = useLanguage();
+  const num = (value: number) => formatLocalizedNumber(value, language, 1);
   const [pending, startTransition] = useTransition();
   const run = useActionToast();
 
@@ -304,20 +306,20 @@ export function MealForm({ foods, quickFoods = [], initialMealType = "dejeuner",
 
       {preview && (
         <div className="flex flex-wrap gap-x-3 gap-y-1.5 rounded-xl bg-surface-muted p-3 text-xs">
-          <span><strong>{preview.calories}</strong> kcal</span>
+          <span><strong>{num(preview.calories)}</strong> kcal</span>
           <span className="text-foreground-muted">·</span>
-          <span><strong>{preview.protein}g</strong> {t("nutrition.common.proteinsWord")}</span>
+          <span><strong>{num(preview.protein)}g</strong> {t("nutrition.common.proteinsWord")}</span>
           <span className="text-foreground-muted">·</span>
-          <span><strong>{preview.carbs}g</strong> {t("nutrition.common.carbsWord")}</span>
+          <span><strong>{num(preview.carbs)}g</strong> {t("nutrition.common.carbsWord")}</span>
           <span className="text-foreground-muted">·</span>
-          <span><strong>{preview.fat}g</strong> {t("nutrition.common.fatWord")}</span>
+          <span><strong>{num(preview.fat)}g</strong> {t("nutrition.common.fatWord")}</span>
           {(preview.fiber > 0 || preview.sugar > 0 || preview.sodium > 0 || preview.caffeine > 0) && (
             <>
               <span className="w-full" />
               <span className="text-foreground-muted">
-                {preview.fiber}g {t("nutrition.common.fiberWord")} · {preview.sugar}g {t("nutrition.common.sugarWord")} ·{" "}
-                {preview.sodium}mg {t("nutrition.common.sodiumWord")}
-                {preview.caffeine > 0 ? ` · ☕ ${preview.caffeine}mg ${t("nutrition.common.caffeineWord")}` : ""}
+                {num(preview.fiber)}g {t("nutrition.common.fiberWord")} · {num(preview.sugar)}g {t("nutrition.common.sugarWord")} ·{" "}
+                {num(preview.sodium)}mg {t("nutrition.common.sodiumWord")}
+                {preview.caffeine > 0 ? ` · ☕ ${num(preview.caffeine)}mg ${t("nutrition.common.caffeineWord")}` : ""}
               </span>
             </>
           )}

@@ -110,3 +110,18 @@ test("kept dates follow each kind", () => {
   const count = habit({ kind: "count", goal_value: 8 });
   assert.deepEqual([...H.keptDates(count, [log("2026-11-21", { value: 8 }), log("2026-11-22", { value: 3 })], "2026-11-20", TODAY, TODAY)], ["2026-11-21"]);
 });
+
+test("flexible habit: the record counts days in a row, not every check-in ever", () => {
+  const h = habit({ target_per_week: 3 });
+  // Five check-ins spread out, only two on consecutive days.
+  const logs = idx(["2026-11-02", "2026-11-05", "2026-11-09", "2026-11-10", "2026-11-16"].map((d) => log(d)));
+  assert.equal(H.longestStreak(h, logs, TODAY), 2);
+});
+
+test("month card: today counts the habits still to do", () => {
+  const a = habit({ id: "a" });
+  const b = habit({ id: "b" });
+  const index = H.indexLogs([{ habit_id: "a", log_date: TODAY, value: null, is_joker: false }]);
+  const today = H.monthShares([a, b], index, TODAY).days.find((day) => day.date === TODAY);
+  assert.equal(today.share, 0.5);
+});

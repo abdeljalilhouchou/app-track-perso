@@ -114,11 +114,21 @@ export function currentStreak(habit: HabitLite, logs: Map<string, LogLite> | und
   return streak;
 }
 
+/** Longest run of kept days in a row. */
 export function longestStreak(habit: HabitLite, logs: Map<string, LogLite> | undefined, today: string) {
   let best = 0;
   let run = 0;
+  const flexible = isFlexible(habit);
   for (let date = habit.created_at.slice(0, 10), guard = 0; date <= today && guard < 3000; date = addDays(date, 1), guard++) {
     const state = dayState(habit, logs?.get(date), date, today);
+    if (flexible) {
+      // A flexible habit marks its open days "off"; skipping them would add up every
+      // check-in ever made. Count calendar days checked in a row instead.
+      if (state === "pending") continue;
+      run = kept(state) ? run + 1 : 0;
+      best = Math.max(best, run);
+      continue;
+    }
     if (state === "off" || state === "pending") continue;
     run = kept(state) ? run + 1 : 0;
     best = Math.max(best, run);
@@ -231,7 +241,8 @@ export function monthShares(habits: HabitLite[], index: Index, today: string) {
   const days: { date: string; share: number | null }[] = [];
   for (let date = first; date.slice(0, 7) === today.slice(0, 7); date = addDays(date, 1)) {
     if (date > today) { days.push({ date, share: null }); continue; }
-    const states = habits.map((habit) => dayState(habit, index.get(habit.id)?.get(date), date, today)).filter((state) => state !== "off" && state !== "joker" && !(state === "pending" && date === today));
+    // Today, habits still open count as not done yet: 2 of 8 done reads 25 %, not 100 %.
+    const states = habits.map((habit) => dayState(habit, index.get(habit.id)?.get(date), date, today)).filter((state) => state !== "off" && state !== "joker");
     days.push({ date, share: states.length ? states.filter((state) => state === "done").length / states.length : null });
   }
   return { first, offset: isoWeekday(first) - 1, days };

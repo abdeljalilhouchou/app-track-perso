@@ -185,6 +185,7 @@ export default async function NutritionPage({
   const drinksMl = meals.filter((m) => m.unit === "ml").reduce((sum, m) => sum + m.quantity_grams, 0);
   const caffeineMg = totals.caffeine;
   const CAFFEINE_LIMIT_MG = profile?.caffeine_limit_mg ?? 400;
+  const caffeineCups = Math.max(1, Math.round(CAFFEINE_LIMIT_MG / 100));
 
   const caloriesChart = weeklyTotals(
     recentMeals.map((m) => ({ date: m.entry_date, value: m.calories })),
@@ -268,7 +269,7 @@ export default async function NutritionPage({
                   <div className="h-1.5 w-full overflow-hidden rounded-full bg-surface-muted">
                     <div className="h-full rounded-full transition-all" style={{ width: `${Math.min(100, Math.round((caffeineMg / CAFFEINE_LIMIT_MG) * 100))}%`, background: caffeineMg > CAFFEINE_LIMIT_MG ? "var(--danger)" : "var(--mood)" }} />
                   </div>
-                  <p className="mt-2 text-[11px] text-foreground-muted">{t("nutrition.page.caffeineLimitNote", { limit: CAFFEINE_LIMIT_MG, cups: Math.max(1, Math.round(CAFFEINE_LIMIT_MG / 100)) })}</p>
+                  <p className="mt-2 text-[11px] text-foreground-muted">{t(caffeineCups === 1 ? "nutrition.page.caffeineLimitNoteOne" : "nutrition.page.caffeineLimitNote", { limit: CAFFEINE_LIMIT_MG, cups: caffeineCups })}</p>
                 </div>
               )}
               {totals.sugar > 0 && <SugarMeter sugarG={totals.sugar} limitG={SUGAR_LIMIT_G} />}

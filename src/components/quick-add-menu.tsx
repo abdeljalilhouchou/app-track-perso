@@ -14,6 +14,8 @@ const PATHS = {
   mood: <><circle cx="12" cy="12" r="9" /><path d="M8 14s1.5 2 4 2 4-2 4-2M9 9h.01M15 9h.01" /></>,
   food: <><circle cx="11" cy="11" r="7" /><path d="M21 21l-4.3-4.3" /></>,
   water: <path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z" />,
+  sport: <path d="M22 12h-4l-3 9L9 3l-3 9H2" />,
+  habit: <><rect x="3.5" y="3.5" width="17" height="17" rx="4" /><path d="M8 12.5l2.7 2.7L16 9.5" /></>,
 };
 const Icon = ({ name, color }: { name: keyof typeof PATHS; color: string }) => <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden>{PATHS[name]}</svg>;
 
@@ -73,6 +75,8 @@ export function QuickAddMenu({ budgetEnabled = false, notesEnabled = false }: { 
             ? <Link href="/nutrition?add=1" onClick={close} className={tile}><Icon name="food" color="var(--nutrition)" />{t("sleep.quick.food")}<span className={hint}>{t("sleep.quick.foodHint")}</span></Link>
             : <span aria-disabled="true" className={`${tile} cursor-not-allowed border-dashed opacity-60`} data-quick-food-offline><Icon name="food" color="var(--foreground-muted)" />{t("sleep.quick.food")}<span className={hint}>{t("offline.needsNetwork")}</span></span>}
           <button type="button" disabled={pending} onClick={() => startTransition(async () => { await run(queueable({ kind: "water", date: localToday(), ml: 250 }, () => addWater(250)), { success: t("home.todo.waterAdded") }); close(); })} className={tile}><Icon name="water" color="var(--water)" />{t("home.quick.water")}<span className={hint}>{t("sleep.quick.waterHint")}</span></button>
+          <Link href="/sport" onClick={close} className={tile} data-quick-sport><Icon name="sport" color="var(--sport)" />{t("home.quick.sport")}<span className={hint}>{t("home.quick.sportHint")}</span></Link>
+          <Link href="/habits" onClick={close} className={tile} data-quick-habits><Icon name="habit" color="var(--habit)" />{t("home.quick.habits")}<span className={hint}>{t("home.quick.habitsHint")}</span></Link>
         </div>
         {/* Notes: a full-width tile under the others, it works offline too. */}
         {notesEnabled && <button type="button" onClick={() => { close(); setNote(true); }} className="mt-2.5 flex min-h-[64px] w-full items-center gap-3 rounded-2xl border px-4 text-start transition active:scale-[.98]" style={{ borderColor: "color-mix(in srgb, var(--nt-accent) 45%, var(--border))", background: "color-mix(in srgb, var(--nt-accent) 10%, var(--surface))" }} data-quick-note>

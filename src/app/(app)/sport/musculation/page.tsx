@@ -113,7 +113,8 @@ export default async function SportPage({ searchParams }: { searchParams: Promis
   }
   const suggestedId = suggestNextTemplate(
     templates.map((tpl) => tpl.id),
-    all
+    all,
+    Object.fromEntries(templates.map((tpl) => [tpl.id, tpl.muscleGroups]))
   );
 
   // Strength analytics

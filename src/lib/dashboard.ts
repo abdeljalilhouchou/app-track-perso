@@ -1,6 +1,6 @@
 import { addDays, differenceInCalendarDays, format, parseISO, startOfWeek, subDays } from "date-fns";
 import { successRate } from "@/lib/habit-insights";
-import { moodDiffText } from "@/lib/mood-insights";
+import { MIN_COMPARE_DAYS, moodDiffText } from "@/lib/mood-insights";
 
 export type Translator = (path: string, vars?: Record<string, string | number>) => string;
 
@@ -94,7 +94,7 @@ export function buildInsights(
   // Sport <-> mood
   const onSport = input.moods.filter((m) => input.workoutDates.has(m.entry_date));
   const offSport = input.moods.filter((m) => !input.workoutDates.has(m.entry_date));
-  if (onSport.length >= 2 && offSport.length >= 2) {
+  if (onSport.length >= MIN_COMPARE_DAYS && offSport.length >= MIN_COMPARE_DAYS) {
     insights.push({
       icon: "🏃",
       color: "var(--sport)",

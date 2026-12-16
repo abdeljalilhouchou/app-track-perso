@@ -8,6 +8,7 @@ import { Avatar } from "@/components/avatar";
 import { MobileAccountMenu } from "@/components/mobile-account-menu";
 import { useT } from "@/components/language-provider";
 import { QuickAddMenu } from "@/components/quick-add-menu";
+import { MobileMoreMenu } from "@/components/mobile-more-menu";
 import {
   HomeIcon,
   SparkleIcon,
@@ -57,8 +58,10 @@ export function SidebarNav({ displayName, avatarUrl, budgetEnabled = false, note
   const primaryLinks = links.filter((link) => link.href !== "/profil");
   const isActive = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
 
-  // Mood is reached from the "+" in the middle of the floating menu.
-  const mobileLinks = primaryLinks.filter((link) => link.href !== "/humeur" && link.href !== "/sommeil" && link.href !== "/bilan" && link.href !== "/budget" && link.href !== "/notes" && link.href !== "/journal");
+  // Four places on the mobile bar around the "+": three tabs, then "More" for every other module.
+  const TABS = ["/dashboard", "/habits", "/sport"];
+  const mobileLinks = TABS.map((href) => primaryLinks.find((link) => link.href === href)!).filter(Boolean);
+  const moreLinks = primaryLinks.filter((link) => !TABS.includes(link.href)).map(({ href, label, Icon }) => ({ href, label, Icon }));
   const tab = ({ href, label, shortLabel, Icon }: (typeof links)[number]) => {
         const active = isActive(href);
         return (
@@ -106,6 +109,7 @@ export function SidebarNav({ displayName, avatarUrl, budgetEnabled = false, note
         {mobileLinks.slice(0, 2).map(tab)}
         <QuickAddMenu budgetEnabled={budgetEnabled} notesEnabled={notesEnabled} />
         {mobileLinks.slice(2).map(tab)}
+        <MobileMoreMenu links={moreLinks} isActive={isActive} />
       </nav>
 
       {/* Desktop sidebar */}

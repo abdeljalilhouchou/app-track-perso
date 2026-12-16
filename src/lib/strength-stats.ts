@@ -164,14 +164,20 @@ export function detectRecords(
   return found;
 }
 
-/** The next session of the program: the one after the last one done, skipping sessions already done this week. */
+/**
+ * The next session of the program: the one after the last one done, skipping sessions
+ * already done this week and, when another one fits, sessions whose muscles were worked
+ * today or yesterday (still recovering). `muscleGroupsById` gives each session's muscles.
+ */
 export function suggestNextTemplate(
   templateIds: string[],
-  workouts: { template_id: string | null; workout_date: string }[]
+  workouts: { template_id: string | null; workout_date: string; muscle_groups?: string[] | null }[],
+  muscleGroupsById: Record<string, string[]> = {},
+  now = new Date()
 ): string | null {
   if (templateIds.length === 0) return null;
 
-  const weekStart = fmt(startOfWeek(new Date(), { weekStartsOn: 1 }));
+  const weekStart = fmt(startOfWeek(now, { weekStartsOn: 1 }));
   const doneThisWeek = new Set(workouts.filter((w) => w.template_id && w.workout_date >= weekStart).map((w) => w.template_id));
 
   const lastDone = [...workouts]
@@ -179,9 +185,20 @@ export function suggestNextTemplate(
     .sort((a, b) => b.workout_date.localeCompare(a.workout_date))[0];
   const lastIndex = lastDone ? templateIds.indexOf(lastDone.template_id!) : -1;
 
-  for (let step = 1; step <= templateIds.length; step++) {
-    const id = templateIds[(lastIndex + step) % templateIds.length];
-    if (!doneThisWeek.has(id)) return id;
+  // Muscles worked today or yesterday, from the session tags and its program session.
+  const recentFrom = fmt(subDays(now, 1));
+  const today = fmt(now);
+  const recovering = new Set<string>();
+  for (const w of workouts) {
+    if (w.workout_date < recentFrom || w.workout_date > today) continue;
+    for (const group of w.muscle_groups ?? []) recovering.add(group);
+    for (const group of (w.template_id && muscleGroupsById[w.template_id]) || []) recovering.add(group);
   }
-  return templateIds[(lastIndex + 1) % templateIds.length];
+  const rested = (id: string) => !(muscleGroupsById[id] ?? []).some((group) => recovering.has(group));
+
+  const order = Array.from({ length: templateIds.length }, (_, i) => templateIds[(lastIndex + 1 + i) % templateIds.length]);
+  return order.find((id) => !doneThisWeek.has(id) && rested(id))
+    ?? order.find((id) => rested(id))
+    ?? order.find((id) => !doneThisWeek.has(id))
+    ?? order[0];
 }

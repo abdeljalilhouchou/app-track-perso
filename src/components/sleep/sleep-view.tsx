@@ -6,15 +6,17 @@ import { useToast } from "@/components/toast/toast-provider";
 import { deleteSleep } from "@/lib/actions/sleep";
 import { DEFAULT_GOAL_MINUTES, formatSleep, MIN_NIGHTS_FOR_LINKS, sleepStats, type MoodDay, type SleepLog } from "@/lib/sleep";
 import { SleepSheet } from "./sleep-sheet";
+import { formatLocalizedNumber } from "@/lib/format-date";
+import type { Language } from "@/lib/language";
 
 const localeOf = (language: string) => (language === "ar" ? "ar" : language === "en" ? "en-US" : "fr-FR");
 const card = "rounded-[20px] border border-border bg-surface";
 
-function Compare({ label, enough, short, color, t }: { label: string; enough: number; short: number; color: string; t: (key: string) => string }) {
+function Compare({ label, enough, short, color, t, language }: { label: string; enough: number; short: number; color: string; t: (key: string) => string; language: Language }) {
   const row = (name: string, value: number, strong: boolean) => <div className="mt-1.5 flex items-center gap-2.5">
     <span className="w-[92px] shrink-0 text-xs text-foreground-muted">{name}</span>
     <span className="h-2.5 flex-1 overflow-hidden rounded-full bg-surface-muted"><span className="block h-full rounded-full" style={{ width: `${(value / 5) * 100}%`, background: strong ? color : `color-mix(in srgb, ${color} 55%, var(--surface-muted))` }} /></span>
-    <b className="w-8 text-end text-[13px] tabular-nums">{value.toFixed(1).replace(".", ",")}</b>
+    <b className="w-8 text-end text-[13px] tabular-nums">{formatLocalizedNumber(value, language, 1, 1)}</b>
   </div>;
   return <div><p className="text-[13px] font-bold">{label}</p>{row(t("sleep.page.enough"), enough, true)}{row(t("sleep.page.short"), short, false)}</div>;
 }
@@ -88,8 +90,8 @@ export function SleepView({ logs, moods, today }: { logs: SleepLog[]; moods: Moo
         <section aria-labelledby="sleep-links" className="space-y-2.5" data-sleep-links>
           <h2 id="sleep-links" className="text-[15px] font-semibold">{p("links")}</h2>
           {stats.links ? <div className={`${card} space-y-3 p-3.5`}>
-            <Compare label={p("mood")} enough={stats.links.mood.enough} short={stats.links.mood.short} color="#fbbf24" t={t} />
-            <Compare label={p("energy")} enough={stats.links.energy.enough} short={stats.links.energy.short} color="#34d399" t={t} />
+            <Compare label={p("mood")} enough={stats.links.mood.enough} short={stats.links.mood.short} color="#fbbf24" t={t} language={language} />
+            <Compare label={p("energy")} enough={stats.links.energy.enough} short={stats.links.energy.short} color="#34d399" t={t} language={language} />
             {stats.tagCost && <p className="rounded-xl px-3 py-2.5 text-[12.5px] leading-relaxed" style={{ background: "color-mix(in srgb, #818cf8 12%, transparent)", color: "color-mix(in srgb, #818cf8 65%, var(--foreground))" }}>{p("tagCost", { tag: t(`sleep.sheet.tags.${stats.tagCost.tag}`), minutes: stats.tagCost.minutes })}</p>}
           </div> : <p className={`${card} p-4 text-sm text-foreground-muted`}>{p("linksWaiting", { count: Math.max(1, MIN_NIGHTS_FOR_LINKS - logs.length) })}</p>}
           <p className="text-[11.5px] text-foreground-muted">{p("linksHint")}</p>

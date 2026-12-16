@@ -25,7 +25,17 @@ export function DeferredChart({ children }: { children: ReactNode }) {
       }
     }, { rootMargin: "160px" });
     if (root.current) observer.observe(root.current);
-    return () => observer.disconnect();
+    // Safety net: some containers (scroll snapshots, transformed page
+    // transitions, iOS standalone quirks) never report an intersection, which
+    // left the chart stuck on "Loading…". Mount it anyway shortly after.
+    const fallback = window.setTimeout(() => {
+      setReady(true);
+      observer.disconnect();
+    }, 1500);
+    return () => {
+      observer.disconnect();
+      window.clearTimeout(fallback);
+    };
   }, []);
 
   return <div ref={root} className="min-h-[220px] min-w-0">

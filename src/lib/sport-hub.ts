@@ -22,7 +22,12 @@ export function summarizeHubTraining(workouts: Workout[], sets: HubSet[], templa
   const strengthWorkouts = workouts.filter((workout) => workout.discipline !== "calisthenics" && workout.discipline !== "running");
   const weekIds = new Set(strengthWorkouts.filter((workout) => workout.workout_date >= weekStart && workout.workout_date <= today).map((workout) => workout.id));
   const weekSets = sets.filter((set) => weekIds.has(set.workout_id));
-  const suggestedId = suggestNextTemplate(templates.map((template) => template.id), strengthWorkouts);
+  const suggestedId = suggestNextTemplate(
+    templates.map((template) => template.id),
+    strengthWorkouts,
+    Object.fromEntries(templates.map((template) => [template.id, template.muscle_groups ?? []])),
+    now,
+  );
   return {
     // Missing series are unknown volume, not a fabricated zero. Recorded
     // bodyweight sets with zero external load legitimately produce zero kg.

@@ -2,23 +2,26 @@
 
 import { useEffect, useRef, useState } from "react";
 
-/** Counts up from 0 (or the previous value) to `value` whenever it changes. */
+/**
+ * Shows `value` right away (also in the server HTML, so nothing reads 0 while
+ * the page loads), then counts from the previous value whenever it changes.
+ */
 export function AnimatedCounter({ value, duration = 900 }: { value: number; duration?: number }) {
-  const [display, setDisplay] = useState(0);
-  const fromRef = useRef(0);
-  const mountedRef = useRef(false);
+  const [display, setDisplay] = useState(value);
+  const fromRef = useRef(value);
 
   useEffect(() => {
-    const from = mountedRef.current ? fromRef.current : 0;
-    mountedRef.current = true;
+    const from = fromRef.current;
+    if (from === value) return;
+    // Reduced motion: the first frame already shows the final value.
+    const length = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? 0 : duration;
     const start = performance.now();
 
     let raf: number;
     function tick(now: number) {
-      const t = Math.min(1, (now - start) / duration);
+      const t = length ? Math.min(1, (now - start) / length) : 1;
       const eased = 1 - Math.pow(1 - t, 3);
-      const current = Math.round(from + (value - from) * eased);
-      setDisplay(current);
+      setDisplay(Math.round(from + (value - from) * eased));
       if (t < 1) {
         raf = requestAnimationFrame(tick);
       } else {
@@ -26,9 +29,11 @@ export function AnimatedCounter({ value, duration = 900 }: { value: number; dura
       }
     }
     raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [value]);
+    return () => {
+      cancelAnimationFrame(raf);
+      fromRef.current = value;
+    };
+  }, [value, duration]);
 
   return <>{display.toLocaleString("fr-FR")}</>;
 }

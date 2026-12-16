@@ -85,9 +85,20 @@ export const LOW_WEEKLY_SETS = 6;
 /**
  * Sets per week each muscle receives when every session of the program is done once,
  * the main groups always listed (a missing one shows 0). Most worked first.
+ * `taggedOnly` names the sessions labelled with a muscle that none of their exercises
+ * works directly, so a 0 next to a session "for" that muscle can be explained.
  */
-export function programBalance(templates: { exercises: { muscle: string; sets: number }[] }[]) {
+export function programBalance(templates: { name?: string; muscleGroups?: string[]; exercises: { muscle: string; sets: number }[] }[]) {
   const sets = new Map<string, number>(MAJOR_GROUPS.map((group) => [group, 0]));
-  for (const template of templates) for (const exercise of template.exercises) sets.set(exercise.muscle, (sets.get(exercise.muscle) ?? 0) + exercise.sets);
-  return [...sets].map(([muscle, count]) => ({ muscle, sets: count, low: count < LOW_WEEKLY_SETS })).sort((a, b) => b.sets - a.sets);
+  const taggedOnly = new Map<string, string[]>();
+  for (const template of templates) {
+    for (const exercise of template.exercises) sets.set(exercise.muscle, (sets.get(exercise.muscle) ?? 0) + exercise.sets);
+    const worked = new Set(template.exercises.map((exercise) => exercise.muscle));
+    for (const group of template.muscleGroups ?? []) {
+      if (worked.has(group) || !template.name) continue;
+      if (!sets.has(group)) sets.set(group, 0);
+      taggedOnly.set(group, [...(taggedOnly.get(group) ?? []), template.name]);
+    }
+  }
+  return [...sets].map(([muscle, count]) => ({ muscle, sets: count, low: count < LOW_WEEKLY_SETS, taggedOnly: count === 0 ? taggedOnly.get(muscle) ?? [] : [] })).sort((a, b) => b.sets - a.sets);
 }

@@ -56,7 +56,7 @@ const fr = {
   nav: {
     overview: "Vue d'ensemble",
     overviewShort: "Accueil",
-    habitsShort: "Habits",
+    habitsShort: "Habitudes",
     sportShort: "Sport",
     nutritionShort: "Repas",
     moodShort: "Humeur",

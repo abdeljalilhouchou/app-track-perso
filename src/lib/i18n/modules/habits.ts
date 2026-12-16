@@ -28,7 +28,7 @@ export const habitsFr = {
       cleanDays: "jours sans", record: "Record : {count} jours", slipped: "J’ai craqué", undoSlip: "Annuler", slippedToday: "Craqué aujourd’hui : la série repart demain.",
       catchUpQuestion: "{day} oublié ?", catchUp: "Rattraper", joker: "Joker", uncheck: "Décocher",
       checkedToast: "« {name} » cochée", uncheckedToast: "« {name} » décochée", countSaved: "{value} / {goal} {unit}", slipToast: "Noté. Une nouvelle série commence.", jokerToast: "Joker utilisé : la série est protégée.",
-      dayLabel: "{day}, {state}", states: { done: "fait", joker: "joker", partial: "en partie", missed: "manqué", pending: "à faire", off: "non prévu", slip: "craqué" },
+      dayLabel: "{day}, {state}", states: { done: "fait", joker: "joker", partial: "en partie", missed: "manqué", pending: "à faire", off: "non prévu", slip: "craqué", beforeStart: "avant sa création, touche pour rattraper" },
     },
     progress: {
       periods: { p7: "7 jours", p30: "30 jours", p365: "Année" },
@@ -56,6 +56,7 @@ export const habitsFr = {
       summary: "{active} habitudes · {paused} en pause",
       ideasTitle: "Idées à essayer", ideasHint: "Touche une idée pour l’ouvrir dans « Nouvelle habitude ».",
       pausedTitle: "En pause · {count}", pausedSince: "En pause depuis {days} j", resume: "Reprendre", noPaused: "Aucune habitude en pause.",
+      duplicate: "Même nom qu’une habitude active : son historique est coupé en deux.", merge: "Fusionner", mergeTitle: "Fusionner avec « {name} » ?", mergeMessage: "Les jours cochés de l’habitude en pause rejoignent l’habitude active, et le record se recalcule sur tout l’historique. L’habitude en pause disparaît ensuite.", mergeSuccess: "Historique réuni dans « {name} ».",
       autoInfo: "Une habitude peut se cocher seule : à chaque séance de sport, quand ton objectif d’eau est atteint dans Repas, ou quand tu notes ton humeur.",
     },
     sheet: {
@@ -282,7 +283,7 @@ export const habitsEn = {
       cleanDays: "days without", record: "Record: {count} days", slipped: "I slipped", undoSlip: "Undo", slippedToday: "Slipped today: the streak restarts tomorrow.",
       catchUpQuestion: "Forgot {day}?", catchUp: "Catch up", joker: "Joker", uncheck: "Uncheck",
       checkedToast: "“{name}” checked", uncheckedToast: "“{name}” unchecked", countSaved: "{value} / {goal} {unit}", slipToast: "Noted. A new streak begins.", jokerToast: "Joker used: the streak is protected.",
-      dayLabel: "{day}, {state}", states: { done: "done", joker: "joker", partial: "partly", missed: "missed", pending: "to do", off: "not planned", slip: "slipped" },
+      dayLabel: "{day}, {state}", states: { done: "done", joker: "joker", partial: "partly", missed: "missed", pending: "to do", off: "not planned", slip: "slipped", beforeStart: "before it was created, tap to catch up" },
     },
     progress: {
       periods: { p7: "7 days", p30: "30 days", p365: "Year" },
@@ -310,6 +311,7 @@ export const habitsEn = {
       summary: "{active} habits · {paused} paused",
       ideasTitle: "Ideas to try", ideasHint: "Tap an idea to open it in “New habit”.",
       pausedTitle: "Paused · {count}", pausedSince: "Paused for {days} d", resume: "Resume", noPaused: "No paused habits.",
+      duplicate: "Same name as an active habit: its history is split in two.", merge: "Merge", mergeTitle: "Merge into “{name}”?", mergeMessage: "The paused habit’s check-ins join the active one and the record is recomputed over the whole history. The paused habit is then removed.", mergeSuccess: "History merged into “{name}”.",
       autoInfo: "A habit can check itself: after each sport session, when your water goal is reached in Meals, or when you log your mood.",
     },
     sheet: {
@@ -536,7 +538,7 @@ export const habitsAr = {
       cleanDays: "أيام دون", record: "الرقم القياسي: {count} يومًا", slipped: "تعثّرت", undoSlip: "تراجع", slippedToday: "تعثّرت اليوم: تبدأ السلسلة من جديد غدًا.",
       catchUpQuestion: "نسيت {day}؟", catchUp: "استدراك", joker: "جوكر", uncheck: "إلغاء",
       checkedToast: "تم إنجاز «{name}»", uncheckedToast: "أُلغي «{name}»", countSaved: "{value} / {goal} {unit}", slipToast: "سُجّل ذلك. تبدأ سلسلة جديدة.", jokerToast: "استُعمل الجوكر: السلسلة محمية.",
-      dayLabel: "{day}، {state}", states: { done: "منجز", joker: "جوكر", partial: "جزئيًا", missed: "فائت", pending: "للإنجاز", off: "غير مخطط", slip: "تعثّر" },
+      dayLabel: "{day}، {state}", states: { done: "منجز", joker: "جوكر", partial: "جزئيًا", missed: "فائت", pending: "للإنجاز", off: "غير مخطط", slip: "تعثّر", beforeStart: "قبل إنشائها، المس للاستدراك" },
     },
     progress: {
       periods: { p7: "7 أيام", p30: "30 يومًا", p365: "السنة" },
@@ -564,6 +566,7 @@ export const habitsAr = {
       summary: "{active} عادات · {paused} موقوفة",
       ideasTitle: "أفكار للتجربة", ideasHint: "اضغط على فكرة لفتحها في «عادة جديدة».",
       pausedTitle: "موقوفة مؤقتًا · {count}", pausedSince: "موقوفة منذ {days} ي", resume: "استئناف", noPaused: "لا توجد عادات موقوفة.",
+      duplicate: "الاسم نفسه لعادة نشطة: سجلّها مقسوم إلى قسمين.", merge: "دمج", mergeTitle: "دمج مع «{name}»؟", mergeMessage: "تنتقل أيام العادة الموقوفة إلى العادة النشطة ويُعاد حساب الرقم القياسي على كامل السجل. ثم تُحذف العادة الموقوفة.", mergeSuccess: "تم دمج السجل في «{name}».",
       autoInfo: "يمكن أن تُنجز العادة تلقائيًا: بعد كل حصة رياضية، أو عند بلوغ هدف الماء في الوجبات، أو عند تسجيل مزاجك.",
     },
     sheet: {

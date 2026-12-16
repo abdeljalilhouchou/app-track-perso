@@ -1,9 +1,10 @@
 "use client";
 
-import { useTransition } from "react";
+import { useState, useTransition } from "react";
 import { useLanguage } from "@/components/language-provider";
 import { useActionToast } from "@/components/toast/use-action-toast";
-import { resumeHabit } from "@/lib/actions/habits";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { mergeHabits, resumeHabit } from "@/lib/actions/habits";
 import { SUGGESTED_HABITS, categorySlug, type HabitIdea } from "@/lib/habit-categories";
 import type { Habit } from "@/types/database";
 
@@ -15,6 +16,8 @@ export function HabitsManage({ habits, paused, today, onIdea }: { habits: Habit[
   const m = (key: string, vars?: Record<string, string | number>) => t(`habits.v2.manage.${key}`, vars);
   const names = new Set([...habits, ...paused].map((habit) => habit.name.toLowerCase()));
   const ideas = SUGGESTED_HABITS.filter((idea) => !names.has(t(`habits.suggestedItems.${idea.key}`).toLowerCase()) && !names.has(idea.name.toLowerCase()));
+  const [merging, setMerging] = useState<{ source: Habit; target: Habit } | null>(null);
+  const activeByName = new Map(habits.map((habit) => [habit.name.trim().toLowerCase(), habit]));
   const daysSince = (iso: string | null) => (iso ? Math.max(0, Math.round((Date.parse(`${today}T12:00:00Z`) - Date.parse(iso)) / 86_400_000)) : null);
 
   return (
@@ -47,16 +50,22 @@ export function HabitsManage({ habits, paused, today, onIdea }: { habits: Habit[
           <ul className="divide-y divide-border rounded-2xl border border-border bg-surface">
             {paused.map((habit) => {
               const days = daysSince(habit.paused_at);
+              const twin = activeByName.get(habit.name.trim().toLowerCase());
               return (
                 <li key={habit.id} className="flex items-center gap-3 p-3.5" data-habit-paused={habit.name}>
                   <span aria-hidden className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-surface-muted text-xl opacity-70">{habit.icon}</span>
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-semibold text-foreground-muted">{habit.name}</p>
                     {days !== null && <p className="text-xs text-foreground-muted">{m("pausedSince", { days })}</p>}
+                    {twin && <p className="text-xs" style={{ color: "var(--warning, var(--habit))" }}>{m("duplicate")}</p>}
                   </div>
-                  <button type="button" disabled={pending} onClick={() => startTransition(async () => void (await run(() => resumeHabit(habit.id), { success: t("habits.paused.resumeSuccess", { name: habit.name }) })))} className="min-h-10 rounded-xl border border-border px-3 text-sm font-semibold" style={{ color: "var(--habit)" }}>
+                  {twin ? (
+                    <button type="button" disabled={pending} onClick={() => setMerging({ source: habit, target: twin })} className="min-h-10 rounded-xl border border-border px-3 text-sm font-semibold" style={{ color: "var(--habit)" }} data-habit-merge>
+                      {m("merge")}
+                    </button>
+                  ) : <button type="button" disabled={pending} onClick={() => startTransition(async () => void (await run(() => resumeHabit(habit.id), { success: t("habits.paused.resumeSuccess", { name: habit.name }) })))} className="min-h-10 rounded-xl border border-border px-3 text-sm font-semibold" style={{ color: "var(--habit)" }}>
                     {m("resume")}
-                  </button>
+                  </button>}
                 </li>
               );
             })}
@@ -65,6 +74,21 @@ export function HabitsManage({ habits, paused, today, onIdea }: { habits: Habit[
           <p className="text-sm text-foreground-muted">{m("noPaused")}</p>
         )}
       </section>
+
+      <ConfirmDialog
+        open={!!merging}
+        title={m("mergeTitle", { name: merging?.target.name ?? "" })}
+        message={m("mergeMessage")}
+        confirmLabel={m("merge")}
+        cancelLabel={t("common.cancel")}
+        danger={false}
+        onCancel={() => setMerging(null)}
+        onConfirm={() => {
+          const pair = merging;
+          setMerging(null);
+          if (pair) startTransition(async () => void (await run(() => mergeHabits(pair.source.id, pair.target.id), { success: m("mergeSuccess", { name: pair.target.name }) })));
+        }}
+      />
 
       <p className="flex gap-3 rounded-3xl p-4 text-sm leading-relaxed" style={{ background: "color-mix(in srgb, var(--sport) 12%, var(--surface))" }}>
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--sport)" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden className="mt-0.5 shrink-0"><path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1" /></svg>

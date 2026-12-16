@@ -8,11 +8,20 @@ type Translator = (path: string, vars?: Vars) => string;
 
 const avg = (values: number[]) => (values.length ? values.reduce((s, v) => s + v, 0) / values.length : null);
 
+/** Days needed on each side before a mood comparison says anything (every screen uses it). */
+export const MIN_COMPARE_DAYS = 4;
+/** Window, in days, of the mood comparisons shown on Home and in Mood. */
+export const MOOD_COMPARE_WINDOW = 30;
+/** One decimal, rounded half up, the same on every screen. */
+export const round1 = (n: number) => Math.round(n * 10) / 10;
+/** French text (the Home builder is French-only): one decimal with a comma. */
+const oneDecimalFr = (n: number) => round1(n).toFixed(1).replace(".", ",");
+
 // Used by src/lib/dashboard.ts's own (still-French, out of scope) insights builder — keep this
 // signature untouched so that call site keeps compiling. The mood page uses `moodDiffTextT` below.
 export function moodDiffText(withLabel: string, without: string, a: number, b: number) {
   const diff = a - b;
-  const scores = `${a.toFixed(1)}/5 vs ${b.toFixed(1)}/5`;
+  const scores = `${oneDecimalFr(a)}/5 vs ${oneDecimalFr(b)}/5`;
   if (diff > 0.3) return `Ton humeur est plus haute ${withLabel} (${scores}). Continue comme ça !`;
   if (diff < -0.3) return `Ton humeur est un peu plus basse ${withLabel} (${scores}) que ${without}.`;
   return `Pas de lien net pour l'instant entre ton humeur et ce critère (${scores}).`;
@@ -20,7 +29,8 @@ export function moodDiffText(withLabel: string, without: string, a: number, b: n
 
 function moodDiffTextT(t: Translator, withLabel: string, withoutLabel: string, a: number, b: number) {
   const diff = a - b;
-  const scores = `${a.toFixed(1)}/5 vs ${b.toFixed(1)}/5`;
+  // t() writes the decimals the reader's way ("4,3" in French, "4.3" in English).
+  const scores = t("mood.insights.scores", { a: round1(a), b: round1(b) });
   if (diff > 0.3) return t("mood.insights.higher", { withLabel, scores });
   if (diff < -0.3) return t("mood.insights.lower", { withLabel, withoutLabel, scores });
   return t("mood.insights.noLink", { scores });
@@ -106,7 +116,7 @@ export function buildMoodInsights(input: {
       if (p === null) continue;
       (p ? yes : no).push(m.mood_score);
     }
-    if (yes.length < 2 || no.length < 2) return;
+    if (yes.length < MIN_COMPARE_DAYS || no.length < MIN_COMPARE_DAYS) return;
     const withLabel = t(withLabelKey);
     const withoutLabel = t(withoutLabelKey);
     out.push({

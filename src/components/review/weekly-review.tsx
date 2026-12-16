@@ -269,7 +269,7 @@ export function WeeklyReviewView({ review, today, prevWeek, nextWeek, goalCheck,
                 return <button key={goal.key} type="button" role="radio" aria-checked={on} disabled={pending} onClick={() => pick(goal)}
                   className={`flex min-h-[60px] items-center gap-3 rounded-2xl px-3.5 py-2.5 text-start transition ${on ? "border-[1.5px] border-accent bg-accent-soft" : "border border-border bg-[color-mix(in_srgb,var(--foreground)_3%,transparent)] hover:bg-surface-muted"}`} data-review-goal={goal.key}>
                   <span className={`h-[18px] w-[18px] shrink-0 rounded-full ${on ? "border-[5px] border-accent" : "border-2 border-foreground-muted/50"}`} />
-                  <span><span className="block text-sm font-bold">{f.goalLabel(goal)}</span><span className="mt-0.5 block text-xs text-foreground-muted">{r(`goal.whys.${goal.key}`)}</span></span>
+                  <span><span className="block text-sm font-bold">{f.goalLabel(goal)}</span><span className="mt-0.5 block text-xs text-foreground-muted">{goal.key === "sport" && week.sport.sessions < goal.target ? r("goal.whys.sportUp", { done: week.sport.sessions, missing: goal.target - week.sport.sessions }) : r(`goal.whys.${goal.key}`)}</span></span>
                 </button>;
               })}
             </div>

@@ -170,8 +170,10 @@ export function HabitCardV2({ habit, logs: serverLogs, today, onEdit, onDragStar
         <div className="relative grid grid-cols-7 gap-1">
           {week.map((date) => {
             const state = dayState(habit, logs.get(date), date, today);
-            const tappable = date < today && state !== "off";
-            const label = v("dayLabel", { day: dayName(date), state: v(`states.${state}`) });
+            // A due weekday before the habit was created is not "not planned": it can be caught up.
+            const beforeStart = state === "off" && date < habit.created_at.slice(0, 10) && habit.scheduled_days.includes(isoWeekday(date)) && kind !== "avoid";
+            const tappable = date < today && (state !== "off" || beforeStart);
+            const label = v("dayLabel", { day: dayName(date), state: v(beforeStart ? "states.beforeStart" : `states.${state}`) });
             return (
               <div key={date} className="flex flex-col items-center gap-1.5">
                 <span className="text-[11px]" style={{ color: date === today ? habit.color : "var(--foreground-muted)", fontWeight: date === today ? 700 : 400 }}>{t(`habits.weekdaysShort.${weekdaySlug(isoWeekday(date))}`)}</span>

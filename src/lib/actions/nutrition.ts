@@ -47,6 +47,20 @@ function validTemplateItems(items: unknown): items is TemplateItemInput[] {
     NUTRIENT_FIELDS.every((field) => isFiniteInRange(item[field], 0, 100_000)));
 }
 
+const SEED_BY_NAME = new Map([...DEFAULT_FOODS, ...DEFAULT_DRINKS].map((food) => [food.name.toLowerCase(), food]));
+const SECONDARY = ["fiber", "sugar", "sodium", "caffeine"] as const;
+type Secondary = Record<(typeof SECONDARY)[number], number>;
+const round1 = (n: number) => Math.round(n * 10) / 10;
+
+/** For a built-in food, every secondary nutrient left at 0 takes the reference value (per 100 g/ml). */
+function fillFromSeed(name: string, quantity: number, values: Secondary): Secondary {
+  const seed = SEED_BY_NAME.get(name.trim().toLowerCase());
+  if (!seed) return values;
+  const out = { ...values };
+  for (const field of SECONDARY) if (!(out[field] > 0) && (seed[field] ?? 0) > 0) out[field] = round1(((seed[field] ?? 0) * quantity) / 100);
+  return out;
+}
+
 export async function logMeal(formData: FormData): Promise<ActionResult> {
   const food_name = String(formData.get("food_name") ?? "").trim();
   const icon = String(formData.get("icon") ?? "🍽️").trim() || "🍽️";
@@ -76,6 +90,9 @@ export async function logMeal(formData: FormData): Promise<ActionResult> {
   } = await supabase.auth.getUser();
   if (!user) return fail(NOT_SIGNED_IN);
 
+  // A built-in food copied before sugar/fiber/sodium/caffeine existed sends 0 for them.
+  const filled = fillFromSeed(food_name, quantity_grams, { fiber, sugar, sodium, caffeine });
+
   const { error: error } = await supabase.from("meal_entries").insert({
     user_id: user.id,
     entry_date,
@@ -87,10 +104,7 @@ export async function logMeal(formData: FormData): Promise<ActionResult> {
     protein,
     carbs,
     fat,
-    fiber,
-    sugar,
-    sodium,
-    caffeine,
+    ...filled,
     unit,
   });
   if (error) return dbFail(error);
@@ -357,37 +371,50 @@ export async function resyncFoodDefaults(): Promise<ResyncResult> {
     return { updated: 0, error: "Impossible de charger les aliments." };
   }
 
-  const seedByName = new Map(
-    [...DEFAULT_FOODS, ...DEFAULT_DRINKS].map((f) => [f.name.toLowerCase(), f])
-  );
-
-  const stale = (existing ?? []).filter(
-    (f) => f.fiber === 0 && f.sugar === 0 && f.sodium === 0 && f.caffeine === 0 && seedByName.has(f.name.toLowerCase())
-  );
-  if (stale.length === 0) return { updated: 0, error: null };
+  // Per field: a built-in food can have its sodium filled in and still miss its sugar.
+  const stale = (existing ?? []).flatMap((food) => {
+    const seed = SEED_BY_NAME.get(food.name.toLowerCase());
+    if (!seed) return [];
+    const patch: Partial<Secondary> = {};
+    for (const field of SECONDARY) if (!(Number(food[field]) > 0) && (seed[field] ?? 0) > 0) patch[field] = seed[field];
+    return Object.keys(patch).length ? [{ food, seed, patch }] : [];
+  });
 
   const results = await Promise.all(
-    stale.map((f) => {
-      const seed = seedByName.get(f.name.toLowerCase())!;
-      return supabase
+    stale.map(({ food, seed, patch }) =>
+      supabase
         .from("foods")
         .update({
-          fiber: seed.fiber ?? 0,
-          sugar: seed.sugar ?? 0,
-          sodium: seed.sodium ?? 0,
-          caffeine: seed.caffeine ?? 0,
-          unit: seed.unit ?? "g",
-          portion_label: f.portion_grams ? undefined : seed.portion_label ?? null,
-          portion_grams: f.portion_grams ? undefined : seed.portion_grams ?? null,
+          ...patch,
+          portion_label: food.portion_grams ? undefined : seed.portion_label ?? null,
+          portion_grams: food.portion_grams ? undefined : seed.portion_grams ?? null,
         })
-        .eq("id", f.id);
-    })
+        .eq("id", food.id)
+    )
   );
   const failed = results.find((r) => r.error);
   if (failed?.error) return { updated: 0, error: "Impossible de mettre à jour les aliments par défaut." };
 
-  revalidatePath("/nutrition");
-  return { updated: stale.length, error: null };
+  // Meals already logged from such a food keep their 0 otherwise, and skew the day's totals.
+  let meals;
+  try {
+    meals = await fetchAllRows((from, to) => supabase.from("meal_entries")
+      .select("id, food_name, quantity_grams, fiber, sugar, sodium, caffeine").eq("user_id", user.id).order("id").range(from, to));
+  } catch {
+    return { updated: stale.length, error: "Impossible de charger les repas." };
+  }
+  const mealFixes = (meals ?? []).flatMap((meal) => {
+    const values = { fiber: Number(meal.fiber), sugar: Number(meal.sugar), sodium: Number(meal.sodium), caffeine: Number(meal.caffeine) };
+    const next = fillFromSeed(meal.food_name, Number(meal.quantity_grams), values);
+    const patch: Partial<Secondary> = {};
+    for (const field of SECONDARY) if (next[field] !== values[field]) patch[field] = next[field];
+    return Object.keys(patch).length ? [{ id: meal.id, patch }] : [];
+  });
+  const mealResults = await Promise.all(mealFixes.map(({ id, patch }) => supabase.from("meal_entries").update(patch).eq("id", id).eq("user_id", user.id)));
+  if (mealResults.some((r) => r.error)) return { updated: stale.length, error: "Impossible de corriger les anciens repas." };
+
+  if (stale.length || mealFixes.length) revalidatePath("/nutrition");
+  return { updated: stale.length + mealFixes.length, error: null };
 }
 
 export async function updateGoalsManually(formData: FormData): Promise<ActionResult> {

@@ -20,9 +20,12 @@ function input(overrides = {}) {
       { id: "w1", workout_date: day(1), duration_minutes: 40, discipline: "running" },
       { id: "w2", workout_date: day(3), duration_minutes: 50, discipline: "strength" },
       { id: "w3", workout_date: day(-4), duration_minutes: 30, discipline: "running" },
+      // Two weeks back: enough sport days (4) for the sport and mood fact, outside both weeks.
+      { id: "w4", workout_date: day(-10), duration_minutes: 45, discipline: "strength" },
+      { id: "w5", workout_date: day(-12), duration_minutes: 35, discipline: "running" },
     ],
     runs: [{ workout_id: "w1", distance_km: "6.25" }, { workout_id: "w3", distance_km: 5 }],
-    moods: [[0, 2], [1, 4], [2, 3], [3, 5], [4, 3], [5, 4], [6, 3], [-6, 2], [-4, 4], [-2, 3]].map(([o, s]) => ({ entry_date: day(o), mood_score: s })),
+    moods: [[0, 2], [1, 4], [2, 3], [3, 5], [4, 3], [5, 4], [6, 3], [-6, 2], [-4, 4], [-2, 3], [-10, 5], [-12, 4]].map(([o, s]) => ({ entry_date: day(o), mood_score: s })),
     meals: [[0, 2000, 120], [1, 2200, 110], [2, 2100, 105], [5, 1900, 60], [6, 2000, 70], [-1, 1800, 65], [-2, 1900, 60]].map(([o, calories, protein]) => ({ entry_date: day(o), calories, protein })),
     sleep: [[0, "01:00:00", 340], [1, "23:30:00", 460], [2, "23:10:00", 470], [3, "00:40:00", 380], [4, "23:20:00", 330], [5, "00:50:00", 360], [6, "23:40:00", 450]].map(([o, bedtime, duration_minutes]) => ({ wake_date: day(o), bedtime, duration_minutes })),
     goals: { calories: 2300, protein: 100, sportWeekly: 3 },

@@ -5,6 +5,7 @@
  */
 import { addDays, dayState, indexLogs, isFlexible, tally, weekStart, type HabitLite, type LogLite } from "@/lib/habits-v2";
 import { beforeMidnight, bedtimeOffset } from "@/lib/sleep";
+import { MIN_COMPARE_DAYS } from "@/lib/mood-insights";
 
 export type ReviewInput = {
   /** Monday of the reviewed week. */
@@ -186,7 +187,7 @@ function insights(input: ReviewInput, start: string): Insight[] {
   const sportDays = new Set(input.workouts.filter((w) => inRange(w.workout_date, from, to)).map((w) => w.workout_date));
   const withSport = moods.filter((m) => sportDays.has(m.entry_date)).map((m) => m.mood_score);
   const without = moods.filter((m) => !sportDays.has(m.entry_date)).map((m) => m.mood_score);
-  if (withSport.length >= 2 && without.length >= 2) {
+  if (withSport.length >= MIN_COMPARE_DAYS && without.length >= MIN_COMPARE_DAYS) {
     const a = avg(withSport)!, b = avg(without)!;
     if (Math.abs(a - b) >= 0.4) found.push({ insight: { key: "sportMood", withSport: round1(a), without: round1(b) }, strength: Math.abs(a - b) / 4 });
   }
@@ -195,7 +196,7 @@ function insights(input: ReviewInput, start: string): Insight[] {
   const moodBy = new Map(moods.map((m) => [m.entry_date, m.mood_score]));
   const enough = nights.filter((s) => s.duration_minutes >= 420 && moodBy.has(s.wake_date)).map((s) => moodBy.get(s.wake_date)!);
   const short = nights.filter((s) => s.duration_minutes < 420 && moodBy.has(s.wake_date)).map((s) => moodBy.get(s.wake_date)!);
-  if (enough.length >= 2 && short.length >= 2) {
+  if (enough.length >= MIN_COMPARE_DAYS && short.length >= MIN_COMPARE_DAYS) {
     const a = avg(enough)!, b = avg(short)!;
     if (a - b >= 0.4) found.push({ insight: { key: "sleepMood", enough: round1(a), short: round1(b) }, strength: (a - b) / 4 });
   }

@@ -10,6 +10,7 @@ import { ConfirmDeleteButton } from "@/components/ui/confirm-delete-button";
 import { WeeklyLineChart } from "@/components/charts/weekly-line-chart";
 import { useLanguage, useT } from "@/components/language-provider";
 import type { WeightLog } from "@/types/database";
+import { formatLocalizedNumber } from "@/lib/format-date";
 
 const DATE_FNS_LOCALES = { fr, en: enUS, ar: arSA };
 
@@ -17,6 +18,7 @@ export function WeightTracker({ logs }: { logs: WeightLog[] }) {
   const t = useT();
   const { language } = useLanguage();
   const dateLocale = DATE_FNS_LOCALES[language];
+  const kg = (value: number) => formatLocalizedNumber(value, language, 1);
   const [pending, startTransition] = useTransition();
   const run = useActionToast();
   const [resetKey, setResetKey] = useState(0);
@@ -36,7 +38,7 @@ export function WeightTracker({ logs }: { logs: WeightLog[] }) {
         <p className="text-xs font-semibold uppercase tracking-wide text-foreground-muted">{t("nutrition.weight.heading")}</p>
         {latest && (
           <span className="text-sm">
-            <strong>{latest.weight_kg} kg</strong>
+            <strong>{kg(latest.weight_kg)} kg</strong>
             <AnimatePresence>
               {diff !== null && diff !== 0 && (
                 <motion.span
@@ -46,8 +48,8 @@ export function WeightTracker({ logs }: { logs: WeightLog[] }) {
                   className="ml-1.5 inline-block"
                   style={{ color: diff > 0 ? "var(--danger)" : "var(--success)" }}
                 >
-                  {diff > 0 ? "+" : ""}
-                  {diff} kg
+                  {diff > 0 ? "+" : "−"}
+                  {kg(Math.abs(diff))} kg
                 </motion.span>
               )}
             </AnimatePresence>
@@ -107,7 +109,7 @@ export function WeightTracker({ logs }: { logs: WeightLog[] }) {
                 key={l.id}
                 className="flex items-center gap-1.5 rounded-full border border-weight/40 bg-surface-muted px-2.5 py-1 text-[11px] text-foreground-muted"
               >
-                {format(new Date(l.entry_date), "d MMM", { locale: dateLocale })} · {l.weight_kg}kg
+                {format(new Date(l.entry_date), "d MMM", { locale: dateLocale })} · {kg(l.weight_kg)} kg
                 <ConfirmDeleteButton
                   disabled={pending}
                   onConfirm={() =>

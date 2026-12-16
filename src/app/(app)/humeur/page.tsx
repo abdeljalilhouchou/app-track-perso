@@ -71,8 +71,9 @@ export default async function HumeurPage({ searchParams }: { searchParams: Promi
   }
 
   const recentMoods = allEntries.filter((e) => e.entry_date >= since120);
+  // Same 30-day window as Home, so "sport and mood" reads the same on both screens.
   const insights = buildMoodInsights({
-    moods: recentMoods,
+    moods: allEntries.filter((e) => e.entry_date >= since30),
     workoutDates: new Set(workouts.map((w) => w.workout_date)),
     facts,
     waterByDate: new Map(waterLogs.map((w) => [w.entry_date, w.ml])),
@@ -115,11 +116,11 @@ export default async function HumeurPage({ searchParams }: { searchParams: Promi
 
       {hasEntries ? (
         <>
-          <MoodStats periods={periods} streak={streak} t={t} />
+          <MoodStats periods={periods} streak={streak} t={t} language={language} />
 
           <div className="grid gap-4 lg:grid-cols-2">
             <MoodTrend today={today} entries={recentMoods.map((e) => ({ date: e.entry_date, mood: e.mood_score, energy: e.energy_level }))} />
-            <MoodFactors effects={effects} t={t} />
+            <MoodFactors effects={effects} t={t} language={language} />
           </div>
 
           <div className="grid gap-4 lg:grid-cols-2">
@@ -127,7 +128,7 @@ export default async function HumeurPage({ searchParams }: { searchParams: Promi
               today={today}
               days={allEntries.filter((e) => e.entry_date >= since365).map((e) => ({ date: e.entry_date, mood: e.mood_score, energy: e.energy_level, notes: e.notes }))}
             />
-            <WeekdayBars data={weekdays} t={t} />
+            <WeekdayBars data={weekdays} t={t} language={language} />
           </div>
 
           <MoodInsights insights={insights} t={t} />

@@ -77,6 +77,28 @@ export async function createHabit(formData: FormData): Promise<ActionResult> {
     .eq("user_id", user.id);
   if (countError) return dbFail(countError);
 
+  // Re-creating a paused habit by name brings the paused one back with its whole
+  // history, instead of starting a twin whose streak begins at zero.
+  const { data: pausedTwins, error: twinError } = await supabase
+    .from("habits")
+    .select("id, name")
+    .eq("user_id", user.id)
+    .eq("archived", true);
+  if (twinError) return dbFail(twinError);
+  const twin = pausedTwins?.find((habit) => habit.name.trim().toLowerCase() === fields.name.toLowerCase());
+  if (twin) {
+    const { color, ...rest } = fields;
+    const { error: resumeError } = await supabase
+      .from("habits")
+      .update({ ...rest, ...(color ? { color } : {}), archived: false, paused_at: null, position: count ?? 0 })
+      .eq("id", twin.id)
+      .eq("user_id", user.id);
+    if (resumeError) return dbFail(resumeError);
+    revalidatePath("/habits");
+    revalidatePath("/dashboard");
+    return ok;
+  }
+
   const { error } = await supabase.from("habits").insert({
     user_id: user.id,
     ...fields,
@@ -166,6 +188,53 @@ export async function resumeHabit(habitId: string): Promise<ActionResult> {
   return ok;
 }
 
+/**
+ * Folds a duplicate habit into another: its check-ins move over (days already
+ * logged on the target are kept as they are), the target starts at the older
+ * creation date so the full history counts, then the duplicate is removed.
+ */
+export async function mergeHabits(sourceId: string, targetId: string): Promise<ActionResult> {
+  if (!isUuid(sourceId) || !isUuid(targetId) || sourceId === targetId) return fail("Habitude invalide.");
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return fail(NOT_SIGNED_IN);
+
+  const { data: pair, error: pairError } = await supabase
+    .from("habits")
+    .select("id, created_at")
+    .eq("user_id", user.id)
+    .in("id", [sourceId, targetId]);
+  if (pairError) return dbFail(pairError);
+  const source = pair?.find((habit) => habit.id === sourceId);
+  const target = pair?.find((habit) => habit.id === targetId);
+  if (!source || !target) return fail("Habitude introuvable.");
+
+  const { data: logs, error: logsError } = await supabase
+    .from("habit_logs")
+    .select("id, habit_id, log_date")
+    .eq("user_id", user.id)
+    .in("habit_id", [sourceId, targetId]);
+  if (logsError) return dbFail(logsError);
+  const targetDates = new Set((logs ?? []).filter((log) => log.habit_id === targetId).map((log) => log.log_date));
+  const moving = (logs ?? []).filter((log) => log.habit_id === sourceId && !targetDates.has(log.log_date)).map((log) => log.id);
+
+  for (let i = 0; i < moving.length; i += 200) {
+    const { error } = await supabase.from("habit_logs").update({ habit_id: targetId }).eq("user_id", user.id).in("id", moving.slice(i, i + 200));
+    if (error) return dbFail(error);
+  }
+  if (source.created_at < target.created_at) {
+    const { error } = await supabase.from("habits").update({ created_at: source.created_at }).eq("id", targetId).eq("user_id", user.id);
+    if (error) return dbFail(error);
+  }
+  const { error: deleteError } = await supabase.from("habits").delete().eq("id", sourceId).eq("user_id", user.id);
+  if (deleteError) return dbFail(deleteError);
+
+  revalidatePath("/habits");
+  revalidatePath(`/habits/${targetId}`);
+  revalidatePath("/dashboard");
+  return ok;
+}
+
 export async function toggleHabitLog(habitId: string, date: string): Promise<ActionResult> {
   if (!isUuid(habitId) || !isValidIsoDate(date)) return fail("Date ou habitude invalide.");
   const supabase = await createClient();
@@ -174,7 +243,7 @@ export async function toggleHabitLog(habitId: string, date: string): Promise<Act
   } = await supabase.auth.getUser();
   if (!user) return fail(NOT_SIGNED_IN);
 
-  const { data: habit, error: habitError } = await supabase.from("habits").select("id, kind, goal_value")
+  const { data: habit, error: habitError } = await supabase.from("habits").select("id, kind, goal_value, created_at")
     .eq("id", habitId).eq("user_id", user.id).maybeSingle();
   if (habitError) return dbFail(habitError);
   if (!habit) return fail("Habitude introuvable.");
@@ -194,6 +263,12 @@ export async function toggleHabitLog(habitId: string, date: string): Promise<Act
   } else {
     const { error: error7 } = await supabase.from("habit_logs").insert({ habit_id: habitId, user_id: user.id, log_date: date, value: habit.kind === "count" ? habit.goal_value : null });
     if (error7) return dbFail(error7);
+    // Catching up a day from before the habit existed: the habit now starts that day,
+    // otherwise the check-in would be stored but never counted.
+    if (date < habit.created_at.slice(0, 10)) {
+      const { error: startError } = await supabase.from("habits").update({ created_at: `${date}T12:00:00Z` }).eq("id", habitId).eq("user_id", user.id);
+      if (startError) return dbFail(startError);
+    }
   }
 
   revalidatePath("/habits");
