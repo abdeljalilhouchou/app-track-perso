@@ -103,6 +103,7 @@ export const moodFr = {
   },
   insights: {
     higher: "Ton humeur est plus haute {withLabel} ({scores}). Continue comme ça !",
+    higherNeutral: "Ton humeur est un peu plus haute {withLabel} ({scores}), mais ça ne veut pas dire que ça en est la cause.",
     lower: "Ton humeur est un peu plus basse {withLabel} ({scores}) que {withoutLabel}.",
     noLink: "Pas de lien net pour l'instant entre ton humeur et ce critère ({scores}).",
     daysCompared: "({yes} vs {no} jours)",
@@ -229,6 +230,7 @@ export const moodEn = {
   },
   insights: {
     higher: "Your mood is higher {withLabel} ({scores}). Keep it up!",
+    higherNeutral: "Your mood is a bit higher {withLabel} ({scores}), but that does not mean it is the cause.",
     lower: "Your mood is a bit lower {withLabel} ({scores}) than {withoutLabel}.",
     noLink: "No clear link yet between your mood and this factor ({scores}).",
     daysCompared: "({yes} vs {no} days)",
@@ -354,6 +356,7 @@ export const moodAr = {
   },
   insights: {
     higher: "مزاجك أفضل {withLabel} ({scores}). واصل على هذا النحو!",
+    higherNeutral: "مزاجك أفضل قليلًا {withLabel} ({scores})، لكن هذا لا يعني أنه السبب.",
     lower: "مزاجك أقل قليلًا {withLabel} ({scores}) وليس {withoutLabel}.",
     noLink: "لا يوجد رابط واضح حتى الآن بين مزاجك وهذا العامل ({scores}).",
     daysCompared: "({yes} مقابل {no} أيام)",

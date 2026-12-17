@@ -178,15 +178,28 @@ function score(week: Omit<WeekFigures, "score">, goals: ReviewInput["goals"]) {
   return parts.length ? Math.round(avg(parts)!) : null;
 }
 
+/**
+ * The days the "sport and mood" fact compares. For the week just finished (or the current
+ * one) it is the same 30 days as on Home and in Mood, up to today, so the three screens
+ * give the same figures; an older week looks at the 30 days ending with it.
+ */
+export function sportMoodWindow(start: string, today: string) {
+  const end = addDays(start, 6);
+  const to = end >= addDays(today, -7) ? today : end;
+  return { from: addDays(to, -30), to };
+}
+
 /** Facts from the last four weeks, strongest first. Each needs enough days on both sides. */
 function insights(input: ReviewInput, start: string): Insight[] {
   const from = addDays(start, -21), to = addDays(start, 6);
   const found: { insight: Insight; strength: number }[] = [];
   const moods = input.moods.filter((m) => inRange(m.entry_date, from, to));
 
-  const sportDays = new Set(input.workouts.filter((w) => inRange(w.workout_date, from, to)).map((w) => w.workout_date));
-  const withSport = moods.filter((m) => sportDays.has(m.entry_date)).map((m) => m.mood_score);
-  const without = moods.filter((m) => !sportDays.has(m.entry_date)).map((m) => m.mood_score);
+  const window = sportMoodWindow(start, input.today);
+  const windowMoods = input.moods.filter((m) => inRange(m.entry_date, window.from, window.to));
+  const sportDays = new Set(input.workouts.filter((w) => inRange(w.workout_date, window.from, window.to)).map((w) => w.workout_date));
+  const withSport = windowMoods.filter((m) => sportDays.has(m.entry_date)).map((m) => m.mood_score);
+  const without = windowMoods.filter((m) => !sportDays.has(m.entry_date)).map((m) => m.mood_score);
   if (withSport.length >= MIN_COMPARE_DAYS && without.length >= MIN_COMPARE_DAYS) {
     const a = avg(withSport)!, b = avg(without)!;
     if (Math.abs(a - b) >= 0.4) found.push({ insight: { key: "sportMood", withSport: round1(a), without: round1(b) }, strength: Math.abs(a - b) / 4 });

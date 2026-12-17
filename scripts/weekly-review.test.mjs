@@ -108,3 +108,10 @@ test("the week in progress is not finished and counts only the days so far", () 
   assert.equal(r.finished, false);
   assert.ok(r.week.days.filter((d) => d.date > today).every((d) => d.habitsDone === 0));
 });
+
+test("sport and mood use Home's 30 days for the latest week, the week's own 30 days before", () => {
+  // Week of 7-13 Dec 2026 reviewed on 17 Dec: same window as Home (today - 30 .. today).
+  assert.deepEqual(review.sportMoodWindow("2026-12-07", "2026-12-17"), { from: "2026-11-17", to: "2026-12-17" });
+  // An older week: the 30 days ending with it.
+  assert.deepEqual(review.sportMoodWindow("2026-11-02", "2026-12-17"), { from: "2026-10-09", to: "2026-11-08" });
+});

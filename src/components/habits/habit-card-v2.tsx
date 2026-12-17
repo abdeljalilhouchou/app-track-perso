@@ -170,15 +170,17 @@ export function HabitCardV2({ habit, logs: serverLogs, today, onEdit, onDragStar
         <div className="relative grid grid-cols-7 gap-1">
           {week.map((date) => {
             const state = dayState(habit, logs.get(date), date, today);
-            // A due weekday before the habit was created is not "not planned": it can be caught up.
-            const beforeStart = state === "off" && date < habit.created_at.slice(0, 10) && habit.scheduled_days.includes(isoWeekday(date)) && kind !== "avoid";
-            const tappable = date < today && (state !== "off" || beforeStart);
-            const label = v("dayLabel", { day: dayName(date), state: v(beforeStart ? "states.beforeStart" : `states.${state}`) });
+            // "Off" also covers a past open day of a flexible habit and a day before the habit
+            // existed: neither is "not planned", and both can be caught up.
+            const catchable = state === "off" && date < today && habit.scheduled_days.includes(isoWeekday(date)) && kind !== "avoid";
+            const beforeStart = catchable && date < habit.created_at.slice(0, 10);
+            const tappable = date < today && (state !== "off" || catchable);
+            const label = v("dayLabel", { day: dayName(date), state: v(beforeStart ? "states.beforeStart" : catchable ? "states.notChecked" : `states.${state}`) });
             return (
               <div key={date} className="flex flex-col items-center gap-1.5">
                 <span className="text-[11px]" style={{ color: date === today ? habit.color : "var(--foreground-muted)", fontWeight: date === today ? 700 : 400 }}>{t(`habits.weekdaysShort.${weekdaySlug(isoWeekday(date))}`)}</span>
                 {tappable ? (
-                  <button type="button" aria-label={label} aria-expanded={picked === date} onClick={() => setPicked(picked === date ? null : date)} style={stateStyle(state, date)} data-habit-day={date} data-state={state}>{mark(state)}</button>
+                  <button type="button" aria-label={label} aria-expanded={picked === date} onClick={() => setPicked(picked === date ? null : date)} style={stateStyle(catchable ? "pending" : state, date)} data-habit-day={date} data-state={catchable ? "open" : state}>{catchable ? "" : mark(state)}</button>
                 ) : (
                   <span role="img" aria-label={label} style={stateStyle(state, date)} data-habit-day={date} data-state={state}>{mark(state)}</span>
                 )}

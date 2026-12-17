@@ -3,7 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getCurrentUser } from "@/lib/supabase/read-context";
 import { fetchAllRows } from "@/lib/paging";
 import { addDays, weekStart } from "@/lib/habits-v2";
-import { buildWeeklyReview, evaluateGoal, isGoal, lastWeekStart, parseWeekStart, type Goal } from "@/lib/weekly-review";
+import { buildWeeklyReview, evaluateGoal, isGoal, lastWeekStart, parseWeekStart, sportMoodWindow, type Goal } from "@/lib/weekly-review";
 import { WeeklyReviewView } from "@/components/review/weekly-review";
 
 const CHUNK = 80;
@@ -20,6 +20,10 @@ export default async function BilanPage({ searchParams }: { searchParams: Promis
   // Four weeks for the facts; the week before is among them.
   const from = addDays(start, -21);
   const goalWeek = addDays(start, 7);
+  // Sport and mood use the same 30 days as Home and Mood: workouts and moods reach further.
+  const window = sportMoodWindow(start, today);
+  const moodFrom = window.from < from ? window.from : from;
+  const moodTo = window.to > end ? window.to : end;
   const uid = user.id;
 
   const [profileResult, habits, habitLogs, workouts, moods, meals, sleepResult, goalsResult] = await Promise.all([
@@ -28,9 +32,9 @@ export default async function BilanPage({ searchParams }: { searchParams: Promis
     fetchAllRows((f, t) => supabase.from("habit_logs").select("habit_id, log_date, value, is_joker").eq("user_id", uid)
       .gte("log_date", from).lte("log_date", end).order("log_date").order("habit_id").range(f, t)),
     fetchAllRows((f, t) => supabase.from("workouts").select("id, workout_date, duration_minutes, discipline").eq("user_id", uid)
-      .gte("workout_date", from).lte("workout_date", end).order("workout_date").order("id").range(f, t)),
+      .gte("workout_date", moodFrom).lte("workout_date", moodTo).order("workout_date").order("id").range(f, t)),
     fetchAllRows((f, t) => supabase.from("mood_entries").select("entry_date, mood_score, id").eq("user_id", uid)
-      .gte("entry_date", from).lte("entry_date", end).order("entry_date").order("id").range(f, t)),
+      .gte("entry_date", moodFrom).lte("entry_date", moodTo).order("entry_date").order("id").range(f, t)),
     fetchAllRows((f, t) => supabase.from("meal_entries").select("entry_date, calories, protein, id").eq("user_id", uid)
       .gte("entry_date", from).lte("entry_date", end).order("entry_date").order("id").range(f, t)),
     supabase.from("sleep_logs").select("wake_date, bedtime, duration_minutes").eq("user_id", uid).gte("wake_date", from).lte("wake_date", end),
@@ -39,7 +43,7 @@ export default async function BilanPage({ searchParams }: { searchParams: Promis
   if (profileResult.error) throw new Error("Impossible de charger le profil.");
 
   // Distances of the runs, by chunks of workout ids.
-  const runIds = workouts.filter((w) => w.discipline === "running").map((w) => w.id);
+  const runIds = workouts.filter((w) => w.discipline === "running" && w.workout_date >= from && w.workout_date <= end).map((w) => w.id);
   const runs: { workout_id: string; distance_km: number }[] = [];
   for (let i = 0; i < runIds.length; i += CHUNK) {
     const { data } = await supabase.from("running_sessions").select("workout_id, distance_km").eq("user_id", uid).in("workout_id", runIds.slice(i, i + CHUNK));

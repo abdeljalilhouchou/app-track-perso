@@ -27,11 +27,13 @@ export function moodDiffText(withLabel: string, without: string, a: number, b: n
   return `Pas de lien net pour l'instant entre ton humeur et ce critère (${scores}).`;
 }
 
-function moodDiffTextT(t: Translator, withLabel: string, withoutLabel: string, a: number, b: number) {
+/** `habit` is "bad" for criteria to keep low (too much sugar, caffeine): a higher mood
+ * on those days is stated plainly, never cheered on. */
+function moodDiffTextT(t: Translator, withLabel: string, withoutLabel: string, a: number, b: number, habit: "good" | "bad" = "good") {
   const diff = a - b;
   // t() writes the decimals the reader's way ("4,3" in French, "4.3" in English).
   const scores = t("mood.insights.scores", { a: round1(a), b: round1(b) });
-  if (diff > 0.3) return t("mood.insights.higher", { withLabel, scores });
+  if (diff > 0.3) return t(habit === "bad" ? "mood.insights.higherNeutral" : "mood.insights.higher", { withLabel, scores });
   if (diff < -0.3) return t("mood.insights.lower", { withLabel, withoutLabel, scores });
   return t("mood.insights.noLink", { scores });
 }
@@ -107,7 +109,8 @@ export function buildMoodInsights(input: {
     color: string,
     withLabelKey: string,
     withoutLabelKey: string,
-    predicate: (date: string) => boolean | null
+    predicate: (date: string) => boolean | null,
+    habit: "good" | "bad" = "good"
   ) {
     const yes: number[] = [];
     const no: number[] = [];
@@ -123,7 +126,7 @@ export function buildMoodInsights(input: {
       icon,
       title: t(titleKey),
       color,
-      text: `${moodDiffTextT(t, withLabel, withoutLabel, avg(yes)!, avg(no)!)} ${t("mood.insights.daysCompared", {
+      text: `${moodDiffTextT(t, withLabel, withoutLabel, avg(yes)!, avg(no)!, habit)} ${t("mood.insights.daysCompared", {
         yes: yes.length,
         no: no.length,
       })}`,
@@ -163,7 +166,8 @@ export function buildMoodInsights(input: {
     (d) => {
       const f = input.facts.get(d);
       return f?.hasMeals ? f.sugar > input.goals.sugarLimit : null;
-    }
+    },
+    "bad"
   );
 
   compare(
@@ -175,7 +179,8 @@ export function buildMoodInsights(input: {
     (d) => {
       const f = input.facts.get(d);
       return f?.hasMeals ? f.caffeine >= input.goals.caffeineLimit * 0.5 : null;
-    }
+    },
+    "bad"
   );
 
   compare(

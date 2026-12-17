@@ -28,7 +28,7 @@ export const habitsFr = {
       cleanDays: "jours sans", record: "Record : {count} jours", slipped: "J’ai craqué", undoSlip: "Annuler", slippedToday: "Craqué aujourd’hui : la série repart demain.",
       catchUpQuestion: "{day} oublié ?", catchUp: "Rattraper", joker: "Joker", uncheck: "Décocher",
       checkedToast: "« {name} » cochée", uncheckedToast: "« {name} » décochée", countSaved: "{value} / {goal} {unit}", slipToast: "Noté. Une nouvelle série commence.", jokerToast: "Joker utilisé : la série est protégée.",
-      dayLabel: "{day}, {state}", states: { done: "fait", joker: "joker", partial: "en partie", missed: "manqué", pending: "à faire", off: "non prévu", slip: "craqué", beforeStart: "avant sa création, touche pour rattraper" },
+      dayLabel: "{day}, {state}", states: { done: "fait", joker: "joker", partial: "en partie", missed: "manqué", pending: "à faire", off: "non prévu", slip: "craqué", beforeStart: "avant sa création, touche pour rattraper", notChecked: "pas coché, touche pour rattraper" },
     },
     progress: {
       periods: { p7: "7 jours", p30: "30 jours", p365: "Année" },
@@ -283,7 +283,7 @@ export const habitsEn = {
       cleanDays: "days without", record: "Record: {count} days", slipped: "I slipped", undoSlip: "Undo", slippedToday: "Slipped today: the streak restarts tomorrow.",
       catchUpQuestion: "Forgot {day}?", catchUp: "Catch up", joker: "Joker", uncheck: "Uncheck",
       checkedToast: "“{name}” checked", uncheckedToast: "“{name}” unchecked", countSaved: "{value} / {goal} {unit}", slipToast: "Noted. A new streak begins.", jokerToast: "Joker used: the streak is protected.",
-      dayLabel: "{day}, {state}", states: { done: "done", joker: "joker", partial: "partly", missed: "missed", pending: "to do", off: "not planned", slip: "slipped", beforeStart: "before it was created, tap to catch up" },
+      dayLabel: "{day}, {state}", states: { done: "done", joker: "joker", partial: "partly", missed: "missed", pending: "to do", off: "not planned", slip: "slipped", beforeStart: "before it was created, tap to catch up", notChecked: "not checked, tap to catch up" },
     },
     progress: {
       periods: { p7: "7 days", p30: "30 days", p365: "Year" },
@@ -538,7 +538,7 @@ export const habitsAr = {
       cleanDays: "أيام دون", record: "الرقم القياسي: {count} يومًا", slipped: "تعثّرت", undoSlip: "تراجع", slippedToday: "تعثّرت اليوم: تبدأ السلسلة من جديد غدًا.",
       catchUpQuestion: "نسيت {day}؟", catchUp: "استدراك", joker: "جوكر", uncheck: "إلغاء",
       checkedToast: "تم إنجاز «{name}»", uncheckedToast: "أُلغي «{name}»", countSaved: "{value} / {goal} {unit}", slipToast: "سُجّل ذلك. تبدأ سلسلة جديدة.", jokerToast: "استُعمل الجوكر: السلسلة محمية.",
-      dayLabel: "{day}، {state}", states: { done: "منجز", joker: "جوكر", partial: "جزئيًا", missed: "فائت", pending: "للإنجاز", off: "غير مخطط", slip: "تعثّر", beforeStart: "قبل إنشائها، المس للاستدراك" },
+      dayLabel: "{day}، {state}", states: { done: "منجز", joker: "جوكر", partial: "جزئيًا", missed: "فائت", pending: "للإنجاز", off: "غير مخطط", slip: "تعثّر", beforeStart: "قبل إنشائها، المس للاستدراك", notChecked: "غير مُعلَّم، المس للاستدراك" },
     },
     progress: {
       periods: { p7: "7 أيام", p30: "30 يومًا", p365: "السنة" },

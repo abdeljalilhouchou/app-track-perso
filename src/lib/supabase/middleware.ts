@@ -44,14 +44,27 @@ export async function updateSession(request: NextRequest) {
   if (!user && !isAuthRoute && !isPublicRoute && !isResetPasswordRoute) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
-    return NextResponse.redirect(url);
+    return redirectKeepingSession(url, supabaseResponse);
   }
 
   if (user && isAuthRoute) {
     const url = request.nextUrl.clone();
     url.pathname = "/dashboard";
-    return NextResponse.redirect(url);
+    return redirectKeepingSession(url, supabaseResponse);
   }
 
   return supabaseResponse;
+}
+
+/**
+ * A redirect that keeps the cookies getClaims just wrote. Refreshing a session replaces its
+ * refresh token: a redirect without the new cookies leaves the phone with the old, already
+ * used token, the next refresh is refused and the person lands back on the sign-in screen
+ * (the loop seen in the iPhone app, which often reopens on an expired session).
+ */
+function redirectKeepingSession(url: URL, from: NextResponse) {
+  const response = NextResponse.redirect(url);
+  for (const cookie of from.cookies.getAll()) response.cookies.set(cookie);
+  response.headers.set("Cache-Control", "private, no-store");
+  return response;
 }
