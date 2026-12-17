@@ -106,3 +106,12 @@ test("a note that seems to hold a secret is spotted", () => {
   assert.equal(n.looksLikeSecret("Penser à changer le mot de passe du wifi"), false);
   assert.equal(n.looksLikeSecret("Spinning: 45 min"), false);
 });
+
+test("note reminder: optional, a real time, cleared with null", () => {
+  const base = { id: "3f2a8c1e-0b7d-4e7a-9c1f-1a2b3c4d5e6f", note_date: "2026-12-17", title: "Dentiste" };
+  assert.equal("remind_at" in notes.validateNoteInput(base), false);
+  assert.equal(notes.validateNoteInput({ ...base, remind_at: "2026-12-18T08:30:00.000Z" }).remind_at, "2026-12-18T08:30:00.000Z");
+  assert.equal(notes.validateNoteInput({ ...base, remind_at: null }).remind_at, null);
+  assert.equal(notes.validateNoteInput({ ...base, remind_at: "demain" }), null);
+  assert.equal(notes.parseRemindAt("2040-01-01T00:00:00Z", Date.parse("2026-12-17T00:00:00Z")), null);
+});

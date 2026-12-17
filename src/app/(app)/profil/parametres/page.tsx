@@ -6,7 +6,7 @@ import { PrivacySettings } from "@/components/analytics/privacy-settings";
 import { analyticsErasable } from "@/lib/actions/privacy";
 import { ANALYTICS_KEY } from "@/lib/analytics-config";
 import { ThemeSelector } from "@/components/theme-selector";
-import { EmailSetting, IdentityCard, NameSetting, PasswordSetting, ReportSetting, SettingsRow, SettingsSection } from "@/components/account-settings";
+import { EmailSetting, IdentityCard, NameSetting, PasswordSetting, ReportSetting, SettingsRow, SettingsSection, TwoFactorSetting } from "@/components/account-settings";
 import { LanguageSelector } from "@/components/language-selector";
 import { ProfileSubpageHeader } from "@/components/profile-subpage-header";
 import { SignOutButton } from "@/components/auth/sign-out-button";
@@ -81,6 +81,7 @@ export default async function ProfilSettingsPage() {
 
       <SettingsSection id="settings-security" title={t("profile.settingsPage.securitySection")}>
         <SettingsRow className="py-2"><PasswordSetting /></SettingsRow>
+        <SettingsRow><TwoFactorSetting /></SettingsRow>
       </SettingsSection>
 
       <SettingsSection id="settings-reports" title={t("profile.settingsPage.reportsSection")}>

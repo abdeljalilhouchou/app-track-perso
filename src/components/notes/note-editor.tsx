@@ -1,15 +1,18 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { format } from "date-fns";
 import { useLanguage } from "@/components/language-provider";
 import { useToast } from "@/components/toast/toast-provider";
 import { deleteNote, saveNote } from "@/lib/actions/notes";
 import { queueable, useLocalToday } from "@/lib/offline/outbox";
 import { checklistProgress, LIMITS, looksLikeSecret, normalizeTag, NOTE_COLORS, sortItems, SUGGESTED_TAGS, validateNoteInput, type Note, type NoteColor, type NoteItem } from "@/lib/notes";
 import { PinGlyph, useDayLabel, useTagLabel } from "@/components/notes/note-ui";
+import { currentSubscription } from "@/lib/push-client";
 
-type Draft = Pick<Note, "title" | "body" | "color" | "tags" | "pinned" | "items">;
+type Draft = Pick<Note, "title" | "body" | "color" | "tags" | "pinned" | "items" | "remind_at">;
 type Status = "idle" | "saving" | "saved" | "queued" | "failed";
 
 const SWATCH: Record<NoteColor, string> = { none: "var(--surface-muted)", yellow: "var(--nt-yellow)", green: "var(--nt-green)", pink: "var(--nt-pink)", sky: "var(--nt-sky)", violet: "var(--nt-violet)" };
@@ -18,6 +21,10 @@ function makeBurst() {
   const colors = ["#34d399", "#facc15", "#38bdf8", "#f472b6", "#a78bfa"];
   return { key: Date.now(), pieces: Array.from({ length: 26 }, (_, i) => { const angle = Math.PI * (0.1 + Math.random() * 0.8); const r = 70 + Math.random() * 110; return { x: Math.cos(angle) * r, y: -Math.sin(angle) * r * 0.7, color: colors[i % colors.length] }; }) };
 }
+/** "2026-12-17T18:30" (the phone's time) from a stored ISO time, and back. */
+const toLocalInput = (iso: string) => format(new Date(iso), "yyyy-MM-dd'T'HH:mm");
+const fromLocalInput = (value: string) => { const time = new Date(value).getTime(); return Number.isFinite(time) ? new Date(time).toISOString() : null; };
+const isPast = (iso: string | null) => !!iso && Date.parse(iso) <= Date.now();
 const newItemId = () => `i${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
 const newNoteId = () => typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : "10000000-1000-4000-8000-100000000000".replace(/[018]/g, (c) => (Number(c) ^ (Math.random() * 16) >> (Number(c) / 4)).toString(16));
 
@@ -33,7 +40,13 @@ export function NoteEditor({ note, knownTags }: { note: Note | null; knownTags: 
   const today = useLocalToday();
   const date = note?.note_date ?? today;
   const dayLabel = useDayLabel(today);
-  const [draft, setDraft] = useState<Draft>(() => ({ title: note?.title ?? "", body: note?.body ?? "", color: note?.color ?? "none", tags: note?.tags ?? [], pinned: note?.pinned ?? false, items: note?.items ?? [] }));
+  const [draft, setDraft] = useState<Draft>(() => ({ title: note?.title ?? "", body: note?.body ?? "", color: note?.color ?? "none", tags: note?.tags ?? [], pinned: note?.pinned ?? false, items: note?.items ?? [], remind_at: note?.remind_at ?? null }));
+  const [reminderOpen, setReminderOpen] = useState(() => !!note?.remind_at);
+  const [noDevice, setNoDevice] = useState(false);
+  const [reminderPast, setReminderPast] = useState(() => isPast(note?.remind_at ?? null));
+  // The reminder is sent with the note only once changed: notes keep saving before migration 0035,
+  // and editing the text does not send a reminder already delivered a second time.
+  const reminderChanged = useRef(false);
   const [listOpen, setListOpen] = useState(() => (note?.items.length ?? 0) > 0);
   const [status, setStatus] = useState<Status>("idle");
   const [tagText, setTagText] = useState("");
@@ -45,12 +58,15 @@ export function NoteEditor({ note, knownTags }: { note: Note | null; knownTags: 
   const body = useRef<HTMLTextAreaElement>(null);
 
   const send = useCallback(async (next: Draft) => {
-    const input = validateNoteInput({ id, note_date: date, ...next });
+    const withReminder = reminderChanged.current;
+    const { remind_at: remindAt, ...rest } = next;
+    const input = validateNoteInput({ id, note_date: date, ...rest, ...(withReminder ? { remind_at: remindAt } : {}) });
     if (!input) { setStatus("idle"); return; }
     setStatus("saving");
     try {
       const result = await queueable({ kind: "note", input }, () => saveNote(input))();
       if (result.error) { setStatus("failed"); toast.error(result.error === "schema" ? t("notes.schema") : t("notes.error")); return; }
+      if (withReminder) reminderChanged.current = false;
       setStatus("queued" in result && result.queued ? "queued" : "saved");
       // The address stays: changing it would restart the page (and the note) while typing.
       saved.current = true;
@@ -118,6 +134,13 @@ export function NoteEditor({ note, knownTags }: { note: Note | null; knownTags: 
     setItemText("");
     setItems([...draft.items, { id: newItemId(), text, done: false }]);
   };
+  const setReminder = (remindAt: string | null) => {
+    reminderChanged.current = true;
+    change({ remind_at: remindAt });
+    setReminderPast(isPast(remindAt));
+    if (remindAt) void currentSubscription().then((subscription) => setNoDevice(!subscription)).catch(() => setNoDevice(true));
+  };
+
   const grow = () => { const el = body.current; if (el) { el.style.height = "auto"; el.style.height = `${el.scrollHeight}px`; } };
 
   const progress = checklistProgress(draft.items);
@@ -178,7 +201,22 @@ export function NoteEditor({ note, knownTags }: { note: Note | null; knownTags: 
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" aria-hidden><rect x="3" y="4" width="6" height="6" rx="1.5" /><path d="M4.5 7l1 1 2-2M13 7h8M3 15h6v6H3zM13 18h8" /></svg>
         {e("list")}
       </button>
+      <button type="button" aria-pressed={reminderOpen} onClick={() => setReminderOpen((open) => !open || !!draft.remind_at)} className="nt-chip flex items-center gap-1.5" data-note-reminder-toggle>
+        <span aria-hidden>🔔</span>
+        {draft.remind_at ? e("reminderSet", { when: new Date(draft.remind_at).toLocaleString(undefined, { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) }) : e("reminder")}
+      </button>
     </div>
+
+    {reminderOpen && <div className="space-y-2 rounded-2xl border border-border bg-surface p-3" data-note-reminder>
+      <label htmlFor="note-remind-at" className="block text-[11px] font-extrabold uppercase tracking-[.1em] text-foreground-muted">{e("reminderLabel")}</label>
+      <div className="flex items-center gap-2">
+        <input id="note-remind-at" type="datetime-local" value={draft.remind_at ? toLocalInput(draft.remind_at) : ""} onChange={(event) => setReminder(event.target.value ? fromLocalInput(event.target.value) : null)}
+          className="min-h-11 min-w-0 flex-1 rounded-2xl border border-border bg-surface px-3 text-[16px] outline-none focus:border-[var(--nt-accent)]" data-note-remind-at />
+        {draft.remind_at && <button type="button" onClick={() => setReminder(null)} className="min-h-11 shrink-0 px-3 text-sm font-semibold text-foreground-muted" data-note-reminder-clear>{e("reminderClear")}</button>}
+      </div>
+      <p className="text-xs text-foreground-muted">{reminderPast ? e("reminderPast") : e("reminderHint")}</p>
+      {noDevice && <p className="text-xs font-semibold"><Link href="/profil/notifications" className="text-accent underline">{e("reminderNoDevice")}</Link></p>}
+    </div>}
 
     <fieldset className="min-w-0">
       <legend className="mb-2 px-1 text-[11px] font-extrabold uppercase tracking-[.1em] text-foreground-muted">{e("color")}</legend>

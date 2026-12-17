@@ -41,6 +41,31 @@ export async function updateSession(request: NextRequest) {
 
   const isPublicRoute = request.nextUrl.pathname === "/";
 
+  // Two-factor authentication: a session signed in with the password only (aal1) of an account
+  // with a verified factor sees nothing but the code screen. Read from the session cookie, no
+  // network call. The database enforces the same rule (migration 0036).
+  const isVerificationRoute = request.nextUrl.pathname.startsWith("/verification");
+  if (user) {
+    const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+    const needsCode = aal?.nextLevel === "aal2" && aal.currentLevel !== "aal2";
+    if (needsCode && !isVerificationRoute && !isPublicRoute) {
+      const url = request.nextUrl.clone();
+      url.pathname = "/verification";
+      url.search = "";
+      return redirectKeepingSession(url, supabaseResponse);
+    }
+    if (!needsCode && isVerificationRoute) {
+      const url = request.nextUrl.clone();
+      url.pathname = "/dashboard";
+      url.search = "";
+      return redirectKeepingSession(url, supabaseResponse);
+    }
+  } else if (isVerificationRoute) {
+    const url = request.nextUrl.clone();
+    url.pathname = "/login";
+    return redirectKeepingSession(url, supabaseResponse);
+  }
+
   if (!user && !isAuthRoute && !isPublicRoute && !isResetPasswordRoute) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";

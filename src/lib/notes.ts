@@ -13,8 +13,19 @@ export type NoteItem = { id: string; text: string; done: boolean };
 export type Note = {
   id: string; title: string; body: string; color: NoteColor; tags: string[]; pinned: boolean;
   items: NoteItem[]; note_date: string; created_at: string; updated_at: string;
+  /** When to send the reminder (ISO time), null without one. Needs migration 0035. */
+  remind_at: string | null;
 };
-export type NoteInput = Pick<Note, "id" | "title" | "body" | "color" | "tags" | "pinned" | "items" | "note_date">;
+/** remind_at is sent only when the note has or had a reminder, so notes keep saving before migration 0035. */
+export type NoteInput = Pick<Note, "id" | "title" | "body" | "color" | "tags" | "pinned" | "items" | "note_date"> & { remind_at?: string | null };
+
+/** A reminder time as stored (ISO, UTC), or null when the value is not a real time within ±2 years. */
+export function parseRemindAt(value: unknown, now = Date.now()): string | null {
+  if (typeof value !== "string" || value.length > 40) return null;
+  const time = Date.parse(value);
+  if (!Number.isFinite(time) || Math.abs(time - now) > 2 * 366 * 86400000) return null;
+  return new Date(time).toISOString();
+}
 
 const isColor = (value: unknown): value is NoteColor => typeof value === "string" && (NOTE_COLORS as readonly string[]).includes(value);
 export const isNoteId = (value: unknown): value is string => typeof value === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
@@ -40,6 +51,7 @@ export function toNote(row: Record<string, unknown>): Note {
     tags: Array.isArray(row.tags) ? [...new Set(row.tags.filter((tag): tag is string => typeof tag === "string").map(normalizeTag).filter(Boolean))].slice(0, LIMITS.tags) : [],
     pinned: row.pinned === true, items: toItems(row.items), note_date: String(row.note_date ?? ""),
     created_at: String(row.created_at ?? ""), updated_at: String(row.updated_at ?? row.created_at ?? ""),
+    remind_at: typeof row.remind_at === "string" ? row.remind_at : null,
   };
 }
 
@@ -62,7 +74,13 @@ export function validateNoteInput(raw: Record<string, unknown>): NoteInput | nul
   });
   if (items.length > LIMITS.items || items.some((item) => item.text.length > LIMITS.item)) return null;
   if (!title && !body.trim() && !items.length) return null;
-  return { id: raw.id, title, body, color: isColor(raw.color) ? raw.color : "none", tags, pinned: raw.pinned === true, items, note_date: raw.note_date };
+  const input: NoteInput = { id: raw.id, title, body, color: isColor(raw.color) ? raw.color : "none", tags, pinned: raw.pinned === true, items, note_date: raw.note_date };
+  if (raw.remind_at !== undefined) {
+    const remindAt = raw.remind_at === null || raw.remind_at === "" ? null : parseRemindAt(raw.remind_at);
+    if (remindAt === null && raw.remind_at !== null && raw.remind_at !== "") return null;
+    input.remind_at = remindAt;
+  }
+  return input;
 }
 
 /** How far the checklist is: done, total and share (0 to 1); null without a checklist. */

@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, useTransition, type ReactNode } from "react";
+import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { Avatar } from "@/components/avatar";
 import { changePassword, saveAvatarUrl, updateDisplayName } from "@/lib/actions/account";
@@ -304,6 +304,107 @@ export function ReportSetting({ sinceYear }: { sinceYear: number }) {
       <button type="button" disabled={pending} onClick={downloadPdf} className={`${primary} w-full`}>
         {pending ? t("profile.account.preparing") : t("profile.account.downloadPdf")}
       </button>
+      <Notice feedback={feedback} />
+    </div>
+  );
+}
+
+type Enrolling = { factorId: string; qr: string; secret: string };
+
+/**
+ * Two-factor authentication with an authenticator app (TOTP, Supabase MFA). Turning it on:
+ * scan the QR code, type one code. Turning it off needs this session to have given a code,
+ * which every session of an account with the factor has (the proxy asks for it).
+ */
+export function TwoFactorSetting() {
+  const t = useT();
+  const m = (key: string) => t(`auth.mfa.${key}`);
+  const [factorId, setFactorId] = useState<string | null | undefined>(undefined);
+  const [enrolling, setEnrolling] = useState<Enrolling | null>(null);
+  const [code, setCode] = useState("");
+  const [pending, setPending] = useState(false);
+  const [feedback, setFeedback] = useFeedback();
+
+  useEffect(() => {
+    void createClient().auth.mfa.listFactors().then(({ data }) => setFactorId(data?.totp.find((factor) => factor.status === "verified")?.id ?? null)).catch(() => setFactorId(null));
+  }, []);
+
+  const start = async () => {
+    setPending(true);
+    setFeedback(null);
+    const supabase = createClient();
+    // A setup left halfway leaves an unverified factor: removed first, or enrolling again fails.
+    const { data: list } = await supabase.auth.mfa.listFactors();
+    for (const factor of list?.all ?? []) if (factor.status !== "verified") await supabase.auth.mfa.unenroll({ factorId: factor.id });
+    const { data, error } = await supabase.auth.mfa.enroll({ factorType: "totp", friendlyName: `track.perso ${new Date().toISOString().slice(0, 10)}` });
+    setPending(false);
+    if (error || !data) return setFeedback({ kind: "error", text: error?.code === "mfa_totp_enroll_not_enabled" || error?.code === "mfa_totp_enroll_disabled" ? m("unavailable") : m("error") });
+    setEnrolling({ factorId: data.id, qr: data.totp.qr_code, secret: data.totp.secret });
+    setCode("");
+  };
+
+  const confirm = async () => {
+    if (!enrolling || code.length !== 6) return;
+    setPending(true);
+    const { error } = await createClient().auth.mfa.challengeAndVerify({ factorId: enrolling.factorId, code });
+    setPending(false);
+    if (error) { setCode(""); return setFeedback({ kind: "error", text: m("invalid") }); }
+    setFactorId(enrolling.factorId);
+    setEnrolling(null);
+    setFeedback({ kind: "ok", text: m("enabled") });
+  };
+
+  const cancel = async () => {
+    if (enrolling) await createClient().auth.mfa.unenroll({ factorId: enrolling.factorId }).catch(() => {});
+    setEnrolling(null);
+    setFeedback(null);
+  };
+
+  const disable = async () => {
+    if (!factorId || !window.confirm(m("disableConfirm"))) return;
+    setPending(true);
+    const supabase = createClient();
+    const { error } = await supabase.auth.mfa.unenroll({ factorId });
+    // The session still says aal2; refreshing keeps it in step with the factor gone.
+    if (!error) await supabase.auth.refreshSession().catch(() => {});
+    setPending(false);
+    if (error) return setFeedback({ kind: "error", text: m("error") });
+    setFactorId(null);
+    setFeedback({ kind: "ok", text: m("disabled") });
+  };
+
+  return (
+    <div className="space-y-3" data-two-factor={factorId ? "on" : "off"}>
+      <div className="flex items-start gap-3">
+        <span className="min-w-0 flex-1">
+          <span className="block text-sm font-semibold">{m("row")} {factorId && <span className="ms-1 rounded-full bg-[color-mix(in_srgb,var(--success,#10b981)_16%,transparent)] px-2 py-0.5 text-[11px] font-bold text-[var(--success,#10b981)]">✓</span>}</span>
+          <span className="block text-xs text-foreground-muted">{m(factorId ? "hintOn" : "hintOff")}</span>
+        </span>
+        {factorId === undefined ? null : factorId
+          ? <button type="button" onClick={disable} disabled={pending} className={`${outline} shrink-0`}>{m("disable")}</button>
+          : !enrolling && <button type="button" onClick={start} disabled={pending} className={`${primary} shrink-0`}>{m("enable")}</button>}
+      </div>
+
+      {enrolling && (
+        <form onSubmit={(event) => { event.preventDefault(); void confirm(); }} className="space-y-3 rounded-2xl border border-border p-3">
+          <p className="text-xs text-foreground-muted">{m("scan")}</p>
+          {/* eslint-disable-next-line @next/next/no-img-element -- an SVG data address from Supabase */}
+          <img src={enrolling.qr} alt="" width={180} height={180} className="mx-auto rounded-xl bg-white p-2" />
+          <div className="space-y-1">
+            <p className="text-[11px] font-bold uppercase tracking-wide text-foreground-muted">{m("secret")}</p>
+            <div className="flex items-center gap-2">
+              <code className="min-w-0 flex-1 break-all rounded-lg bg-surface-muted px-2 py-1.5 text-xs" dir="ltr">{enrolling.secret}</code>
+              <button type="button" className={`${outline} shrink-0`} onClick={() => void navigator.clipboard?.writeText(enrolling.secret).then(() => setFeedback({ kind: "ok", text: m("copied") }))}>{m("copy")}</button>
+            </div>
+          </div>
+          <input value={code} onChange={(event) => setCode(event.target.value.replace(/\D/g, "").slice(0, 6))} inputMode="numeric" autoComplete="one-time-code" maxLength={6}
+            aria-label={m("confirmCode")} placeholder={m("confirmCode")} dir="ltr" className={`${input} text-center !text-base tracking-[.3em]`} />
+          <div className="flex gap-2">
+            <button type="button" onClick={() => void cancel()} className={`${outline} flex-1`}>{m("cancel")}</button>
+            <button type="submit" disabled={pending || code.length !== 6} className={`${primary} flex-1`}>{m("confirm")}</button>
+          </div>
+        </form>
+      )}
       <Notice feedback={feedback} />
     </div>
   );

@@ -38,7 +38,9 @@ export async function saveNote(raw: Record<string, unknown>): Promise<ActionResu
   if (!input) return fail("validation");
   const { supabase, user } = await signedIn();
   if (!user) return fail("auth");
-  const { error } = await supabase.from("notes").upsert({ ...input, user_id: user.id, updated_at: new Date().toISOString() }, { onConflict: "id" });
+  // A reminder set or moved is sent again (reminded_at cleared); without one, nothing is touched.
+  const reminder = input.remind_at === undefined ? {} : { reminded_at: null };
+  const { error } = await supabase.from("notes").upsert({ ...input, ...reminder, user_id: user.id, updated_at: new Date().toISOString() }, { onConflict: "id" });
   if (error) return notesFail(error);
   return ok;
 }

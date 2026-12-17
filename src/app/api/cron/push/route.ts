@@ -178,6 +178,48 @@ async function addAutoIncomes(supabase: Admin, now: Date): Promise<number> {
 }
 
 /**
+ * Note reminders whose time has come (migration 0035), sent once to every device of the person,
+ * whatever their other notification settings: the person asked for this one. Only the note's
+ * title is shown (the lock screen is visible to others). A reminder more than a day late is
+ * dropped rather than sent. Returns how many were delivered.
+ */
+async function sendNoteReminders(supabase: Admin, now: Date): Promise<number> {
+  const { data: due, error } = await supabase.from("notes").select("id, user_id, title, remind_at")
+    .not("remind_at", "is", null).is("reminded_at", null)
+    .lte("remind_at", now.toISOString()).order("remind_at").limit(200);
+  if (error || !due?.length) return 0;
+  let delivered = 0;
+  for (const note of due) {
+    // Marked first, so a slow or failed send is never repeated every 15 minutes.
+    const { data: claimed } = await supabase.from("notes").update({ reminded_at: now.toISOString() })
+      .eq("id", note.id).is("reminded_at", null).select("id");
+    if (!claimed?.length) continue;
+    if (Date.parse(note.remind_at as string) < now.getTime() - 86400000) continue;
+    const [{ data: targets }, { data: profile }] = await Promise.all([
+      supabase.from("push_subscriptions").select("endpoint, p256dh, auth").eq("user_id", note.user_id),
+      supabase.from("profiles").select("language").eq("id", note.user_id).maybeSingle(),
+    ]);
+    if (!targets?.length) continue;
+    const language = isLanguage(profile?.language) ? profile.language : "fr";
+    const title = (note.title ?? "").trim();
+    const payload = {
+      title: `🔔 ${title || translate(language, "notes.push.untitled")}`,
+      body: translate(language, "notes.push.body"),
+      url: `/notes/${note.id}`,
+      tag: `note-${note.id}`,
+    };
+    let ok = false;
+    for (const target of targets) {
+      const result = await sendPush(target, payload);
+      if (result === "ok") ok = true;
+      if (result === "gone") await supabase.from("push_subscriptions").delete().eq("endpoint", target.endpoint);
+    }
+    if (ok) delivered += 1;
+  }
+  return delivered;
+}
+
+/**
  * Called every 15 minutes (Supabase pg_cron). For each person with notifications on, sends
  * what is due in their own time zone, at most once per kind and day.
  */
@@ -189,6 +231,10 @@ export async function GET(request: NextRequest) {
   let incomesAdded = 0;
   try { incomesAdded = await addAutoIncomes(createAdminClient(), new Date()); } catch {}
   if (!pushReady()) return NextResponse.json({ error: "push is not configured" }, { status: 500 });
+
+  // Missing column (migration 0035 not run yet): no reminders, the rest goes on.
+  let reminders = 0;
+  try { reminders = await sendNoteReminders(createAdminClient(), new Date()); } catch {}
 
   const debug = request.nextUrl.searchParams.get("debug") === "1";
   const trace: Record<string, unknown>[] = [];
@@ -241,7 +287,7 @@ export async function GET(request: NextRequest) {
       }
       step.done = true;
     }
-    return NextResponse.json({ ok: true, sent, incomesAdded, ...(debug ? { people: rows.length, trace } : {}) });
+    return NextResponse.json({ ok: true, sent, reminders, incomesAdded, ...(debug ? { people: rows.length, trace } : {}) });
   } catch {
     return NextResponse.json({ error: "push processing failed" }, { status: 500 });
   }

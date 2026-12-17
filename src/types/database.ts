@@ -445,7 +445,7 @@ export type Database = {
       notes: {
         Row: {
           id: string; user_id: string; title: string; body: string; color: string; tags: string[]; pinned: boolean;
-          items: Json; note_date: string; created_at: string; updated_at: string;
+          items: Json; note_date: string; created_at: string; updated_at: string; remind_at: string | null; reminded_at: string | null;
         };
         Insert: Partial<Database["public"]["Tables"]["notes"]["Row"]> & { user_id: string };
         Update: Partial<Database["public"]["Tables"]["notes"]["Row"]>;
