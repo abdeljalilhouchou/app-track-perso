@@ -13,6 +13,7 @@ import { CaliHistory } from "@/components/sport/calisthenics/cali-history";
 import { ModuleCard, ModuleChips } from "@/components/sport/ui/module-kit";
 import { exerciseRecords, weekBalance } from "@/lib/calisthenics/insights";
 import { categoryColor } from "@/lib/calisthenics/focus";
+import { SKILL_PRESETS } from "@/lib/calisthenics/skill-presets";
 import { defaultGoal, MAX_GOAL, proposedGoals, skillGoals } from "@/lib/calisthenics/skills";
 
 import { useEffect, useId, useMemo, useState, useTransition } from "react";
@@ -22,6 +23,7 @@ import {
   deleteCalisthenicsExercise,
   deleteCalisthenicsProgram,
   deleteCalisthenicsSkill,
+  deleteCalisthenicsSkillLog,
   deleteCalisthenicsWorkout,
   logCalisthenicsSkill,
   saveCalisthenicsExercise,
@@ -64,14 +66,6 @@ const DRAFT_KEY = "track-perso:calisthenics-session-v1";
 const CATEGORIES: Category[] = ["push", "pull", "legs", "core", "skills", "mobility"];
 const LEVELS: Level[] = ["beginner", "intermediate", "advanced"];
 const MEASUREMENTS: Measurement[] = ["reps", "hold", "mixed"];
-const SKILL_PRESETS = {
-  handstand: { name: { fr: "Handstand", en: "Handstand", ar: "الوقوف على اليدين" }, measure: "hold" as const, steps: { fr: ["Tenue contre le mur", "Tenue contrôlée contre le mur", "Essais sans mur", "Tenue sans mur"], en: ["Wall hold", "Controlled wall handstand", "Freestanding attempts", "Freestanding hold"], ar: ["ثبات على الحائط", "وقوف مضبوط على الحائط", "محاولات حرة", "ثبات حر"] } },
-  l_sit: { name: { fr: "L-Sit", en: "L-Sit", ar: "إل-سِت" }, measure: "hold" as const, steps: { fr: ["Appui groupé", "L-Sit groupé", "L-Sit une jambe", "L-Sit complet"], en: ["Tuck support", "Tuck L-Sit", "One-leg L-Sit", "Full L-Sit"], ar: ["ارتكاز مضموم", "إل-سِت مضموم", "إل-سِت بساق واحدة", "إل-سِت كامل"] } },
-  muscle_up: { name: { fr: "Muscle-up", en: "Muscle-up", ar: "ماسل أب" }, measure: "reps" as const, steps: { fr: ["Tractions explosives", "Transition assistée", "Muscle-up négatif", "Muscle-up strict"], en: ["Explosive pull-ups", "Assisted transition", "Negative muscle-up", "Strict muscle-up"], ar: ["عقلة انفجارية", "انتقال بمساعدة", "ماسل أب سلبي", "ماسل أب مضبوط"] } },
-  front_lever: { name: { fr: "Front Lever", en: "Front Lever", ar: "فرونت ليفر" }, measure: "hold" as const, steps: { fr: ["Groupé", "Groupé avancé", "Une jambe", "Complet"], en: ["Tuck", "Advanced tuck", "One-leg", "Full"], ar: ["مضموم", "مضموم متقدم", "ساق واحدة", "كامل"] } },
-  back_lever: { name: { fr: "Back Lever", en: "Back Lever", ar: "باك ليفر" }, measure: "hold" as const, steps: { fr: ["Groupé", "Groupé avancé", "Une jambe", "Complet"], en: ["Tuck", "Advanced tuck", "One-leg", "Full"], ar: ["مضموم", "مضموم متقدم", "ساق واحدة", "كامل"] } },
-  planche: { name: { fr: "Planche", en: "Planche", ar: "بلانش" }, measure: "hold" as const, steps: { fr: ["Appui penché en avant", "Planche groupée", "Groupée avancée", "Écartée ou complète"], en: ["Planche lean", "Tuck planche", "Advanced tuck", "Straddle / full"], ar: ["ميل البلانش", "بلانش مضمومة", "مضمومة متقدمة", "متباعدة / كاملة"] } },
-} as const;
 
 const localeName = (exercise: CalisthenicsExercise, locale: string) => locale === "ar" ? exercise.name_ar : locale === "en" ? exercise.name_en : exercise.name_fr;
 const localDate = () => {
@@ -288,6 +282,7 @@ export function CalisthenicsWorkspace({ data, initialSessionId }: { data: Calist
 
   // This week, the program in use and what the cards need.
   const todayKey = localDate();
+  const skillIdeas = Object.entries(SKILL_PRESETS).filter(([key]) => !data.skills.some((skill) => skill.skill_key === key));
   const weekStartKey = localDateOf(startOfCurrentWeek());
   const weekWorkouts = data.workouts.filter((workout) => workout.workout_date >= weekStartKey && workout.workout_date <= todayKey);
   const activeProgram = suggestion?.program ?? data.programs[0] ?? null;
@@ -508,6 +503,7 @@ export function CalisthenicsWorkspace({ data, initialSessionId }: { data: Calist
         {data.skills.length > 0 && <CaliSkills
           skills={data.skills}
           busy={busy}
+          onDeleteLog={(id) => runMutation(() => deleteCalisthenicsSkillLog(id))}
           onHold={(skill, stepIndex, seconds, done) => runMutation(() => logCalisthenicsSkill({ skillId: skill.id, date: localDate(), stepIndex, reps: null, holdSeconds: seconds, notes: "" }), done)}
           onEdit={(skill) => setSkillForm({ id: skill.id, name: skill.name, skillKey: skill.skill_key, currentStep: skill.current_step, targetStep: skill.target_step, progressionSteps: [...skill.progression_steps], stepGoals: [...skillGoals(skill)], measurementType: skill.measurement_type, startedOn: skill.started_on ?? "", notes: skill.notes })}
           onDelete={(skill) => window.confirm(c("deleteConfirm")) && runMutation(() => deleteCalisthenicsSkill(skill.id))}
@@ -515,7 +511,14 @@ export function CalisthenicsWorkspace({ data, initialSessionId }: { data: Calist
           logger={(skill) => <SkillLogger key={skill.id} skill={skill} label={c("logResult")} dateLabel={c("logDate")} resultLabel={skill.measurement_type === "hold" ? c("resultHold") : c("resultReps")} notesLabel={c("skillNotes")} submitLabel={c("logResult")} date={date} busy={busy} onSave={(payload) => runMutation(() => logCalisthenicsSkill(payload))} />}
         />}
         {skillForm && <Card><form className="space-y-4" onSubmit={(event) => { event.preventDefault(); runMutation(() => saveCalisthenicsSkill({ ...skillForm, targetStep: skillForm.progressionSteps.length, startedOn: skillForm.startedOn || null }), () => setSkillForm(null)); }}><div className="flex items-center justify-between gap-3"><h3 className="text-base font-semibold">{skillForm.id ? w("editSkill") : c("newSkill")}</h3><button type="button" className={secondaryButtonClass} onClick={() => setSkillForm(null)}>{c("remove")}</button></div><div className="grid gap-3 sm:grid-cols-2"><Field label={c("skillName")}><input required maxLength={80} className={controlClass} value={skillForm.name} onChange={(event) => setSkillForm((form) => form ? ({ ...form, name: event.target.value }) : null)} /></Field><Field label={c("measurement")}><select className={controlClass} value={skillForm.measurementType} onChange={(event) => setSkillForm((form) => form ? ({ ...form, measurementType: event.target.value as "reps" | "hold", stepGoals: proposedGoals(form.skillKey, event.target.value as "reps" | "hold", form.progressionSteps.length) }) : null)}><option value="hold">{c("holdSeconds")}</option><option value="reps">{c("reps")}</option></select></Field></div><div><p className="mb-2 text-xs font-medium text-foreground-muted">{c("progressionSteps")} · {w(skillForm.measurementType === "hold" ? "goal.formHold" : "goal.formReps")}</p><div className="space-y-2">{skillForm.progressionSteps.map((step, index) => <div key={index} className="flex gap-2"><input required maxLength={80} className={controlClass} value={step} onChange={(event) => setSkillForm((form) => form ? ({ ...form, progressionSteps: form.progressionSteps.map((value, row) => row === index ? event.target.value : value) }) : null)} /><input required type="number" inputMode="numeric" min={1} max={MAX_GOAL[skillForm.measurementType]} aria-label={w("goal.formLabel", { step: step || index + 1 })} className={`${controlClass} !w-20 shrink-0 text-center tabular-nums`} value={skillForm.stepGoals[index] || ""} onChange={(event) => setSkillForm((form) => form ? ({ ...form, stepGoals: form.stepGoals.map((value, row) => row === index ? Number(event.target.value) : value) }) : null)} data-skill-goal={index} /><button type="button" className={secondaryButtonClass} onClick={() => setSkillForm((form) => form ? ({ ...form, progressionSteps: form.progressionSteps.filter((_, row) => row !== index), stepGoals: form.stepGoals.filter((_, row) => row !== index), currentStep: Math.min(form.currentStep, form.progressionSteps.length - 2), targetStep: Math.min(form.targetStep, form.progressionSteps.length - 1) }) : null)}>{c("remove")}</button></div>)}</div><button type="button" className={`${secondaryButtonClass} mt-2`} onClick={() => setSkillForm((form) => form ? ({ ...form, progressionSteps: [...form.progressionSteps, ""], stepGoals: [...form.stepGoals, defaultGoal(form.measurementType)], targetStep: Math.min(form.progressionSteps.length + 1, 30) }) : null)}>＋ {c("addStep")}</button></div><div className="grid gap-3 sm:grid-cols-2"><Field label={c("currentStep")}><select className={controlClass} value={skillForm.currentStep} onChange={(event) => setSkillForm((form) => form ? ({ ...form, currentStep: Number(event.target.value) }) : null)}><option value={0}>—</option>{skillForm.progressionSteps.map((step, index) => <option key={index} value={index + 1}>{step}</option>)}</select></Field><Field label={c("startedOn")}><input type="date" className={controlClass} value={skillForm.startedOn} onChange={(event) => setSkillForm((form) => form ? ({ ...form, startedOn: event.target.value }) : null)} /></Field></div><Field label={c("skillNotes")}><textarea className={`${controlClass} min-h-20 py-3`} maxLength={2000} value={skillForm.notes} onChange={(event) => setSkillForm((form) => form ? ({ ...form, notes: event.target.value }) : null)} /></Field><button type="submit" className={buttonClass} disabled={busy}>{c("saveSkill")}</button></form></Card>}
-        {!skillForm && <div className="flex flex-wrap gap-1.5" data-cali-skill-ideas>{Object.entries(SKILL_PRESETS).filter(([key]) => !data.skills.some((skill) => skill.skill_key === key)).map(([key, preset]) => <button type="button" key={key} className="min-h-10 rounded-full border border-border px-3.5 text-[13px] font-semibold" onClick={() => setSkillForm({ ...blankSkill(), name: preset.name[language], skillKey: key, measurementType: preset.measure, progressionSteps: [...preset.steps[language]], stepGoals: proposedGoals(key, preset.measure, preset.steps[language].length) })}>+ {preset.name[language]}</button>)}</div>}
+        {!skillForm && skillIdeas.length > 0 && <div className="space-y-2.5 pt-2">
+          <h3 className="text-[15px] font-semibold">{w("ideas.title")}</h3>
+          <div className="grid gap-2.5 sm:grid-cols-2" data-cali-skill-ideas>{skillIdeas.map(([key, preset]) => <button type="button" key={key} className="flex flex-col gap-1.5 rounded-[18px] border border-border bg-surface p-3.5 text-start transition hover:bg-surface-muted" onClick={() => setSkillForm({ ...blankSkill(), name: preset.name[language], skillKey: key, measurementType: preset.measure, progressionSteps: [...preset.steps[language]], stepGoals: proposedGoals(key, preset.measure, preset.steps[language].length) })}>
+            <span className="flex w-full items-center justify-between gap-2"><span className="text-[15px] font-bold">{preset.name[language]}</span><span className="rounded-full bg-surface-muted px-2 py-0.5 text-[11px] font-semibold text-foreground-muted">{c(`levels.${preset.level}`)}</span></span>
+            <span className="text-xs text-foreground-muted">{w("ideas.needs", { text: preset.needs[language] })}</span>
+            <span className="mt-auto pt-1 text-[13px] font-semibold" style={{ color: ink }}>{w("ideas.add", { count: preset.steps[language].length })}</span>
+          </button>)}</div>
+        </div>}
       </section>
 
       <section className="space-y-2.5" data-cali-kpis>

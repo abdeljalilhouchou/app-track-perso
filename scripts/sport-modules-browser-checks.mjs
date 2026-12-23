@@ -174,6 +174,19 @@ export async function checkSportModules({ send, evaluate, navigatePage, ready, u
   assert.ok(await evaluate("!!document.querySelector('[data-cali-advance] .module-primary')"), "next step offered once the goal was reached on three days");
   assert.equal(await evaluate("document.querySelector('[data-cali-goal-days]').dataset.caliGoalDays"), "3", "three days counted");
   assert.ok(await evaluate("![...document.querySelectorAll('[data-cali-skill-ideas] button')].some((button) => button.textContent.includes('Handstand'))"), "a skill already followed is not proposed again");
+  // The current step is open: its guide, curve and results; a result can be removed after a confirmation.
+  assert.ok(await evaluate("!!document.querySelector('[data-cali-step=\"0\"][aria-expanded=true]') && document.querySelectorAll('[data-cali-guide] dd').length === 3 && !!document.querySelector('[data-cali-curve]')"), "guide and curve");
+  assert.equal(await evaluate("document.querySelectorAll('[data-cali-results] li').length"), 3, "three results listed");
+  await evaluate("document.querySelector('[data-cali-step-details]').scrollIntoView({ block: 'center' })");
+  await shot("calisthenics-skill-details-fr-dark-375");
+  await evaluate("document.querySelector('[data-cali-results] li button').click()");
+  await until(() => evaluate("/Supprimer ce résultat/.test(document.querySelector('[role=alertdialog]')?.textContent ?? '')"), "confirmation first");
+  await evaluate("document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))");
+  await until(() => evaluate("!document.querySelector('[role=alertdialog]')"), "confirmation closed");
+  await evaluate("document.querySelector('[data-cali-step=\"1\"]').click()");
+  await until(() => evaluate("document.querySelectorAll('[data-cali-step-details]').length === 1 && !document.querySelector('[data-cali-curve]')"), "another step opens alone, without a curve");
+  await evaluate("document.querySelector('[data-cali-skill-ideas]').scrollIntoView({ block: 'center' })");
+  await shot("calisthenics-skill-ideas-fr-dark-375");
   // The timer: get ready, hold two seconds, stop. Nothing is saved until the person says so.
   await evaluate("document.querySelector('[data-cali-timer]').click()");
   await until(() => evaluate("!!document.querySelector('[data-hold-start]')"), "timer open");

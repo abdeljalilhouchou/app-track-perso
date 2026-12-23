@@ -63,6 +63,15 @@ export function stepProgress(skill: SkillLike, index: number): StepProgress {
   return { goal, best, days: Math.min(GOAL_DAYS, days.size), mastered: days.size >= GOAL_DAYS };
 }
 
+export type DayBest = { date: string; value: number };
+
+/** The best result of each day on a step, oldest first: one point per day on the curve. */
+export function dailyBest(skill: Pick<SkillLike, "logs">, index: number): DayBest[] {
+  const best = new Map<string, number>();
+  for (const log of skill.logs) if (log.step_index === index) best.set(log.logged_on, Math.max(best.get(log.logged_on) ?? 0, log.hold_seconds ?? log.reps ?? 0));
+  return [...best].map(([date, value]) => ({ date, value })).sort((a, b) => a.date.localeCompare(b.date));
+}
+
 /** The step being worked on, from 1; a skill not started yet is on its first step. */
 export const activeStep = (skill: Pick<SkillLike, "current_step" | "progression_steps">) =>
   Math.min(Math.max(1, skill.current_step), Math.max(1, skill.progression_steps.length));

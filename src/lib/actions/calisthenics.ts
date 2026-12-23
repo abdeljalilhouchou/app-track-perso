@@ -428,6 +428,19 @@ export async function deleteCalisthenicsSkill(id: string): Promise<CalisthenicsA
   return { error: null };
 }
 
+/** Removes one result, for a typing mistake. The skill stays on its step; its progress is read from the results left. */
+export async function deleteCalisthenicsSkillLog(id: string): Promise<CalisthenicsActionResult> {
+  if (!isCalisthenicsSchemaReady()) return { error: ERROR.schema };
+  if (!isUuid(id)) return { error: ERROR.invalid };
+  const { supabase, user } = await currentUser();
+  if (!user) return { error: ERROR.auth };
+  const { data, error } = await supabase.from("calisthenics_skill_logs").delete().eq("id", id).eq("user_id", user.id).select("id").maybeSingle();
+  if (error) return { error: ERROR.failed };
+  if (!data) return { error: ERROR.notFound };
+  refresh();
+  return { error: null };
+}
+
 export async function logCalisthenicsSkill(input: unknown): Promise<CalisthenicsActionResult> {
   if (!isCalisthenicsSchemaReady()) return { error: ERROR.schema };
   if (!plainObject(input) || !isUuid(input.skillId) || !isValidIsoDate(input.date) || !isFiniteInRange(input.stepIndex, 0, 29, true)) return { error: ERROR.invalid };

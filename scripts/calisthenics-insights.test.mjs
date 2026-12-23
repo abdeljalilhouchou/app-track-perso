@@ -60,6 +60,29 @@ test("a step is mastered once its goal is reached on three different days", () =
   assert.equal(skills.readyForNextStep(skillWith(3, three.map((log) => ({ ...log, step_index: 2 })))), false, "the last step has no next one");
 });
 
+test("the curve keeps the best result of each day, oldest first", () => {
+  const logs = [hold("2026-11-05", 0, 20), hold("2026-11-01", 0, 12), hold("2026-11-05", 0, 25), hold("2026-11-02", 1, 99)];
+  assert.deepEqual(skills.dailyBest(skillWith(1, logs), 0), [{ date: "2026-11-01", value: 12 }, { date: "2026-11-05", value: 25 }]);
+});
+
+test("every proposed skill has a goal and a full guide for each step, in each language", () => {
+  const { SKILL_PRESETS, stepGuide } = load("src/lib/calisthenics/skill-presets.ts");
+  for (const [key, preset] of Object.entries(SKILL_PRESETS)) {
+    assert.notDeepEqual(new Set(skills.proposedGoals(key, preset.measure, 4)), new Set([skills.defaultGoal(preset.measure)]), key);
+    for (const language of ["fr", "en", "ar"]) {
+      assert.ok(preset.name[language] && preset.needs[language], key);
+      assert.equal(preset.steps[language].length, preset.guides.length, key);
+      preset.steps[language].forEach((step, index) => {
+        const guide = stepGuide(key, index, step, language);
+        assert.ok(guide?.how && guide.avoid && guide.help, `${key} ${index} ${language}`);
+      });
+    }
+  }
+  assert.equal(stepGuide("handstand", 0, "Mon étape", "fr"), null, "a renamed step has no guide");
+  assert.equal(stepGuide("custom", 0, "Tuck", "fr"), null);
+  assert.equal(stepGuide("constructor", 0, "Tuck", "fr"), null);
+});
+
 test("the ring counts mastered steps only", () => {
   assert.equal(skills.masteredSteps(skillWith(0, [])), 0, "nothing on day one");
   assert.equal(skills.masteredSteps(skillWith(1, [hold("2026-11-01", 0, 30)])), 0);

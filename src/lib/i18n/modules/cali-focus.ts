@@ -49,6 +49,11 @@ export const caliFocusFr = {
   balance: "Équilibre du programme", balanceScope: "séries par semaine", balanceLow: "Peu de séries pour : {list}.", balanceOk: "Les grandes familles sont bien couvertes.",
   noPrograms: "Pas encore de programme. Pars d’un modèle ou crée le tien.",
   editSkill: "Modifier le skill",
+  ideas: { title: "Skills à essayer", needs: "Avant de commencer : {text}", add: "Ajouter · {count} étapes" },
+  stepInfo: {
+    how: "Comment faire", avoid: "À éviter", help: "Exercices qui aident", curve: "Progression", goalLine: "objectif {value}", results: "Résultats", none: "Aucun résultat sur cette étape pour l’instant.",
+    reached: "objectif atteint", remove: "Supprimer {value} du {date}", removeTitle: "Supprimer ce résultat ?", removeMessage: "{value}, le {date}. Il ne comptera plus pour l’objectif.", showAll: "Voir les {count} résultats",
+  },
   goal: {
     title: "Objectif de l’étape", step: "Objectif : {value}", stepLabel: "Étape", days: "Objectif atteint {done} jour(s) sur {total}", mastered: "Étape validée",
     ready: "Objectif atteint {count} jours différents : tu peux passer à la suite.", allDone: "{name} : toutes les étapes sont validées !", typeResult: "Saisir un résultat",
@@ -125,6 +130,11 @@ export const caliFocusEn: Labels = {
   balance: "Program balance", balanceScope: "sets per week", balanceLow: "Few sets for: {list}.", balanceOk: "The main families are well covered.",
   noPrograms: "No program yet. Start from a template or build your own.",
   editSkill: "Edit skill",
+  ideas: { title: "Skills to try", needs: "Before you start: {text}", add: "Add · {count} steps" },
+  stepInfo: {
+    how: "How to do it", avoid: "Avoid", help: "Exercises that help", curve: "Progress", goalLine: "goal {value}", results: "Results", none: "No result on this step yet.",
+    reached: "goal reached", remove: "Delete {value} from {date}", removeTitle: "Delete this result?", removeMessage: "{value}, {date}. It will no longer count towards the goal.", showAll: "See all {count} results",
+  },
   goal: {
     title: "Step goal", step: "Goal: {value}", stepLabel: "Step", days: "Goal reached on {done} of {total} days", mastered: "Step mastered",
     ready: "Goal reached on {count} different days: you can move on.", allDone: "{name}: every step is mastered!", typeResult: "Enter a result",
@@ -198,6 +208,11 @@ export const caliFocusAr: Labels = {
   balance: "توازن البرنامج", balanceScope: "مجموعات في الأسبوع", balanceLow: "مجموعات قليلة لـ: {list}.", balanceOk: "العائلات الكبرى مغطاة جيدًا.",
   noPrograms: "لا يوجد برنامج بعد. ابدأ من نموذج أو أنشئ برنامجك.",
   editSkill: "تعديل المهارة",
+  ideas: { title: "مهارات للتجربة", needs: "قبل البدء: {text}", add: "إضافة · {count} مراحل" },
+  stepInfo: {
+    how: "طريقة الأداء", avoid: "تجنّب", help: "تمارين مساعدة", curve: "التقدم", goalLine: "الهدف {value}", results: "النتائج", none: "لا توجد نتائج في هذه المرحلة بعد.",
+    reached: "تحقق الهدف", remove: "حذف {value} بتاريخ {date}", removeTitle: "حذف هذه النتيجة؟", removeMessage: "{value}، {date}. لن تُحتسب ضمن الهدف بعد الآن.", showAll: "عرض كل النتائج ({count})",
+  },
   goal: {
     title: "هدف المرحلة", step: "الهدف: {value}", stepLabel: "المرحلة", days: "تحقق الهدف في {done} من {total} أيام", mastered: "تم إتقان المرحلة",
     ready: "تحقق الهدف في {count} أيام مختلفة: يمكنك الانتقال إلى التالية.", allDone: "{name}: أتقنت كل المراحل!", typeResult: "إدخال نتيجة",
