@@ -170,8 +170,20 @@ export async function checkSportModules({ send, evaluate, navigatePage, ready, u
   await shot("calisthenics-program-fr-dark-375");
   await evaluate("document.querySelector('[data-cali-tab=progress]').click()");
   await until(() => evaluate("!!document.querySelector('[data-cali-ladder]')"), "skill ladder");
-  assert.ok(await evaluate("document.querySelector('[data-cali-ladder] [data-state=\"current\"]') !== null"), "current step highlighted");
-  assert.ok(await evaluate("!!document.querySelector('[data-cali-advance] .module-primary')"), "next step offered after three results on the current one");
+  assert.ok(await evaluate("document.querySelectorAll('[data-cali-ladder] [aria-current=step]').length === 1"), "current step marked");
+  assert.ok(await evaluate("!!document.querySelector('[data-cali-advance] .module-primary')"), "next step offered once the goal was reached on three days");
+  assert.equal(await evaluate("document.querySelector('[data-cali-goal-days]').dataset.caliGoalDays"), "3", "three days counted");
+  assert.ok(await evaluate("![...document.querySelectorAll('[data-cali-skill-ideas] button')].some((button) => button.textContent.includes('Handstand'))"), "a skill already followed is not proposed again");
+  // The timer: get ready, hold two seconds, stop. Nothing is saved until the person says so.
+  await evaluate("document.querySelector('[data-cali-timer]').click()");
+  await until(() => evaluate("!!document.querySelector('[data-hold-start]')"), "timer open");
+  await evaluate("document.querySelector('[data-hold-start]').click()");
+  await until(() => evaluate("document.querySelector('[data-hold-timer]').dataset.phase === 'running' && parseInt(document.querySelector('[data-hold-seconds]').textContent, 10) >= 2"), "timer running");
+  await evaluate("document.querySelector('[data-hold-stop]').click()");
+  await until(() => evaluate("/^Enregistrer [2-9] s$/.test(document.querySelector('[data-hold-save]')?.textContent ?? '')"), "time ready to save");
+  await noOverflow("calisthenics skill timer");
+  await shot("calisthenics-skill-timer-fr-dark-375");
+  await evaluate("document.querySelector('[data-cali-timer]').click()");
   assert.equal(await evaluate("document.querySelectorAll('[data-cali-kpis] .grid > div').length"), 4, "four key figures");
   assert.ok(await evaluate("!!document.querySelector('[data-cali-week-balance]')"), "week balance");
   await noOverflow("calisthenics progress");

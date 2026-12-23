@@ -414,7 +414,7 @@ export type Database = {
       calisthenics_skills: {
         Row: {
           id: string; user_id: string; name: string; skill_key: string; current_step: number; target_step: number;
-          progression_steps: string[]; measurement_type: "reps" | "hold"; started_on: string | null; notes: string;
+          progression_steps: string[]; step_goals: number[]; measurement_type: "reps" | "hold"; started_on: string | null; notes: string;
           created_at: string; updated_at: string;
         };
         Insert: Partial<Database["public"]["Tables"]["calisthenics_skills"]["Row"]> & { user_id: string; name: string };

@@ -48,6 +48,17 @@ export const caliFocusFr = {
   startSession: "Démarrer", edit: "Modifier", delete: "Supprimer", newProgram: "+ Nouveau programme", fromTemplate: "Partir d’un modèle",
   balance: "Équilibre du programme", balanceScope: "séries par semaine", balanceLow: "Peu de séries pour : {list}.", balanceOk: "Les grandes familles sont bien couvertes.",
   noPrograms: "Pas encore de programme. Pars d’un modèle ou crée le tien.",
+  editSkill: "Modifier le skill",
+  goal: {
+    title: "Objectif de l’étape", step: "Objectif : {value}", stepLabel: "Étape", days: "Objectif atteint {done} jour(s) sur {total}", mastered: "Étape validée",
+    ready: "Objectif atteint {count} jours différents : tu peux passer à la suite.", allDone: "{name} : toutes les étapes sont validées !", typeResult: "Saisir un résultat",
+    formHold: "objectif en secondes", formReps: "objectif en répétitions", formLabel: "Objectif : {step}",
+  },
+  timer: {
+    open: "Chronomètre", idle: "Objectif : {goal} s. Tu as 5 secondes pour te mettre en position.", ready: "Mets-toi en position…", running: "Tiens jusqu’à {goal} s",
+    reached: "Objectif atteint !", record: "Nouveau record sur cette étape !", done: "Bien tenu. Objectif : {goal} s.",
+    start: "Démarrer", stop: "Arrêter", cancel: "Annuler", again: "Recommencer", save: "Enregistrer {seconds} s",
+  },
   skills: "Skills", newSkill: "+ Nouveau skill", skillStepOf: "{current}/{total}",
   period4w: "4 semaines", period3m: "3 mois", period1y: "1 an", period: "Période",
   kpiSessions: "Séances", kpiReps: "Répétitions", kpiHold: "Temps en maintien", kpiRecords: "Records battus",
@@ -62,7 +73,8 @@ export const caliFocusFr = {
   older: "Voir les semaines précédentes", holdAmount: "{value} de maintien",
 };
 
-type Labels = { [Key in keyof typeof caliFocusFr]: string };
+type Same<T> = { [Key in keyof T]: T[Key] extends string ? string : Same<T[Key]> };
+type Labels = Same<typeof caliFocusFr>;
 
 export const caliFocusEn: Labels = {
   weekCount: "{done} / {goal} sessions this week",
@@ -112,6 +124,17 @@ export const caliFocusEn: Labels = {
   startSession: "Start", edit: "Edit", delete: "Delete", newProgram: "+ New program", fromTemplate: "Start from a template",
   balance: "Program balance", balanceScope: "sets per week", balanceLow: "Few sets for: {list}.", balanceOk: "The main families are well covered.",
   noPrograms: "No program yet. Start from a template or build your own.",
+  editSkill: "Edit skill",
+  goal: {
+    title: "Step goal", step: "Goal: {value}", stepLabel: "Step", days: "Goal reached on {done} of {total} days", mastered: "Step mastered",
+    ready: "Goal reached on {count} different days: you can move on.", allDone: "{name}: every step is mastered!", typeResult: "Enter a result",
+    formHold: "goal in seconds", formReps: "goal in reps", formLabel: "Goal: {step}",
+  },
+  timer: {
+    open: "Timer", idle: "Goal: {goal} s. You have 5 seconds to get in position.", ready: "Get in position…", running: "Hold until {goal} s",
+    reached: "Goal reached!", record: "New record on this step!", done: "Well held. Goal: {goal} s.",
+    start: "Start", stop: "Stop", cancel: "Cancel", again: "Try again", save: "Save {seconds} s",
+  },
   skills: "Skills", newSkill: "+ New skill", skillStepOf: "{current}/{total}",
   period4w: "4 weeks", period3m: "3 months", period1y: "1 year", period: "Period",
   kpiSessions: "Sessions", kpiReps: "Reps", kpiHold: "Time held", kpiRecords: "Records beaten",
@@ -174,6 +197,17 @@ export const caliFocusAr: Labels = {
   startSession: "ابدأ", edit: "تعديل", delete: "حذف", newProgram: "+ برنامج جديد", fromTemplate: "ابدأ من نموذج",
   balance: "توازن البرنامج", balanceScope: "مجموعات في الأسبوع", balanceLow: "مجموعات قليلة لـ: {list}.", balanceOk: "العائلات الكبرى مغطاة جيدًا.",
   noPrograms: "لا يوجد برنامج بعد. ابدأ من نموذج أو أنشئ برنامجك.",
+  editSkill: "تعديل المهارة",
+  goal: {
+    title: "هدف المرحلة", step: "الهدف: {value}", stepLabel: "المرحلة", days: "تحقق الهدف في {done} من {total} أيام", mastered: "تم إتقان المرحلة",
+    ready: "تحقق الهدف في {count} أيام مختلفة: يمكنك الانتقال إلى التالية.", allDone: "{name}: أتقنت كل المراحل!", typeResult: "إدخال نتيجة",
+    formHold: "الهدف بالثواني", formReps: "الهدف بالتكرارات", formLabel: "الهدف: {step}",
+  },
+  timer: {
+    open: "المؤقت", idle: "الهدف: {goal} ث. لديك 5 ثوانٍ لأخذ الوضعية.", ready: "خذ وضعيتك…", running: "اثبت حتى {goal} ث",
+    reached: "تحقق الهدف!", record: "رقم قياسي جديد في هذه المرحلة!", done: "ثبات جيد. الهدف: {goal} ث.",
+    start: "ابدأ", stop: "توقف", cancel: "إلغاء", again: "أعد المحاولة", save: "حفظ {seconds} ث",
+  },
   skills: "المهارات", newSkill: "+ مهارة جديدة", skillStepOf: "{current}/{total}",
   period4w: "4 أسابيع", period3m: "3 أشهر", period1y: "سنة", period: "الفترة",
   kpiSessions: "الحصص", kpiReps: "التكرارات", kpiHold: "وقت الثبات", kpiRecords: "أرقام محطمة",

@@ -44,14 +44,36 @@ test("the balance counts this week's sets per category and names an untrained on
   assert.deepEqual(weekBalance([], [], () => undefined, now).lagging, [], "nothing trained, nothing flagged");
 });
 
-test("the next step is offered only after three results in a row on the current step", () => {
-  const { readyForNextStep } = load("src/lib/calisthenics/insights.ts");
-  const log = (logged_on, step_index) => ({ logged_on, created_at: `${logged_on}T10:00:00Z`, step_index });
-  const skill = (current_step, logs) => ({ current_step, progression_steps: ["a", "b", "c"], logs });
-  assert.equal(readyForNextStep(skill(1, [log("2026-11-01", 0), log("2026-11-03", 0), log("2026-11-05", 0)])), true);
-  assert.equal(readyForNextStep(skill(1, [log("2026-11-03", 0), log("2026-11-05", 0)])), false, "two results are not enough");
-  assert.equal(readyForNextStep(skill(1, [log("2026-11-01", 0), log("2026-11-03", 1), log("2026-11-05", 0), log("2026-11-06", 0)])), false, "the third latest is on another step");
-  assert.equal(readyForNextStep(skill(1, [log("2026-11-01", 1), log("2026-11-02", 0), log("2026-11-03", 0), log("2026-11-05", 0)])), true, "older results do not count");
-  assert.equal(readyForNextStep(skill(3, [log("2026-11-01", 2), log("2026-11-03", 2), log("2026-11-05", 2)])), false, "the last step has no next one");
-  assert.equal(readyForNextStep(skill(0, [log("2026-11-01", 0), log("2026-11-03", 0), log("2026-11-05", 0)])), false, "a skill not started yet");
+const skills = load("src/lib/calisthenics/skills.ts");
+const hold = (logged_on, step_index, hold_seconds) => ({ logged_on, step_index, hold_seconds, reps: null });
+const skillWith = (current_step, logs, extra = {}) => ({ skill_key: "custom", current_step, progression_steps: ["a", "b", "c"], step_goals: [30, 20, 10], measurement_type: "hold", logs, ...extra });
+
+test("a step is mastered once its goal is reached on three different days", () => {
+  const three = [hold("2026-11-01", 0, 30), hold("2026-11-03", 0, 31), hold("2026-11-05", 0, 45)];
+  assert.deepEqual(skills.stepProgress(skillWith(1, three), 0), { goal: 30, best: 45, days: 3, mastered: true });
+  assert.equal(skills.readyForNextStep(skillWith(1, three)), true);
+  const weak = [hold("2026-11-01", 0, 2), hold("2026-11-03", 0, 2), hold("2026-11-05", 0, 29)];
+  assert.equal(skills.readyForNextStep(skillWith(1, weak)), false, "three results under the goal do not count");
+  const sameDay = [hold("2026-11-01", 0, 30), hold("2026-11-01", 0, 32), hold("2026-11-01", 0, 33)];
+  assert.equal(skills.stepProgress(skillWith(1, sameDay), 0).days, 1, "one day counts once");
+  assert.equal(skills.readyForNextStep(skillWith(2, three)), false, "results on another step do not count");
+  assert.equal(skills.readyForNextStep(skillWith(3, three.map((log) => ({ ...log, step_index: 2 })))), false, "the last step has no next one");
+});
+
+test("the ring counts mastered steps only", () => {
+  assert.equal(skills.masteredSteps(skillWith(0, [])), 0, "nothing on day one");
+  assert.equal(skills.masteredSteps(skillWith(1, [hold("2026-11-01", 0, 30)])), 0);
+  assert.equal(skills.masteredSteps(skillWith(2, [])), 1);
+  const last = ["01", "02", "03"].map((day) => hold(`2026-11-${day}`, 2, 10));
+  assert.equal(skills.masteredSteps(skillWith(3, last)), 3, "all done");
+});
+
+test("step goals: the person's own, else the proposed ones", () => {
+  assert.deepEqual(skills.skillGoals(skillWith(1, [])), [30, 20, 10]);
+  assert.deepEqual(skills.skillGoals(skillWith(1, [], { step_goals: undefined })), [20, 20, 20], "before migration 0041");
+  assert.deepEqual(skills.skillGoals(skillWith(1, [], { step_goals: [30] })), [20, 20, 20], "not one per step");
+  assert.deepEqual(skills.proposedGoals("handstand", "hold", 4), [30, 45, 5, 15]);
+  assert.deepEqual(skills.proposedGoals("handstand", "reps", 4), [5, 5, 5, 5], "another measure");
+  assert.equal(skills.isGoal(501, "reps"), false);
+  assert.equal(skills.isGoal(1.5, "hold"), false);
 });

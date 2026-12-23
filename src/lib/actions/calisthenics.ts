@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { isCalisthenicsSchemaReady } from "@/lib/calisthenics/config";
 import { isValidCalisthenicsMeasure } from "@/lib/calisthenics/validation";
+import { isGoal } from "@/lib/calisthenics/skills";
 import { checkSportHabits, uncheckSportHabits } from "@/lib/sport-habit-sync";
 import { isFiniteInRange, isUuid, isValidIsoDate } from "@/lib/actions/validation";
 import type { CalisthenicsExercise, Json } from "@/types/database";
@@ -391,13 +392,16 @@ export async function saveCalisthenicsSkill(input: unknown): Promise<Calisthenic
   const currentStep = input.currentStep;
   const targetStep = input.targetStep;
   const measurementType = input.measurementType as "reps" | "hold";
+  // Left out when only the step changes, so the goals already saved stay.
+  const stepGoals = input.stepGoals;
   const startedOn = input.startedOn === undefined || input.startedOn === null || input.startedOn === "" ? null : input.startedOn;
   if (!name || !skillKey || notes === null || steps.some((step) => !step) || (id !== undefined && !isUuid(id)) ||
     !isFiniteInRange(currentStep, 0, steps.length, true) || !isFiniteInRange(targetStep, 1, steps.length, true) ||
-    (measurementType !== "reps" && measurementType !== "hold") || (startedOn !== null && !isValidIsoDate(startedOn))) return { error: ERROR.invalid };
+    (measurementType !== "reps" && measurementType !== "hold") || (startedOn !== null && !isValidIsoDate(startedOn)) ||
+    (stepGoals !== undefined && (!Array.isArray(stepGoals) || stepGoals.length !== steps.length || !stepGoals.every((goal) => isGoal(goal, measurementType))))) return { error: ERROR.invalid };
   const { supabase, user } = await currentUser();
   if (!user) return { error: ERROR.auth };
-  const row = { name, skill_key: skillKey, current_step: currentStep, target_step: targetStep, progression_steps: steps as string[], measurement_type: measurementType, started_on: startedOn, notes };
+  const row = { ...(stepGoals === undefined ? {} : { step_goals: stepGoals as number[] }), name, skill_key: skillKey, current_step: currentStep, target_step: targetStep, progression_steps: steps as string[], measurement_type: measurementType, started_on: startedOn, notes };
   if (id) {
     const { data: owned, error } = await supabase.from("calisthenics_skills").select("id").eq("id", id).eq("user_id", user.id).maybeSingle();
     if (error) return { error: ERROR.failed };
@@ -450,7 +454,8 @@ export async function logCalisthenicsSkill(input: unknown): Promise<Calisthenics
   }).select("id").single();
   if (insertError || !log) return { error: ERROR.failed };
   const { error: updateError } = await supabase.from("calisthenics_skills").update({
-    current_step: Math.max(skill.current_step, input.stepIndex + 1),
+    // A first result starts the skill. Trying a later step does not validate the ones before it.
+    current_step: Math.max(skill.current_step, 1),
     updated_at: new Date().toISOString(),
   }).eq("id", skill.id).eq("user_id", user.id);
   if (updateError) {

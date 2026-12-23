@@ -6,7 +6,7 @@ import { useLanguage } from "@/components/language-provider";
 import { Dialog } from "@/components/ui/dialog";
 import { SportIcon } from "@/components/sport/ui/sport-icons";
 import { categoryColor, nextAim } from "@/lib/calisthenics/focus";
-import { readyForNextStep } from "@/lib/calisthenics/insights";
+import { activeStep, masteredSteps, readyForNextStep } from "@/lib/calisthenics/skills";
 import { formatLocalizedDate } from "@/lib/format-date";
 import type { CalisthenicsData } from "@/lib/calisthenics/data";
 import type { CalisthenicsExercise } from "@/types/database";
@@ -124,11 +124,11 @@ export function CaliBefore({ program, programs, suggestedId, doneThisWeek, sessi
     {skill && skill.progression_steps.length > 0 && <section aria-labelledby="cali-skill" className="space-y-2.5">
       <h2 id="cali-skill" className="text-[15px] font-semibold">{v("skillInProgress")}</h2>
       <button type="button" onClick={onSkill} className="flex w-full items-center gap-3.5 rounded-[20px] border p-3.5 text-start" style={{ background: "linear-gradient(135deg, color-mix(in srgb, var(--habit) 22%, var(--surface)), color-mix(in srgb, var(--habit) 8%, var(--surface)))", borderColor: "color-mix(in srgb, var(--habit) 40%, var(--border))" }} data-cali-skill>
-        <SkillRing current={Math.max(1, skill.current_step)} total={skill.progression_steps.length} />
+        <SkillRing current={masteredSteps(skill)} total={skill.progression_steps.length} />
         <span className="min-w-0 flex-1">
           <span className="block text-base font-bold">{skill.name}</span>
-          <span className="mt-0.5 block truncate text-xs text-foreground-muted">{v("skillStep", { current: Math.max(1, skill.current_step), step: skill.progression_steps[Math.max(0, skill.current_step - 1)] ?? "" })}</span>
-          {readyForNextStep(skill) && <span className="mt-1.5 inline-block rounded-full px-2 py-0.5 text-[11px] font-bold" style={{ background: "color-mix(in srgb, var(--sport) 16%, transparent)", color: "color-mix(in srgb, var(--sport) 70%, var(--foreground))" }}>{v("readyNext", { step: skill.current_step + 1 })}</span>}
+          <span className="mt-0.5 block truncate text-xs text-foreground-muted">{v("skillStep", { current: activeStep(skill), step: skill.progression_steps[activeStep(skill) - 1] ?? "" })}</span>
+          {readyForNextStep(skill) && <span className="mt-1.5 inline-block rounded-full px-2 py-0.5 text-[11px] font-bold" style={{ background: "color-mix(in srgb, var(--sport) 16%, transparent)", color: "color-mix(in srgb, var(--sport) 70%, var(--foreground))" }}>{v("readyNext", { step: activeStep(skill) + 1 })}</span>}
         </span>
         <SportIcon name="chevron" className="sport-chevron h-3.5 w-3.5 shrink-0" />
       </button>
