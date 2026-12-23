@@ -1,6 +1,7 @@
 import { format, subDays } from "date-fns";
+import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { getCurrentUser } from "@/lib/supabase/read-context";
+import { getCurrentUser, isModuleOff } from "@/lib/supabase/read-context";
 import { getT } from "@/lib/i18n/get-dictionary";
 import { SleepView } from "@/components/sleep/sleep-view";
 import type { MoodDay, SleepLog } from "@/lib/sleep";
@@ -9,6 +10,8 @@ export default async function SommeilPage() {
   const supabase = await createClient();
   const user = await getCurrentUser();
   if (!user) return null;
+  if (await isModuleOff("sommeil")) redirect("/profil/modules");
+  const moodOff = await isModuleOff("humeur");
 
   const now = new Date();
   const today = format(now, "yyyy-MM-dd");
@@ -29,5 +32,5 @@ export default async function SommeilPage() {
     </div>;
   }
 
-  return <SleepView logs={(sleepResult.data ?? []) as SleepLog[]} moods={(moodResult.data ?? []) as MoodDay[]} today={today} />;
+  return <SleepView logs={(sleepResult.data ?? []) as SleepLog[]} moods={(moodOff ? [] : moodResult.data ?? []) as MoodDay[]} today={today} />;
 }

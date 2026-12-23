@@ -1,9 +1,10 @@
 import { format } from "date-fns";
+import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { getCurrentUser } from "@/lib/supabase/read-context";
+import { getCurrentUser, getModulesOff } from "@/lib/supabase/read-context";
 import { fetchAllRows } from "@/lib/paging";
 import { addDays, weekStart } from "@/lib/habits-v2";
-import { buildWeeklyReview, evaluateGoal, isGoal, lastWeekStart, parseWeekStart, sportMoodWindow, type Goal } from "@/lib/weekly-review";
+import { buildWeeklyReview, evaluateGoal, goalIsOff, isGoal, lastWeekStart, parseWeekStart, sportMoodWindow, type Goal } from "@/lib/weekly-review";
 import { WeeklyReviewView } from "@/components/review/weekly-review";
 
 const CHUNK = 80;
@@ -12,6 +13,9 @@ export default async function BilanPage({ searchParams }: { searchParams: Promis
   const supabase = await createClient();
   const user = await getCurrentUser();
   if (!user) return null;
+  const off = (await getModulesOff()) ?? [];
+  if (off.includes("bilan")) redirect("/profil/modules");
+  const mealsOff = off.includes("nutrition");
 
   const params = await searchParams;
   const today = format(new Date(), "yyyy-MM-dd");
@@ -52,10 +56,13 @@ export default async function BilanPage({ searchParams }: { searchParams: Promis
 
   const profile = profileResult.data;
   const review = buildWeeklyReview({
-    start, today, habits, habitLogs, workouts, runs, moods, meals,
+    start, today, habits, habitLogs, workouts, runs, off,
+    // A module turned off is left out of the figures, the score and the facts.
+    moods: off.includes("humeur") ? [] : moods,
+    meals: mealsOff ? [] : meals,
     // Before migration 0023 there is no sleep table: the review simply has no nights.
-    sleep: sleepResult.error ? [] : sleepResult.data ?? [],
-    goals: { calories: profile?.goal_calories ?? null, protein: profile?.goal_protein ?? null, sportWeekly: profile?.sport_weekly_goal ?? 3 },
+    sleep: sleepResult.error || off.includes("sommeil") ? [] : sleepResult.data ?? [],
+    goals: { calories: mealsOff ? null : profile?.goal_calories ?? null, protein: mealsOff ? null : profile?.goal_protein ?? null, sportWeekly: profile?.sport_weekly_goal ?? 3 },
   });
 
   // Before migration 0024 there is no goal table: the goal part is hidden.
@@ -63,7 +70,7 @@ export default async function BilanPage({ searchParams }: { searchParams: Promis
   const goalOf = (week: string): Goal | null => {
     const row = goalsResult.data?.find((g) => g.week_start === week);
     const goal = row ? { key: row.goal_key, target: row.target } : null;
-    return goal && isGoal(goal) ? goal : null;
+    return goal && isGoal(goal) && !goalIsOff(goal.key, off) ? goal : null;
   };
   const thisGoal = goalOf(start);
   const current = weekStart(today);

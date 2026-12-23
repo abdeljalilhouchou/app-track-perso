@@ -5,6 +5,7 @@ import { useLanguage } from "@/components/language-provider";
 import { useToast } from "@/components/toast/toast-provider";
 import { deleteSleep } from "@/lib/actions/sleep";
 import { DEFAULT_GOAL_MINUTES, formatSleep, MIN_NIGHTS_FOR_LINKS, sleepStats, type MoodDay, type SleepLog } from "@/lib/sleep";
+import { useModulesOff } from "@/components/modules/modules-provider";
 import { SleepSheet } from "./sleep-sheet";
 import { formatLocalizedNumber } from "@/lib/format-date";
 import type { Language } from "@/lib/language";
@@ -26,6 +27,7 @@ export function SleepView({ logs, moods, today }: { logs: SleepLog[]; moods: Moo
   const { t, language } = useLanguage();
   const p = (key: string, vars?: Record<string, string | number>) => t(`sleep.page.${key}`, vars);
   const toast = useToast();
+  const off = useModulesOff();
   const [sheet, setSheet] = useState<{ log: SleepLog | null } | null>(null);
   const [pending, startTransition] = useTransition();
   const stats = sleepStats(logs, moods, today);
@@ -87,7 +89,8 @@ export function SleepView({ logs, moods, today }: { logs: SleepLog[]; moods: Moo
           <div className={`${card} p-3.5`}><p className="text-xs text-foreground-muted">{p("beforeMidnight")}</p><p className="mt-1 text-[22px] font-extrabold tabular-nums">{stats.beforeMidnight.count} / {stats.beforeMidnight.of}</p><p className="mt-0.5 text-[11px] text-foreground-muted">{p("ofNights")}</p></div>
         </section>
 
-        <section aria-labelledby="sleep-links" className="space-y-2.5" data-sleep-links>
+        {/* Sleep against mood: nothing to say with Mood off. */}
+        {!off.includes("humeur") && <section aria-labelledby="sleep-links" className="space-y-2.5" data-sleep-links>
           <h2 id="sleep-links" className="text-[15px] font-semibold">{p("links")}</h2>
           {stats.links ? <div className={`${card} space-y-3 p-3.5`}>
             <Compare label={p("mood")} enough={stats.links.mood.enough} short={stats.links.mood.short} color="#fbbf24" t={t} language={language} />
@@ -95,7 +98,7 @@ export function SleepView({ logs, moods, today }: { logs: SleepLog[]; moods: Moo
             {stats.tagCost && <p className="rounded-xl px-3 py-2.5 text-[12.5px] leading-relaxed" style={{ background: "color-mix(in srgb, #818cf8 12%, transparent)", color: "color-mix(in srgb, #818cf8 65%, var(--foreground))" }}>{p("tagCost", { tag: t(`sleep.sheet.tags.${stats.tagCost.tag}`), minutes: stats.tagCost.minutes })}</p>}
           </div> : <p className={`${card} p-4 text-sm text-foreground-muted`}>{p("linksWaiting", { count: Math.max(1, MIN_NIGHTS_FOR_LINKS - logs.length) })}</p>}
           <p className="text-[11.5px] text-foreground-muted">{p("linksHint")}</p>
-        </section>
+        </section>}
       </div>
     </div>
 

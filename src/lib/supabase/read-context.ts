@@ -1,6 +1,7 @@
 import "server-only";
 import { cache } from "react";
 import { createClient } from "./server";
+import { parseModulesOff, type CoreModule } from "@/lib/modules";
 
 // React cache lives for one Server Component request. Never use a persistent
 // cache for this context, and keep mutation actions' own auth checks intact.
@@ -28,6 +29,19 @@ export const getOnboarding = cache(async (): Promise<unknown> => {
   const { data, error } = await supabase.from("profiles").select("onboarding").eq("id", user.id).maybeSingle();
   return error ? null : (data?.onboarding ?? null);
 });
+
+/** Meals, Mood, Sleep and Review turned off by the person; null when it can't be read (migration 0037 not run yet: all on). */
+export const getModulesOff = cache(async (): Promise<CoreModule[] | null> => {
+  const user = await getCurrentUser();
+  if (!user) return null;
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("profiles").select("modules_off").eq("id", user.id).maybeSingle();
+  return error ? null : parseModulesOff(data?.modules_off);
+});
+
+export async function isModuleOff(module: CoreModule) {
+  return (await getModulesOff())?.includes(module) ?? false;
+}
 
 /** The Budget module's settings; `{ enabled: false }` when they can't be read (migration not run yet). */
 export const getBudgetSettings = cache(async (): Promise<{ enabled: boolean; currency: unknown; rates: unknown } | null> => {

@@ -3,6 +3,7 @@
 import { track } from "@/lib/analytics";
 import { useEffect, useState, useTransition, type CSSProperties } from "react";
 import { useLanguage } from "@/components/language-provider";
+import { useModulesOff } from "@/components/modules/modules-provider";
 import { useToast } from "@/components/toast/toast-provider";
 import { savePushSubscription } from "@/lib/actions/notifications";
 import { currentSubscription, deviceTimezone, pushSupport, subscribePush } from "@/lib/push-client";
@@ -21,6 +22,14 @@ export function PushInvite() {
   const { t } = useLanguage();
   const n = (key: string) => t(`notify.invite.${key}`);
   const toast = useToast();
+  const off = useModulesOff();
+  // Only what can really be sent: the night and the mood share a line, each alone when the other is off.
+  const sleep = !off.includes("sommeil"), mood = !off.includes("humeur");
+  const points = [
+    { color: "var(--habit)", text: t("notify.invite.points.0") },
+    ...(sleep || mood ? [{ color: "var(--accent)", text: t(sleep && mood ? "notify.invite.points.1" : sleep ? "notify.kinds.sleep.title" : "notify.kinds.mood.title") }] : []),
+    ...(off.includes("bilan") ? [] : [{ color: "var(--sport)", text: t("notify.invite.points.2") }]),
+  ];
   const [show, setShow] = useState(false);
   const [pending, startTransition] = useTransition();
 
@@ -61,8 +70,8 @@ export function PushInvite() {
       <h2 className="text-xl font-black leading-tight">{n("title")}</h2>
       <p className="text-sm leading-relaxed text-foreground-muted">{n("body")}</p>
       <ul className="space-y-2 text-start">
-        {[0, 1, 2].map((i) => <li key={i} className="flex items-center gap-2.5 rounded-xl bg-[color-mix(in_srgb,var(--foreground)_5%,transparent)] px-3 py-2.5 text-sm">
-          <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: ["var(--habit)", "var(--accent)", "var(--sport)"][i] }} />{t(`notify.invite.points.${i}`)}
+        {points.map(({ color, text }) => <li key={text} className="flex items-center gap-2.5 rounded-xl bg-[color-mix(in_srgb,var(--foreground)_5%,transparent)] px-3 py-2.5 text-sm">
+          <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: color }} />{text}
         </li>)}
       </ul>
       <button type="button" onClick={enable} disabled={pending} className="min-h-[52px] w-full rounded-[18px] bg-accent text-base font-extrabold text-white transition hover:opacity-90 disabled:opacity-60" data-push-enable>{n("enable")}</button>

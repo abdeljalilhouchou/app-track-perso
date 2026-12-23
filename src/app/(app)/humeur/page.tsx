@@ -1,6 +1,7 @@
 import { format, subDays } from "date-fns";
+import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { getCurrentUser } from "@/lib/supabase/read-context";
+import { getCurrentUser, isModuleOff } from "@/lib/supabase/read-context";
 import { Callout } from "@/components/ui/callout";
 import { MoodCalendar } from "@/components/mood/mood-calendar";
 import { MoodCheckin, type CheckinEntry } from "@/components/mood/mood-checkin";
@@ -17,6 +18,9 @@ export default async function HumeurPage({ searchParams }: { searchParams: Promi
   const supabase = await createClient();
   const user = await getCurrentUser();
   if (!user) return null;
+  if (await isModuleOff("humeur")) redirect("/profil/modules");
+  // With Meals off, meals and water explain nothing here.
+  const mealsOff = await isModuleOff("nutrition");
 
   const now = new Date();
   const today = format(now, "yyyy-MM-dd");
@@ -61,7 +65,7 @@ export default async function HumeurPage({ searchParams }: { searchParams: Promi
   }
 
   const facts = new Map<string, { protein: number; sugar: number; caffeine: number; drinksMl: number; hasMeals: boolean }>();
-  for (const m of meals) {
+  for (const m of mealsOff ? [] : meals) {
     const f = facts.get(m.entry_date) ?? { protein: 0, sugar: 0, caffeine: 0, drinksMl: 0, hasMeals: true };
     f.protein += m.protein;
     f.sugar += m.sugar;
@@ -76,7 +80,7 @@ export default async function HumeurPage({ searchParams }: { searchParams: Promi
     moods: allEntries.filter((e) => e.entry_date >= since30),
     workoutDates: new Set(workouts.map((w) => w.workout_date)),
     facts,
-    waterByDate: new Map(waterLogs.map((w) => [w.entry_date, w.ml])),
+    waterByDate: new Map((mealsOff ? [] : waterLogs).map((w) => [w.entry_date, w.ml])),
     goals: {
       protein: profile?.goal_protein ?? null,
       sugarLimit: profile?.sugar_limit_g ?? 50,

@@ -4,10 +4,12 @@ import { track } from "@/lib/analytics";
 import Link from "next/link";
 import { useState, useTransition, type CSSProperties } from "react";
 import { useLanguage } from "@/components/language-provider";
+import { useModulesOff } from "@/components/modules/modules-provider";
 import { useToast } from "@/components/toast/toast-provider";
 import { saveWeeklyGoal } from "@/lib/actions/review";
 import { HOLO_MOODS } from "@/lib/holo-face";
 import { formatSleep, fromMinutes } from "@/lib/sleep";
+import type { CoreModule } from "@/lib/modules";
 import type { Goal, GoalResult, ReviewDay, WeeklyReview } from "@/lib/weekly-review";
 import { WeeklyStory } from "./weekly-story";
 
@@ -69,6 +71,8 @@ export function insightText(insight: WeeklyReview["insights"][number], f: Format
 }
 export const insightColor = { sportMood: "var(--sport)", sleepMood: "var(--accent)", bedtime: "var(--accent)", proteinWeekend: "var(--nutrition)", habitWeekday: "var(--habit)" } as const;
 
+const CARD_MODULE: Record<string, CoreModule> = { nutrition: "nutrition", protein: "nutrition", sleep: "sommeil", mood: "humeur" };
+
 function Arrow({ dir }: { dir: "prev" | "next" }) {
   return <svg className="h-[18px] w-[18px] rtl:-scale-x-100" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={dir === "prev" ? "M15 6l-6 6 6 6" : "M9 6l6 6-6 6"} /></svg>;
 }
@@ -92,6 +96,7 @@ export function WeeklyReviewView({ review, today, prevWeek, nextWeek, goalCheck,
   const f = useReviewFormat();
   const { r, num } = f;
   const toast = useToast();
+  const off = useModulesOff();
   const { week, previous } = review;
   const [story, setStory] = useState(openStory);
   const [picked, setPicked] = useState<Goal | null>(chosenGoal);
@@ -152,7 +157,7 @@ export function WeeklyReviewView({ review, today, prevWeek, nextWeek, goalCheck,
       delta: stat("mood", week.mood.avg, previous.mood.avg, 1) },
     { key: "protein", color: "#ec4899", name: r("stats.protein"), value: week.nutrition.days ? `${week.nutrition.proteinDays} / 7` : null,
       detail: r("stats.proteinDetail"), pct: (week.nutrition.proteinDays / 7) * 100, delta: stat("protein", week.nutrition.proteinDays, previous.nutrition.proteinDays) },
-  ];
+  ].filter((card) => !off.includes(CARD_MODULE[card.key]));
 
   return (
     <div className="page-shell space-y-4 animate-fade-in" data-review>
@@ -190,7 +195,7 @@ export function WeeklyReviewView({ review, today, prevWeek, nextWeek, goalCheck,
               </div>
             </div>
             <div>
-              <p className="mb-2.5 text-xs font-semibold text-foreground-muted">{r("dayChart")}</p>
+              <p className="mb-2.5 text-xs font-semibold text-foreground-muted">{r(off.includes("humeur") ? "dayChartHabits" : "dayChart")}</p>
               <div className="grid grid-cols-7 items-end gap-2" data-review-days>
                 {week.days.map((day) => {
                   const share = day.habitsDue ? day.habitsDone / day.habitsDue : 0;
@@ -199,7 +204,7 @@ export function WeeklyReviewView({ review, today, prevWeek, nextWeek, goalCheck,
                     <span className="flex h-[74px] w-full items-end overflow-hidden rounded-[10px] bg-[color-mix(in_srgb,var(--foreground)_6%,transparent)]">
                       <span className="review-bar block w-full rounded-[10px]" style={{ height: `${share * 100}%`, background: share >= 1 ? "var(--accent)" : "color-mix(in srgb, var(--accent) 45%, transparent)" }} />
                     </span>
-                    <span className="h-2.5 w-2.5 rounded-full" style={day.mood !== null ? { background: moodColor(day.mood), boxShadow: `0 0 10px ${moodColor(day.mood)}` } : { border: "1.5px solid var(--border)" }} />
+                    {!off.includes("humeur") && <span className="h-2.5 w-2.5 rounded-full" style={day.mood !== null ? { background: moodColor(day.mood), boxShadow: `0 0 10px ${moodColor(day.mood)}` } : { border: "1.5px solid var(--border)" }} />}
                     <span className={`text-xs ${review.best?.date === day.date ? "font-black text-foreground" : "font-semibold text-foreground-muted"}`}>{f.weekday(day.date, "narrow")}</span>
                   </div>;
                 })}

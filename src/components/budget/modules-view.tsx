@@ -106,7 +106,6 @@ export function ModulesView({ settings, available }: { settings: BudgetSettings;
   const ratesValid = [eur, usd].every((text) => rate(text) > 0 && rate(text) < 10_000);
 
   return <div className="space-y-4">
-    <p className="text-sm text-foreground-muted">{s("intro")}</p>
     {!available && <p className="rounded-2xl border border-border bg-surface p-4 text-sm text-foreground-muted" data-budget-schema>{s("schema")}</p>}
 
     <section className="overflow-hidden rounded-[24px] border border-border bg-surface" data-budget-module>

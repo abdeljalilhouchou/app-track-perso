@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useLanguage } from "@/components/language-provider";
 import { orderedFirstSteps, type FirstStepKey } from "@/lib/onboarding";
+import { useModulesOff } from "@/components/modules/modules-provider";
 import { useOnboarding } from "./onboarding-root";
 
 /**
@@ -12,7 +13,8 @@ import { useOnboarding } from "./onboarding-root";
 export function FirstSteps({ done }: { done: Record<FirstStepKey, boolean> }) {
   const { t } = useLanguage();
   const onboarding = useOnboarding();
-  const steps = orderedFirstSteps(onboarding?.state.focus);
+  const off = useModulesOff();
+  const steps = orderedFirstSteps(onboarding?.state.focus).filter((step) => !off.some((module) => module === step.module));
   const count = steps.filter((step) => done[step.key]).length;
   if (count === steps.length || onboarding?.state.stepsHidden) return null;
   const next = steps.find((step) => !done[step.key])?.key;

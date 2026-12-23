@@ -5,6 +5,7 @@
  */
 import { addDays, dayState, indexLogs, isFlexible, tally, weekStart, type HabitLite, type LogLite } from "@/lib/habits-v2";
 import { beforeMidnight, bedtimeOffset } from "@/lib/sleep";
+import type { CoreModule } from "@/lib/modules";
 import { MIN_COMPARE_DAYS } from "@/lib/mood-insights";
 
 export type ReviewInput = {
@@ -19,6 +20,8 @@ export type ReviewInput = {
   meals: { entry_date: string; calories: number; protein: number }[];
   sleep: { wake_date: string; bedtime: string; duration_minutes: number }[];
   goals: { calories: number | null; protein: number | null; sportWeekly: number };
+  /** Modules turned off: the caller leaves their data out, and no goal is suggested for them. */
+  off?: readonly CoreModule[];
 };
 
 export type ReviewDay = {
@@ -53,6 +56,12 @@ export type Insight =
 
 export const GOAL_KEYS = ["bedtime", "sleep7", "protein", "sport", "habits", "moodDaily"] as const;
 export type GoalKey = (typeof GOAL_KEYS)[number];
+const GOAL_MODULE: Partial<Record<GoalKey, CoreModule>> = { bedtime: "sommeil", sleep7: "sommeil", protein: "nutrition", moodDaily: "humeur" };
+/** Whether a goal belongs to a module that is turned off. */
+export function goalIsOff(key: GoalKey, off: readonly CoreModule[]) {
+  const owner = GOAL_MODULE[key];
+  return owner !== undefined && off.includes(owner);
+}
 export type Goal = { key: GoalKey; target: number };
 export type GoalResult = Goal & { value: number; done: boolean };
 
@@ -278,7 +287,7 @@ export function isGoal(value: { key: unknown; target: unknown }): value is Goal 
 }
 
 /** Three goals for the week after, the weakest areas first. */
-function suggest(week: WeekFigures, goals: ReviewInput["goals"]): Goal[] {
+function suggest(week: WeekFigures, goals: ReviewInput["goals"], off: readonly CoreModule[]): Goal[] {
   const options: { goal: Goal; gap: number }[] = [];
   options.push({ goal: { key: "bedtime", target: 5 }, gap: week.sleep.nights ? (5 - week.sleep.beforeMidnight) / 5 : 0.3 });
   if (week.sleep.avgMinutes !== null) options.push({ goal: { key: "sleep7", target: 420 }, gap: (420 - week.sleep.avgMinutes) / 120 });
@@ -290,7 +299,7 @@ function suggest(week: WeekFigures, goals: ReviewInput["goals"]): Goal[] {
     options.push({ goal: { key: "habits", target }, gap: (100 - week.habits.rate) / 100 });
   }
   options.push({ goal: { key: "moodDaily", target: 7 }, gap: (7 - week.mood.days) / 7 - 0.1 });
-  return options.sort((a, b) => b.gap - a.gap).slice(0, 3).map((o) => o.goal);
+  return options.filter((o) => !goalIsOff(o.goal.key, off)).sort((a, b) => b.gap - a.gap).slice(0, 3).map((o) => o.goal);
 }
 
 export function buildWeeklyReview(input: ReviewInput): WeeklyReview {
@@ -305,7 +314,7 @@ export function buildWeeklyReview(input: ReviewInput): WeeklyReview {
     delta: week.score !== null && previous.score !== null ? week.score - previous.score : null,
     insights: insights(input, input.start),
     best, hardest,
-    suggestions: suggest(week, input.goals),
+    suggestions: suggest(week, input.goals, input.off ?? []),
     finished: week.end < input.today,
   };
 }

@@ -8,6 +8,7 @@ import { Avatar } from "@/components/avatar";
 import { MobileAccountMenu } from "@/components/mobile-account-menu";
 import { useT } from "@/components/language-provider";
 import { QuickAddMenu } from "@/components/quick-add-menu";
+import { useModulesOff } from "@/components/modules/modules-provider";
 import { MobileMoreMenu } from "@/components/mobile-more-menu";
 import {
   HomeIcon,
@@ -34,6 +35,10 @@ function NoteIcon({ className }: { className?: string }) {
   return <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M4 20h4L19 9l-4-4L4 16z" /><path d="M13.5 6.5l4 4" /></svg>;
 }
 
+function ModulesIcon({ className }: { className?: string }) {
+  return <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden><rect x="3" y="3" width="7" height="7" rx="1.5" /><rect x="14" y="3" width="7" height="7" rx="1.5" /><rect x="3" y="14" width="7" height="7" rx="1.5" /><path d="M17.5 14v7M14 17.5h7" /></svg>;
+}
+
 function JournalIcon({ className }: { className?: string }) {
   return <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z" /><path d="M14.5 8.5a3 3 0 1 0 1 4.3 2.4 2.4 0 0 1-1-4.3z" /></svg>;
 }
@@ -41,6 +46,7 @@ function JournalIcon({ className }: { className?: string }) {
 export function SidebarNav({ displayName, avatarUrl, budgetEnabled = false, notesEnabled = false, eveningEnabled = false }: { displayName: string; avatarUrl: string | null; budgetEnabled?: boolean; notesEnabled?: boolean; eveningEnabled?: boolean }) {
   const pathname = usePathname();
   const t = useT();
+  const off = useModulesOff();
 
   const links = [
     { href: "/dashboard", label: t("nav.overview"), shortLabel: t("nav.overviewShort"), Icon: HomeIcon },
@@ -54,7 +60,7 @@ export function SidebarNav({ displayName, avatarUrl, budgetEnabled = false, note
     ...(notesEnabled ? [{ href: "/notes", label: t("notes.nav"), shortLabel: t("notes.nav"), Icon: NoteIcon }] : []),
     ...(eveningEnabled ? [{ href: "/journal", label: t("evening.nav"), shortLabel: t("evening.nav"), Icon: JournalIcon }] : []),
     { href: "/profil", label: t("nav.profile"), shortLabel: t("nav.profile"), Icon: UserCircleIcon },
-  ];
+  ].filter((link) => !off.some((module) => link.href === `/${module}`));
   const primaryLinks = links.filter((link) => link.href !== "/profil");
   const isActive = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
 
@@ -63,6 +69,8 @@ export function SidebarNav({ displayName, avatarUrl, budgetEnabled = false, note
   const mobileLinks = TABS.map((href) => primaryLinks.find((link) => link.href === href)!).filter(Boolean);
   const MODULE_COLORS: Record<string, string> = { "/nutrition": "var(--nutrition)", "/humeur": "var(--mood)", "/sommeil": "#818cf8", "/bilan": "var(--accent)", "/budget": "#10b981", "/notes": "var(--nt-accent)", "/journal": "var(--ev-accent)" };
   const moreLinks = primaryLinks.filter((link) => !TABS.includes(link.href)).map(({ href, label, shortLabel, Icon }) => ({ href, label, shortLabel, Icon, color: MODULE_COLORS[href] ?? "var(--accent)" }));
+  // Every optional module off: "More" leads to where they are turned on, rather than opening empty.
+  if (!moreLinks.length) moreLinks.push({ href: "/profil/modules", label: t("budget.modules.link"), shortLabel: t("budget.modules.link"), Icon: ModulesIcon, color: "var(--accent)" });
   const tab = ({ href, label, shortLabel, Icon }: (typeof links)[number]) => {
         const active = isActive(href);
         return (

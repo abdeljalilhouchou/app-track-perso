@@ -92,8 +92,8 @@ export const budgetFr = {
     history: "Historique", none: "Aucun mouvement sur ce compte.", opening: "Solde de départ : {value}",
   },
   modules: {
-    title: "Mes modules", intro: "Active seulement ce qui te sert. Les autres modules restent toujours là.",
-    link: "Mes modules", linkDetail: "Budget et modules en option",
+    title: "Mes modules", intro: "Garde seulement ce qui te sert. Accueil, Habitudes et Sport restent toujours là.",
+    link: "Mes modules", linkDetail: "Choisis les modules affichés",
     budgetName: "Budget", budgetDesc: "Comptes, dépenses, revenus et virements, dans plusieurs devises.",
     on: "Activé", off: "Désactivé", open: "Ouvrir Budget",
     sheetTitle: "Activer Budget",
@@ -206,8 +206,8 @@ export const budgetEn: typeof budgetFr = {
     history: "History", none: "No movements on this account.", opening: "Starting balance: {value}",
   },
   modules: {
-    title: "My modules", intro: "Turn on only what you use. The other modules are always there.",
-    link: "My modules", linkDetail: "Budget and optional modules",
+    title: "My modules", intro: "Keep only what you use. Home, Habits and Sport are always there.",
+    link: "My modules", linkDetail: "Choose which modules to show",
     budgetName: "Budget", budgetDesc: "Accounts, expenses, income and transfers, in several currencies.",
     on: "On", off: "Off", open: "Open Budget",
     sheetTitle: "Turn on Budget",
@@ -320,8 +320,8 @@ export const budgetAr: typeof budgetFr = {
     history: "السجل", none: "لا توجد حركات في هذا الحساب.", opening: "الرصيد الأولي: {value}",
   },
   modules: {
-    title: "وحداتي", intro: "فعّل فقط ما تحتاجه. الوحدات الأخرى موجودة دائمًا.",
-    link: "وحداتي", linkDetail: "الميزانية والوحدات الاختيارية",
+    title: "وحداتي", intro: "احتفظ فقط بما تحتاجه. الرئيسية والعادات والرياضة موجودة دائمًا.",
+    link: "وحداتي", linkDetail: "اختر الوحدات المعروضة",
     budgetName: "الميزانية", budgetDesc: "الحسابات والمصاريف والمداخيل والتحويلات، بعدة عملات.",
     on: "مفعّل", off: "غير مفعّل", open: "فتح الميزانية",
     sheetTitle: "تفعيل الميزانية",

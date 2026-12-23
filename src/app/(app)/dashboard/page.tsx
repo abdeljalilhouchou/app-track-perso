@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { CSSProperties } from "react";
 import { format, getISODay, startOfWeek, subDays, subWeeks } from "date-fns";
 import { createClient } from "@/lib/supabase/server";
-import { getCurrentUser } from "@/lib/supabase/read-context";
+import { getCurrentUser, getModulesOff } from "@/lib/supabase/read-context";
 import { buildInsights } from "@/lib/dashboard";
 import { computeProfileStats, summarizeProgress } from "@/lib/profile-stats";
 import { BADGES } from "@/lib/gamification";
@@ -39,14 +39,15 @@ export default async function DashboardPage() {
     habits,
     habitLogs,
     workouts,
-    moodEntries,
-    meals,
+    moodRows,
+    mealRows,
     todayWaterResult,
-    weightLogs,
+    weightRows,
     stats,
     budget,
     notesSummary,
     eveningSummary,
+    modulesOff,
   ] = await Promise.all([
     getT(),
     getLanguage(),
@@ -86,7 +87,13 @@ export default async function DashboardPage() {
     loadBudgetSummary(todayStr),
     loadNotesSummary(todayStr),
     loadEveningSummary(todayStr),
+    getModulesOff(),
   ]);
+  // A module turned off shows nothing here: its data stays, unread.
+  const off = modulesOff ?? [];
+  const moodEntries = off.includes("humeur") ? [] : moodRows;
+  const meals = off.includes("nutrition") ? [] : mealRows;
+  const weightLogs = off.includes("nutrition") ? [] : weightRows;
 
   // First steps: has the person ever done each of these? (One row is enough to know.)
   const ever = async (table: "mood_entries" | "workouts" | "meal_entries" | "sleep_logs" | "push_subscriptions") => {
@@ -94,9 +101,9 @@ export default async function DashboardPage() {
     return !error && (data?.length ?? 0) > 0;
   };
   const [everMood, everWorkout, everMeal, everSleep, everPush] = await Promise.all([
-    moodEntries.length > 0 || ever("mood_entries"),
+    moodRows.length > 0 || ever("mood_entries"),
     workouts.length > 0 || ever("workouts"),
-    meals.length > 0 || ever("meal_entries"),
+    mealRows.length > 0 || ever("meal_entries"),
     ever("sleep_logs"),
     ever("push_subscriptions"),
   ]);
@@ -139,7 +146,7 @@ export default async function DashboardPage() {
   const kcalGoal = profile?.goal_calories ?? null;
   const proteinGoal = profile?.goal_protein ?? null;
 
-  const day = dayProgress({ habitsDone, habitsTotal: dueToday.length, moodLogged: moodToday !== null, waterMl, waterGoal, kcal, kcalGoal, protein, proteinGoal });
+  const day = dayProgress({ habitsDone, habitsTotal: dueToday.length, moodLogged: moodToday !== null, waterMl, waterGoal, kcal, kcalGoal, protein, proteinGoal, off });
   const number = (value: number, digits = 0) => new Intl.NumberFormat(locale, { maximumFractionDigits: digits }).format(value);
 
   // Sport this week.
@@ -166,14 +173,15 @@ export default async function DashboardPage() {
     t
   );
   const tip = insights[0] ?? null;
-  const isNew = habits.length === 0 && meals.length === 0 && moodEntries.length === 0 && workouts.length === 0;
+  const isNew = habits.length === 0 && mealRows.length === 0 && moodRows.length === 0 && workouts.length === 0;
 
-  const dayBars: DayBar[] = [
+  const allBars: DayBar[] = [
               { key: "habits", share: dueToday.length ? habitsDone / dueToday.length : 0, value: `${habitsDone}/${dueToday.length}`, muted: !dueToday.length },
               { key: "meals", share: kcalGoal ? kcal / kcalGoal : todayMeals.length ? 1 : 0, value: `${number(kcal)} kcal`, muted: !todayMeals.length },
               { key: "water", share: waterMl / waterGoal, value: `${number(waterMl / 1000, 1)} / ${number(waterGoal / 1000, 1)} L` },
               { key: "mood", share: moodToday !== null ? 1 : 0, value: moodToday !== null ? t("home.day.logged") : t("home.day.toLog"), muted: moodToday === null },
             ];
+  const dayBars = allBars.filter((bar) => !(bar.key === "mood" && off.includes("humeur")) && !((bar.key === "meals" || bar.key === "water") && off.includes("nutrition")));
 
   return (
     <div className="page-shell space-y-5 animate-fade-in" data-home>
@@ -206,7 +214,7 @@ export default async function DashboardPage() {
       {budget && <BudgetTile summary={budget} />}
       {eveningSummary && <EveningTile summary={eveningSummary} />}
       {notesSummary && <NotesTile summary={notesSummary} />}
-      {!isNew && (
+      {!isNew && !off.includes("bilan") && (
         // Monday and Tuesday the review opens as a story; the rest of the week, as the page.
         <Link href={isoDay <= 2 ? "/bilan?story=1" : "/bilan"} className="glass-card glow-left flex items-center gap-3.5 p-4 transition hover:brightness-105" style={{ "--glow": "var(--accent)" } as CSSProperties} data-home-review>
           <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-accent-soft text-accent" aria-hidden>

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useLanguage } from "@/components/language-provider";
 import { Amount, useHiddenAmounts } from "@/components/budget/bank-card";
 import { Bold } from "@/components/budget/plan-ui";
+import { useModulesOff } from "@/components/modules/modules-provider";
 import { MoreHeader } from "@/components/budget/more-ui";
 import { formatMoney, type Account, type BudgetSettings, type Movement } from "@/lib/budget";
 import { habitSpending, mealSpending, moodSpending, sportSpending, type MoodBucket, type SplitLink } from "@/lib/budget-more";
@@ -38,6 +39,7 @@ function Change({ link }: { link: SplitLink }) {
 export function LinksView({ settings, accounts, movements, links }: { settings: BudgetSettings; accounts: Account[]; movements: Movement[]; links: LinksData }) {
   const { t, language } = useLanguage();
   const k = (key: string, vars?: Record<string, string | number>) => t(`budgetMore.links.${key}`, vars);
+  const off = useModulesOff();
   const [hidden] = useHiddenAmounts();
   const { since, until } = links;
   const money = (value: number) => formatMoney(value, settings.currency, language, { decimals: false });
@@ -55,7 +57,7 @@ export function LinksView({ settings, accounts, movements, links }: { settings: 
   return <div className="budget-page mx-auto max-w-xl space-y-3.5" data-budget-links>
     <MoreHeader title={k("title")} subtitle={k("subtitle")} />
 
-    <Card title={k("mood.title")} index={1} data="mood" tone={mood ? "rgba(251,113,133,.3)" : undefined}>
+    {!off.includes("humeur") && <Card title={k("mood.title")} index={1} data="mood" tone={mood ? "rgba(251,113,133,.3)" : undefined}>
       {mood ? <>
         <p className="mt-2 text-[15px] leading-snug" data-budget-link-mood-text>
           {mood.ratio !== null && mood.ratio > 1.05 && lowBucket
@@ -76,9 +78,9 @@ export function LinksView({ settings, accounts, movements, links }: { settings: 
         </div>
         <p className="mt-2 text-end text-[11px] text-foreground-muted">{settings.currency} · {k("perDay")}</p>
       </> : <Empty href="/humeur" module={t("nav.mood")} />}
-    </Card>
+    </Card>}
 
-    <Card title={k("meals.title")} index={2} data="meals">
+    {!off.includes("nutrition") && <Card title={k("meals.title")} index={2} data="meals">
       {meals ? <>
         <div className="mt-3 space-y-3">
           {[["with", meals.withAverage, "#34d399"], ["without", meals.withoutAverage, "#fb923c"]].map(([key, value, color], index) => <div key={key as string}>
@@ -91,7 +93,7 @@ export function LinksView({ settings, accounts, movements, links }: { settings: 
           ? <Bold text={(value) => k("meals.less", { value })} value={hidden ? "•••" : money(meals.withoutAverage - meals.withAverage)} className="bk-in-text" />
           : k("meals.more")}</p>
       </> : <Empty href="/nutrition" module={t("nav.nutrition")} />}
-    </Card>
+    </Card>}
 
     <div className="grid grid-cols-2 gap-3">
       {([["sport", sport, "#34d399", "/sport", "M6 8v8M18 8v8M3 10v4M21 10v4M6 12h12"], ["habits", habits, "#facc15", "/habits", "M12 3l2.6 5.6 6 .9-4.4 4.2 1 6-5.2-2.8L6.8 19.7l1-6L3.4 9.5l6-.9z"]] as const).map(([key, link, color, href, icon], index) =>

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useLanguage } from "@/components/language-provider";
+import { useModulesOff } from "@/components/modules/modules-provider";
 import { FOCUS, type FocusKey } from "@/lib/onboarding";
 
 // Points of the two particle pictures, fixed so the server and the phone draw the same thing.
@@ -38,6 +39,7 @@ function Particles({ slide }: { slide: number }) {
  */
 export function WelcomeScreens({ initialFocus, onDone }: { initialFocus: FocusKey[]; onDone: (focus: FocusKey[] | null) => void }) {
   const { t } = useLanguage();
+  const off = useModulesOff();
   const [slide, setSlide] = useState(0);
   const [focus, setFocus] = useState<FocusKey[]>(initialFocus);
   const titleRef = useRef<HTMLHeadingElement>(null);
@@ -78,7 +80,7 @@ export function WelcomeScreens({ initialFocus, onDone }: { initialFocus: FocusKe
 
         {slide === 2 && (
           <div className="mt-6 grid grid-cols-2 gap-2.5" role="group" aria-labelledby="welcome-title">
-            {FOCUS.map((key) => {
+            {FOCUS.filter((key) => !off.some((module) => module === key)).map((key) => {
               const on = focus.includes(key);
               return (
                 <button key={key} type="button" aria-pressed={on} onClick={() => toggle(key)} data-welcome-focus={key}

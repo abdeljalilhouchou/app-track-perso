@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import { formatSleep, fromMinutes } from "@/lib/sleep";
 import type { Goal, WeeklyReview } from "@/lib/weekly-review";
+import { useModulesOff } from "@/components/modules/modules-provider";
 import { insightColor, insightText, useReviewFormat } from "./weekly-review";
 
 type Slide = "score" | "habits" | "sport" | "rest" | "noticed" | "goal";
@@ -18,6 +19,7 @@ export function WeeklyStory({ review, range, goals, picked, onPick, goalThisWeek
 }) {
   const f = useReviewFormat();
   const { r, num } = f;
+  const off = useModulesOff();
   const { week, delta } = review;
   const slides: Slide[] = ["score"];
   if (week.habits.expected) slides.push("habits");
@@ -107,7 +109,7 @@ export function WeeklyStory({ review, range, goals, picked, onPick, goalThisWeek
         </div>}
 
         {slide === "rest" && <div>
-          <p className="story-rise text-[15px] font-bold text-[#93c5fd]">{r("story.sleepTitle")}</p>
+          <p className="story-rise text-[15px] font-bold text-[#93c5fd]">{r(off.includes("nutrition") ? "stats.sleep" : off.includes("sommeil") ? "stats.nutrition" : "story.sleepTitle")}</p>
           {week.sleep.avgMinutes !== null && <>
             <p className={`story-rise ${big}`}><bdi>{formatSleep(week.sleep.avgMinutes)}</bdi></p>
             <p className={lead}>{r("story.sleepLine", { nights: week.sleep.nights })}</p>

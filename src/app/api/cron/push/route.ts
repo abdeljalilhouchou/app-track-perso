@@ -5,7 +5,8 @@ import { fetchAllRows } from "@/lib/paging";
 import { addDays, currentStreak, dayState, indexLogs, isFlexible } from "@/lib/habits-v2";
 import { translate } from "@/lib/i18n/translate";
 import { isLanguage } from "@/lib/language";
-import { BUDGET_KINDS, DEFAULT_SETTINGS, EVENING_KINDS, dueKinds, localNow, messageFor, parseSettings, STREAK_MIN, type DayFacts, type NotifyKind } from "@/lib/notifications";
+import { BUDGET_KINDS, DEFAULT_SETTINGS, EVENING_KINDS, dueKinds, kindsOfModules, localNow, messageFor, parseSettings, STREAK_MIN, type DayFacts, type NotifyKind } from "@/lib/notifications";
+import { parseModulesOff } from "@/lib/modules";
 import { pushReady, sendPush } from "@/lib/push";
 import { formatMoney, sanitizeSettings, toAccount, toMovement } from "@/lib/budget";
 import { alertKey, budgetAlerts, dayIn, dueTemplates, incomesAddedToday, incomesDueToday, monthBudgets, nextBudgetAlert, shiftMonth, toLimit, toLimitMove, toMovementTemplateRow, toTemplate } from "@/lib/budget-plan";
@@ -249,12 +250,14 @@ export async function GET(request: NextRequest) {
       const settings = parseSettings(row);
       const { date, time } = localNow(settings.timezone, now);
       const { data: log } = await supabase.from("notification_log").select("kind").eq("user_id", row.user_id).eq("local_date", date);
-      // Budget or Journal off (or not set up yet): their kinds do not apply and take no place under the cap.
-      const [{ data: budgetRow, error: budgetError }, { data: eveningRow, error: eveningError }] = await Promise.all([
+      // A module turned off, Budget or Journal not on (or not set up yet): their kinds do not apply and take no place under the cap.
+      const [{ data: budgetRow, error: budgetError }, { data: eveningRow, error: eveningError }, { data: modulesRow }] = await Promise.all([
         supabase.from("budget_settings").select("enabled").eq("user_id", row.user_id).maybeSingle(),
         supabase.from("evening_settings").select("enabled").eq("user_id", row.user_id).maybeSingle(),
+        // Missing column (migration 0037 not run yet): every module is on.
+        supabase.from("profiles").select("modules_off").eq("id", row.user_id).maybeSingle(),
       ]);
-      const without = [...(!budgetError && budgetRow?.enabled === true ? [] : BUDGET_KINDS), ...(!eveningError && eveningRow?.enabled === true ? [] : EVENING_KINDS)];
+      const without = [...(!budgetError && budgetRow?.enabled === true ? [] : BUDGET_KINDS), ...(!eveningError && eveningRow?.enabled === true ? [] : EVENING_KINDS), ...kindsOfModules(parseModulesOff(modulesRow?.modules_off))];
       const due = dueKinds(settings, date, time, (log ?? []).map((l) => l.kind), without);
       step.due = due.length;
       if (!due.length) continue;

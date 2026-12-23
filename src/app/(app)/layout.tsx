@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { getBudgetSettings, getCurrentUser, getNotesSettings, getEveningSettings, getOnboarding, getProfilePreferences } from "@/lib/supabase/read-context";
+import { getBudgetSettings, getCurrentUser, getNotesSettings, getEveningSettings, getModulesOff, getOnboarding, getProfilePreferences } from "@/lib/supabase/read-context";
 import { SidebarNav } from "@/components/sidebar-nav";
 import { PageTransition } from "@/components/page-transition";
 import { ThemeProvider } from "@/components/theme-provider";
@@ -12,6 +12,7 @@ import { PerformanceMetrics } from "@/components/performance-metrics";
 import { AppStars } from "@/components/app-stars";
 import { OfflineStatus } from "@/components/offline/offline-status";
 import { AnalyticsRoot } from "@/components/analytics/analytics-root";
+import { ModulesProvider } from "@/components/modules/modules-provider";
 import { OnboardingRoot } from "@/components/onboarding/onboarding-root";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
@@ -21,7 +22,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     redirect("/login");
   }
 
-  const [{ data: profile }, onboarding, budget, notes, evening] = await Promise.all([getProfilePreferences(), getOnboarding(), getBudgetSettings(), getNotesSettings(), getEveningSettings()]);
+  const [{ data: profile }, onboarding, budget, notes, evening, modulesOff] = await Promise.all([getProfilePreferences(), getOnboarding(), getBudgetSettings(), getNotesSettings(), getEveningSettings(), getModulesOff()]);
 
   const displayName = profile?.display_name || user.email?.split("@")[0] || "toi";
   const theme = isTheme(profile?.theme) ? profile.theme : "system";
@@ -34,6 +35,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         <MotionConfig reducedMotion="user">
           <AppStars />
           <AnalyticsRoot userId={user.id} />
+          <ModulesProvider off={modulesOff ?? []}>
           <OnboardingRoot userId={user.id} initial={onboarding}>
           <div className="app-shell flex min-h-dvh min-w-0 flex-col md:flex-row">
             {process.env.NEXT_PUBLIC_PERFORMANCE_DEBUG === "true" && <PerformanceMetrics />}
@@ -47,6 +49,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             </main>
           </div>
           </OnboardingRoot>
+          </ModulesProvider>
         </MotionConfig>
       </LanguageProvider>
       </ThemeProvider>

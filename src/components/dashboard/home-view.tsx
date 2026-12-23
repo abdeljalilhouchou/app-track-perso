@@ -9,6 +9,7 @@ import { addWater } from "@/lib/actions/nutrition";
 import { localToday, queueable } from "@/lib/offline/outbox";
 import { nextActions, type NextAction, type PendingHabit } from "@/lib/home";
 import { orderedTiles } from "@/lib/onboarding";
+import { useModulesOff } from "@/components/modules/modules-provider";
 import { useOnboarding } from "@/components/onboarding/onboarding-root";
 
 const card = "rounded-3xl border border-border bg-surface";
@@ -39,10 +40,11 @@ export function NextActions({ today, habits, moodLogged, waterMl, waterGoal, mea
   const run = useActionToast();
   const [pending, startTransition] = useTransition();
   const hour = useHour();
+  const off = useModulesOff();
   const [doneIds, setDoneIds] = useState<string[]>([]);
   const [extraWater, setExtraWater] = useState(0);
   const water = waterMl + extraWater;
-  const actions = nextActions({ hour, isoWeekday, habits: habits.filter((habit) => !doneIds.includes(habit.id)), moodLogged, waterMl: water, waterGoal, mealsLogged, sportDone, sportGoal });
+  const actions = nextActions({ hour, isoWeekday, habits: habits.filter((habit) => !doneIds.includes(habit.id)), moodLogged, waterMl: water, waterGoal, mealsLogged, sportDone, sportGoal, off });
   const locale = localeOf(language);
 
   const checkHabit = (habit: PendingHabit) => {
@@ -115,15 +117,19 @@ export function QuickActions() {
   const { t } = useLanguage();
   const run = useActionToast();
   const [pending, startTransition] = useTransition();
+  const off = useModulesOff();
+  const meals = !off.includes("nutrition");
   const icon = (key: keyof typeof ICONS) => <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden>{ICONS[key]}</svg>;
+  const wide = "flex min-h-12 flex-1 items-center justify-center gap-2 rounded-[18px] text-sm font-extrabold transition active:scale-[.98]";
   const round = "grid h-12 w-12 shrink-0 place-items-center rounded-[18px] transition active:scale-95 disabled:opacity-60";
   const colors = (v: string) => ({ background: tint(v), color: ink(v) });
   return (
     <section aria-label={t("home.quick.label")} className="flex gap-2 rounded-3xl border border-border bg-surface p-1.5" data-home-quick>
-      <Link href="/nutrition" className="flex min-h-12 flex-1 items-center justify-center gap-2 rounded-[18px] text-sm font-extrabold transition active:scale-[.98]" style={colors("--nutrition")}>{icon("meal")}{t("home.quick.meal")}</Link>
-      <Link href="/humeur#checkin" className={round} style={colors("--mood")} aria-label={t("home.quick.mood")} title={t("home.quick.mood")}>{icon("mood")}</Link>
-      <Link href="/sport" className={round} style={colors("--sport")} aria-label={t("home.quick.sport")} title={t("home.quick.sport")}>{icon("sport")}</Link>
-      <button type="button" disabled={pending} onClick={() => startTransition(async () => void (await run(queueable({ kind: "water", date: localToday(), ml: 250 }, () => addWater(250)), { success: t("home.todo.waterAdded") })))} className={round} style={colors("--water")} aria-label={t("home.quick.water")} title={t("home.quick.water")}>{icon("water")}</button>
+      {meals && <Link href="/nutrition" className={wide} style={colors("--nutrition")}>{icon("meal")}{t("home.quick.meal")}</Link>}
+      {!off.includes("humeur") && <Link href="/humeur#checkin" className={round} style={colors("--mood")} aria-label={t("home.quick.mood")} title={t("home.quick.mood")}>{icon("mood")}</Link>}
+      {/* Without Meals, sport takes the wide place. */}
+      <Link href="/sport" className={meals ? round : wide} style={colors("--sport")} aria-label={t("home.quick.sport")} title={t("home.quick.sport")}>{icon("sport")}{!meals && t("home.quick.sport")}</Link>
+      {meals && <button type="button" disabled={pending} onClick={() => startTransition(async () => void (await run(queueable({ kind: "water", date: localToday(), ml: 250 }, () => addWater(250)), { success: t("home.todo.waterAdded") })))} className={round} style={colors("--water")} aria-label={t("home.quick.water")} title={t("home.quick.water")}>{icon("water")}</button>}
     </section>
   );
 }
@@ -140,6 +146,7 @@ export type TilesData = {
 
 export function ModuleTiles({ data }: { data: TilesData }) {
   const { t, language } = useLanguage();
+  const off = useModulesOff();
   const number = (value: number) => new Intl.NumberFormat(localeOf(language), { maximumFractionDigits: 1 }).format(value);
   const tile = "flex min-w-0 flex-col gap-2.5 rounded-3xl border border-border bg-surface p-4 transition hover:bg-surface-muted";
   const locale = localeOf(language);
@@ -165,7 +172,7 @@ export function ModuleTiles({ data }: { data: TilesData }) {
       ) : (
         <Link href="/habits" className={empty} style={{ order: order("habits") }} data-home-tile="habits"><span className="text-xs text-foreground-muted">{t("home.tiles.habits")}</span><span className="text-sm font-semibold">{t("home.tiles.noHabits")}</span><span className="text-xs text-accent">{t("home.tiles.createFirst")} ›</span></Link>
       )}
-      {data.meals.logged ? (
+      {off.includes("nutrition") ? null : data.meals.logged ? (
         <Link href="/nutrition" className={tile} style={{ order: order("meals"), ...halo("--nutrition") }} data-home-tile="meals">
           {head(t("home.tiles.meals"), "--nutrition")}
           <span className="text-2xl font-bold tabular-nums">{number(left !== null ? Math.abs(left) : data.meals.kcal)}<span className="text-sm font-medium text-foreground-muted"> kcal</span></span>
@@ -188,7 +195,7 @@ export function ModuleTiles({ data }: { data: TilesData }) {
       ) : (
         <Link href="/sport" className={empty} style={{ order: order("sport") }} data-home-tile="sport"><span className="text-xs text-foreground-muted">{t("home.tiles.sport")}</span><span className="text-sm font-semibold">{t("home.tiles.noSport")}</span><span className="text-xs text-accent">{t("home.tiles.logSport")} ›</span></Link>
       )}
-      {data.mood.average !== null ? (
+      {off.includes("humeur") ? null : data.mood.average !== null ? (
         <Link href="/humeur" className={tile} style={{ order: order("mood"), ...halo("--mood") }} data-home-tile="mood">
           {head(t("home.tiles.mood"), "--mood")}
           <span className="text-2xl font-bold tabular-nums">{number(data.mood.average)}<span className="text-sm font-medium text-foreground-muted"> / 5</span></span>

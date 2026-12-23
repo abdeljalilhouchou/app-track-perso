@@ -16,6 +16,7 @@ export const reviewFr = {
   deltaDown: "{value} pts vs semaine d’avant",
   deltaSame: "Comme la semaine d’avant",
   dayChart: "Habitudes faites et humeur, jour par jour",
+  dayChartHabits: "Habitudes faites, jour par jour",
   stats: {
     habits: "Habitudes", habitsDetail: "{done} sur {expected} faites",
     sport: "Sport", sessions: "{count} séance(s)", sportDetail: "séance(s) · {km} km · {duration}", sportMinutes: "séance(s) · {duration}",
@@ -114,6 +115,7 @@ export const reviewEn: typeof reviewFr = {
   deltaDown: "{value} pts vs the week before",
   deltaSame: "Same as the week before",
   dayChart: "Habits done and mood, day by day",
+  dayChartHabits: "Habits done, day by day",
   stats: {
     habits: "Habits", habitsDetail: "{done} of {expected} done",
     sport: "Sport", sessions: "{count} session(s)", sportDetail: "session(s) · {km} km · {duration}", sportMinutes: "session(s) · {duration}",
@@ -212,6 +214,7 @@ export const reviewAr: typeof reviewFr = {
   deltaDown: "{value} نقطة مقارنة بالأسبوع السابق",
   deltaSame: "مثل الأسبوع السابق",
   dayChart: "العادات المنجزة والمزاج، يومًا بيوم",
+  dayChartHabits: "العادات المنجزة، يومًا بيوم",
   stats: {
     habits: "العادات", habitsDetail: "{done} من {expected} منجزة",
     sport: "الرياضة", sessions: "{count} حصة", sportDetail: "حصة · {km} كم · {duration}", sportMinutes: "حصة · {duration}",

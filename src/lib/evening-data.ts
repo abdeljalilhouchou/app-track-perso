@@ -1,6 +1,7 @@
 import "server-only";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentUser, getEveningSettings } from "@/lib/supabase/read-context";
+import { parseModulesOff } from "@/lib/modules";
 import { fetchAllRows } from "@/lib/paging";
 import { addDays as habitAddDays, dayState, indexLogs, isFlexible, keptDates, weekStart } from "@/lib/habits-v2";
 import { convert, isCurrency, isLoanMovement, sanitizeSettings, toMovement, type Currency } from "@/lib/budget";
@@ -10,7 +11,7 @@ type Client = Awaited<ReturnType<typeof createClient>>;
 
 /**
  * What the person logged on one day, module by module: water, habits, mood, sport, meals and
- * (with Budget on) what was spent. A module with nothing that day is left out. A table that
+ * (with Budget on) what was spent. A module with nothing that day, or turned off, is left out. A table that
  * cannot be read is left out too: the journal still opens.
  */
 export async function loadDayFacts(supabase: Client, userId: string, day: string): Promise<EveningFacts> {
@@ -18,7 +19,7 @@ export async function loadDayFacts(supabase: Client, userId: string, day: string
   const safe = async <T>(run: () => PromiseLike<{ data: T | null; error: unknown }>): Promise<T | null> => {
     try { const { data, error } = await run(); return error ? null : data; } catch { return null; }
   };
-  const [profile, water, meals, moods, workouts, habits, logs, budget] = await Promise.all([
+  const [profile, water, meals, moods, workouts, habits, logs, budget, modules] = await Promise.all([
     safe<{ water_goal_ml: number | null }>(() => supabase.from("profiles").select("water_goal_ml").eq("id", userId).maybeSingle()),
     safe<{ ml: number }>(() => supabase.from("water_logs").select("ml").eq("user_id", userId).eq("entry_date", day).maybeSingle()),
     safe(() => supabase.from("meal_entries").select("occurred_at, unit, quantity_grams").eq("user_id", userId).eq("entry_date", day).order("occurred_at").limit(200)),
@@ -27,12 +28,14 @@ export async function loadDayFacts(supabase: Client, userId: string, day: string
     safe(() => supabase.from("habits").select("*").eq("user_id", userId).eq("archived", false).order("position").limit(200)),
     safe(() => supabase.from("habit_logs").select("habit_id, log_date, value, is_joker").eq("user_id", userId).gte("log_date", since).lte("log_date", day).limit(5000)),
     safe(() => supabase.from("budget_settings").select("*").eq("user_id", userId).maybeSingle()),
+    safe<{ modules_off: string[] }>(() => supabase.from("profiles").select("modules_off").eq("id", userId).maybeSingle()),
   ]);
+  const off = parseModulesOff(modules?.modules_off);
   const facts: EveningFacts = {};
 
   const drinks = (meals ?? []).filter((meal) => meal.unit === "ml").reduce((sum, meal) => sum + meal.quantity_grams, 0);
   const waterMl = Math.round((water?.ml ?? 0) + drinks);
-  if (waterMl > 0) facts.water = { ml: waterMl, goal: profile?.water_goal_ml ?? 2000 };
+  if (waterMl > 0 && !off.includes("nutrition")) facts.water = { ml: waterMl, goal: profile?.water_goal_ml ?? 2000 };
 
   if (habits?.length) {
     const all = logs ?? [];
@@ -50,7 +53,7 @@ export async function loadDayFacts(supabase: Client, userId: string, day: string
   }
 
   const mood = moods?.[0];
-  if (mood) facts.mood = { score: mood.mood_score, at: mood.created_at };
+  if (mood && !off.includes("humeur")) facts.mood = { score: mood.mood_score, at: mood.created_at };
 
   if (workouts?.length) {
     const last = workouts[workouts.length - 1];
@@ -58,7 +61,7 @@ export async function loadDayFacts(supabase: Client, userId: string, day: string
   }
 
   const eaten = (meals ?? []).filter((meal) => meal.unit !== "ml");
-  if (eaten.length) facts.meals = { count: eaten.length, at: eaten[eaten.length - 1].occurred_at };
+  if (eaten.length && !off.includes("nutrition")) facts.meals = { count: eaten.length, at: eaten[eaten.length - 1].occurred_at };
 
   const settings = budget ? sanitizeSettings(budget) : null;
   if (settings?.enabled) {

@@ -44,7 +44,7 @@ export async function checkHome({ send, evaluate, navigatePage, ready, until: wa
   // Floating menu: the "+" opens the quick add, Escape closes it.
   await evaluate("document.querySelector('[data-quick-add]').click()");
   await until(() => evaluate("!!document.querySelector('[data-quick-add-panel]')"), "quick add opens");
-  assert.equal(await evaluate("document.querySelectorAll('[data-quick-add-panel] a, [data-quick-add-panel] button').length"), 4, "meal, mood, workout and water");
+  assert.equal(await evaluate("document.querySelectorAll('[data-quick-add-panel] a, [data-quick-add-panel] button').length"), 6, "night, mood, food, water, workout and habits");
   await shot("quick-add-fr-dark-375");
   await evaluate("document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))");
   await until(() => evaluate("!document.querySelector('[data-quick-add-panel]')"), "quick add closes");

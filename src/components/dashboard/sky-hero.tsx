@@ -46,7 +46,7 @@ function Moon() {
 
 /**
  * The top of the home page: a sky that follows the reader's hour (dawn, day, dusk,
- * night), the greeting and how the day is going, then the four day counters.
+ * night), the greeting and how the day is going, then the day counters (those of the modules that are on).
  */
 export function SkyHero({ dateLabel, name, isNew, pct, done, total, bars, sportDone, sportGoal }: {
   dateLabel: string; name: string; isNew: boolean;
@@ -85,7 +85,7 @@ export function SkyHero({ dateLabel, name, isNew, pct, done, total, bars, sportD
       </div>}
     </header>
 
-    {!isNew && <div className="sky-counters" aria-label={t("home.day.label")} data-home-day>
+    {!isNew && <div className="sky-counters" style={{ gridTemplateColumns: `repeat(${bars.length}, minmax(0, 1fr))` }} aria-label={t("home.day.label")} data-home-day>
       {bars.map((bar) => {
         const share = Math.max(0, Math.min(1, bar.share));
         const circumference = 2 * Math.PI * 18;

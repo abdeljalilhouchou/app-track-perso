@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useLanguage } from "@/components/language-provider";
 import { MODULES, TOURS, type ModuleKey } from "@/lib/onboarding";
+import { useModulesOff } from "@/components/modules/modules-provider";
 import { useOnboarding } from "./onboarding-root";
 
 const COLORS: Record<ModuleKey, string> = {
@@ -16,12 +17,13 @@ const normalize = (text: string) => text.toLocaleLowerCase().normalize("NFD").re
 export function GuideView({ budgetEnabled = false }: { budgetEnabled?: boolean }) {
   const { t } = useLanguage();
   const onboarding = useOnboarding();
+  const off = useModulesOff();
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState<ModuleKey | null>("dashboard");
   const p = (key: string, vars?: Record<string, string | number>) => t(`guide.page.${key}`, vars);
   const tips = (module: ModuleKey) => [1, 2, 3].map((n) => p(`modules.${module}.tip${n}`));
   const words = normalize(query).split(/\s+/).filter((word) => word.length > 2);
-  const shown = MODULES.filter((module) => module !== "budget" || budgetEnabled).filter((module) => !words.length || words.some((word) => normalize([p(`modules.${module}.name`), ...tips(module)].join(" ")).includes(word)));
+  const shown = MODULES.filter((module) => (module !== "budget" || budgetEnabled) && !off.some((key) => key === module)).filter((module) => !words.length || words.some((word) => normalize([p(`modules.${module}.name`), ...tips(module)].join(" ")).includes(word)));
 
   return (
     <div className="space-y-4">

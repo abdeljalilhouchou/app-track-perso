@@ -1,6 +1,7 @@
 import { format, subDays } from "date-fns";
+import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { getCurrentUser } from "@/lib/supabase/read-context";
+import { getCurrentUser, isModuleOff } from "@/lib/supabase/read-context";
 import { NutritionJournal } from "@/components/nutrition-journal";
 import { NutritionGoalsCalculator } from "@/components/nutrition-goals-calculator";
 import { FoodSettings } from "@/components/food-settings";
@@ -31,6 +32,7 @@ export default async function NutritionPage({
   const supabase = await createClient();
   const user = await getCurrentUser();
   if (!user) return null;
+  if (await isModuleOff("nutrition")) redirect("/profil/modules");
 
   const today = format(new Date(), "yyyy-MM-dd");
   const seventyDaysAgo = format(subDays(new Date(), 70), "yyyy-MM-dd");

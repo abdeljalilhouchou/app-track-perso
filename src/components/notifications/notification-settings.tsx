@@ -3,9 +3,10 @@
 import { track } from "@/lib/analytics";
 import { useEffect, useRef, useState, useTransition, type CSSProperties } from "react";
 import { useLanguage } from "@/components/language-provider";
+import { useModulesOff } from "@/components/modules/modules-provider";
 import { useToast } from "@/components/toast/toast-provider";
 import { removePushSubscription, savePushSubscription, saveNotificationSettings, sendTestNotification } from "@/lib/actions/notifications";
-import { BUDGET_KINDS, EVENING_KINDS, NOTIFY_KINDS, type NotifyKind, type NotifySettings } from "@/lib/notifications";
+import { BUDGET_KINDS, EVENING_KINDS, kindsOfModules, NOTIFY_KINDS, type NotifyKind, type NotifySettings } from "@/lib/notifications";
 import { currentSubscription, deviceTimezone, pushSupport, subscribePush, unsubscribePush, type PushSupport } from "@/lib/push-client";
 
 const COLORS: Record<NotifyKind, string> = { habits: "var(--habit)", streak: "var(--nutrition)", mood: "var(--mood)", sleep: "var(--accent)", water: "var(--water)", review: "var(--accent)", evening: "#8b7cf6", intention: "#f59e0b", budget: "#fb923c", income: "#34d399", bills: "#facc15", recap: "#a78bfa" };
@@ -37,6 +38,7 @@ export function NotificationSettings({ initial, schemaReady, budgetEnabled = fal
   const { t } = useLanguage();
   const n = (key: string, vars?: Record<string, string | number>) => t(`notify.${key}`, vars);
   const toast = useToast();
+  const hidden = kindsOfModules(useModulesOff());
   const [settings, setSettings] = useState(initial);
   const [support, setSupport] = useState<PushSupport | null>(null);
   const [device, setDevice] = useState(false);
@@ -117,7 +119,7 @@ export function NotificationSettings({ initial, schemaReady, budgetEnabled = fal
       </div>
 
       <div className="space-y-2.5">
-        {NOTIFY_KINDS.filter((kind) => (budgetEnabled || !BUDGET_KINDS.includes(kind)) && (eveningEnabled || !EVENING_KINDS.includes(kind))).map((kind) => {
+        {NOTIFY_KINDS.filter((kind) => !hidden.includes(kind) && (budgetEnabled || !BUDGET_KINDS.includes(kind)) && (eveningEnabled || !EVENING_KINDS.includes(kind))).map((kind) => {
           const k = settings.kinds[kind];
           const on = k.on && active;
           const color = COLORS[kind];

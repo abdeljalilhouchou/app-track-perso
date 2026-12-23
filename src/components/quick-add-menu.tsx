@@ -7,6 +7,7 @@ import { useT } from "@/components/language-provider";
 import { useActionToast } from "@/components/toast/use-action-toast";
 import { addWater } from "@/lib/actions/nutrition";
 import { localToday, queueable, useOnline } from "@/lib/offline/outbox";
+import { useModulesOff } from "@/components/modules/modules-provider";
 import { SleepSheet } from "@/components/sleep/sleep-sheet";
 import { NoteQuickSheet } from "@/components/notes/note-quick-sheet";
 
@@ -31,6 +32,7 @@ export function QuickAddMenu({ budgetEnabled = false, notesEnabled = false }: { 
   const t = useT();
   const run = useActionToast();
   const online = useOnline();
+  const off = useModulesOff();
   const [open, setOpen] = useState(false);
   const [sleep, setSleep] = useState(false);
   const [note, setNote] = useState(false);
@@ -72,12 +74,12 @@ export function QuickAddMenu({ budgetEnabled = false, notesEnabled = false }: { 
         </div>}
         {budgetEnabled && <p className="mb-2 text-[11px] font-bold uppercase tracking-[.1em] text-foreground-muted">{t("budget.quick.wellbeing")}</p>}
         <div className="grid grid-cols-2 gap-2.5">
-          <button type="button" onClick={() => { close(); setSleep(true); }} className={tile} style={{ borderColor: "color-mix(in srgb, #818cf8 40%, var(--border))", background: "color-mix(in srgb, #818cf8 10%, var(--surface))" }} data-quick-sleep><Icon name="night" color="#818cf8" />{t("sleep.quick.night")}<span className={hint}>{t("sleep.quick.nightHint")}</span></button>
-          <Link href="/humeur#checkin" onClick={close} className={tile}><Icon name="mood" color="var(--mood)" />{t("home.quick.mood")}<span className={hint}>{t("sleep.quick.moodHint")}</span></Link>
-          {online
+          {!off.includes("sommeil") && <button type="button" onClick={() => { close(); setSleep(true); }} className={tile} style={{ borderColor: "color-mix(in srgb, #818cf8 40%, var(--border))", background: "color-mix(in srgb, #818cf8 10%, var(--surface))" }} data-quick-sleep><Icon name="night" color="#818cf8" />{t("sleep.quick.night")}<span className={hint}>{t("sleep.quick.nightHint")}</span></button>}
+          {!off.includes("humeur") && <Link href="/humeur#checkin" onClick={close} className={tile}><Icon name="mood" color="var(--mood)" />{t("home.quick.mood")}<span className={hint}>{t("sleep.quick.moodHint")}</span></Link>}
+          {off.includes("nutrition") ? null : online
             ? <Link href="/nutrition?add=1" onClick={close} className={tile}><Icon name="food" color="var(--nutrition)" />{t("sleep.quick.food")}<span className={hint}>{t("sleep.quick.foodHint")}</span></Link>
             : <span aria-disabled="true" className={`${tile} cursor-not-allowed border-dashed opacity-60`} data-quick-food-offline><Icon name="food" color="var(--foreground-muted)" />{t("sleep.quick.food")}<span className={hint}>{t("offline.needsNetwork")}</span></span>}
-          <button type="button" disabled={pending} onClick={() => startTransition(async () => { await run(queueable({ kind: "water", date: localToday(), ml: 250 }, () => addWater(250)), { success: t("home.todo.waterAdded") }); close(); })} className={tile}><Icon name="water" color="var(--water)" />{t("home.quick.water")}<span className={hint}>{t("sleep.quick.waterHint")}</span></button>
+          {!off.includes("nutrition") && <button type="button" disabled={pending} onClick={() => startTransition(async () => { await run(queueable({ kind: "water", date: localToday(), ml: 250 }, () => addWater(250)), { success: t("home.todo.waterAdded") }); close(); })} className={tile}><Icon name="water" color="var(--water)" />{t("home.quick.water")}<span className={hint}>{t("sleep.quick.waterHint")}</span></button>}
           <Link href="/sport" onClick={close} className={tile} data-quick-sport><Icon name="sport" color="var(--sport)" />{t("home.quick.sport")}<span className={hint}>{t("home.quick.sportHint")}</span></Link>
           <Link href="/habits" onClick={close} className={tile} data-quick-habits><Icon name="habit" color="var(--habit)" />{t("home.quick.habits")}<span className={hint}>{t("home.quick.habitsHint")}</span></Link>
         </div>
