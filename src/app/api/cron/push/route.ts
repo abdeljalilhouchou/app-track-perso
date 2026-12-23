@@ -8,6 +8,8 @@ import { translate } from "@/lib/i18n/translate";
 import { isLanguage } from "@/lib/language";
 import { BUDGET_KINDS, DEFAULT_SETTINGS, EVENING_KINDS, dueKinds, kindsOfModules, localNow, messageFor, parseSettings, STREAK_MIN, type DayFacts, type NotifyKind } from "@/lib/notifications";
 import { parseModulesOff } from "@/lib/modules";
+import { notesKey, openNote, sealNote } from "@/lib/notes-crypto";
+import type { Json } from "@/types/database";
 import { pushReady, sendPush } from "@/lib/push";
 import { formatMoney, sanitizeSettings, toAccount, toMovement } from "@/lib/budget";
 import { alertKey, budgetAlerts, dayIn, dueTemplates, incomesAddedToday, incomesDueToday, monthBudgets, nextBudgetAlert, shiftMonth, toLimit, toLimitMove, toMovementTemplateRow, toTemplate } from "@/lib/budget-plan";
@@ -183,13 +185,33 @@ async function addAutoIncomes(supabase: Admin, now: Date): Promise<number> {
 }
 
 /**
+ * Encrypts the notes written before encryption was set up (migration 0040), a few at a time.
+ * Nothing without the key. A note saved meanwhile is left alone: its save encrypted it.
+ */
+async function encryptOldNotes(supabase: Admin): Promise<number> {
+  const key = notesKey();
+  if (!key) return 0;
+  const { data: rows, error } = await supabase.from("notes").select("id, user_id, title, body, tags, items, updated_at").is("secret", null).limit(100);
+  if (error || !rows?.length) return 0;
+  let done = 0;
+  for (const row of rows) {
+    const sealed = sealNote({ title: row.title, body: row.body, tags: row.tags, items: Array.isArray(row.items) ? row.items : [] }, row.user_id, row.id, key);
+    const { data: changed } = await supabase.from("notes").update({ ...sealed, items: sealed.items as Json })
+      .eq("id", row.id).eq("updated_at", row.updated_at).is("secret", null).select("id");
+    if (changed?.length) done += 1;
+  }
+  return done;
+}
+
+/**
  * Note reminders whose time has come (migration 0035), sent once to every device of the person,
  * whatever their other notification settings: the person asked for this one. Only the note's
  * title is shown (the lock screen is visible to others). A reminder more than a day late is
  * dropped rather than sent. Returns how many were delivered.
  */
 async function sendNoteReminders(supabase: Admin, now: Date): Promise<number> {
-  const { data: due, error } = await supabase.from("notes").select("id, user_id, title, remind_at")
+  // All columns: "secret" does not exist before migration 0040.
+  const { data: due, error } = await supabase.from("notes").select("*")
     .not("remind_at", "is", null).is("reminded_at", null)
     .lte("remind_at", now.toISOString()).order("remind_at").limit(200);
   if (error || !due?.length) return 0;
@@ -206,7 +228,9 @@ async function sendNoteReminders(supabase: Admin, now: Date): Promise<number> {
     ]);
     if (!targets?.length) continue;
     const language = isLanguage(profile?.language) ? profile.language : "fr";
-    const title = (note.title ?? "").trim();
+    // Unreadable without the right key: the reminder still goes out, without the title.
+    let title = "";
+    try { title = openNote(note, notesKey()).title.trim(); } catch {}
     const payload = {
       title: `🔔 ${title || translate(language, "notes.push.untitled")}`,
       body: translate(language, "notes.push.body"),
@@ -235,6 +259,7 @@ export async function GET(request: NextRequest) {
   // Before anything about push: automatic incomes are due even for people without notifications.
   let incomesAdded = 0;
   try { incomesAdded = await addAutoIncomes(createAdminClient(), new Date()); } catch {}
+  try { await encryptOldNotes(createAdminClient()); } catch { console.error("[notes] old notes not encrypted: check NOTES_ENCRYPTION_KEY"); }
   if (!pushReady()) return NextResponse.json({ error: "push is not configured" }, { status: 500 });
 
   // Missing column (migration 0035 not run yet): no reminders, the rest goes on.

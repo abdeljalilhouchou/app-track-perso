@@ -188,6 +188,24 @@ export async function checkNotes({ send, evaluate, navigatePage, ready, until: w
   assert.ok(await evaluate("[...document.querySelectorAll('aside a[href=\"/notes\"]')].some((link) => link.getClientRects().length)"), "sidebar link on desktop");
   await shot("list-fr-light-1440", 1400);
 
+  // Every save reached the database encrypted, with nothing readable beside it.
+  const sent = (tables.sentNotes ?? []).flat();
+  assert.ok(sent.length >= 4, "saves captured");
+  for (const row of sent) {
+    assert.match(row.secret ?? "", /^v1\./, "saved encrypted");
+    assert.deepEqual([row.title, row.body, row.tags, row.items], ["", "", [], []], "nothing readable is sent");
+  }
+  // A note that cannot be decrypted: a message, never an empty note that could be saved over.
+  const errorsBefore = results.consoleErrors.length;
+  const goodSecret = tables.notes[2].secret;
+  tables.notes[2].secret = `${goodSecret.slice(0, -4)}AAAA`;
+  await go(`/notes/${meeting}`);
+  await until(() => evaluate("/déchiffrées|decrypted|تشفيرها/.test(document.querySelector('[data-notes-schema]')?.textContent ?? '') && !document.querySelector('[data-note-title]')"), "locked message");
+  tables.notes[2].secret = goodSecret;
+  await go("/notes");
+  // next dev repeats the server's own message in the browser: expected here, and nothing else.
+  for (const error of results.consoleErrors.splice(errorsBefore)) assert.match(error, /\[notes\] encrypted notes cannot be read/);
+
   // Off: the pages send to My modules; no tile, no "+" entry, no sidebar link.
   tables.notes_settings[0].enabled = false;
   await size(390); await go("/notes", "/profil/modules");

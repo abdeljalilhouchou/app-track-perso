@@ -2,8 +2,10 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import type { Json } from "@/types/database";
 import { fail, ok, type ActionResult } from "@/lib/actions/result";
 import { isNoteId, validateNoteInput } from "@/lib/notes";
+import { notesKey, sealNote } from "@/lib/notes-crypto";
 
 function notesFail(error: { message: string; code?: string }): ActionResult {
   const message = error.message.toLowerCase();
@@ -40,7 +42,11 @@ export async function saveNote(raw: Record<string, unknown>): Promise<ActionResu
   if (!user) return fail("auth");
   // A reminder set or moved is sent again (reminded_at cleared); without one, nothing is touched.
   const reminder = input.remind_at === undefined ? {} : { reminded_at: null };
-  const { error } = await supabase.from("notes").upsert({ ...input, ...reminder, user_id: user.id, updated_at: new Date().toISOString() }, { onConflict: "id" });
+  // Encrypted here, so the database never receives the text. A malformed key refuses to save.
+  let content;
+  try { content = sealNote({ title: input.title, body: input.body, tags: input.tags, items: input.items }, user.id, input.id, notesKey()); }
+  catch { return fail("generic"); }
+  const { error } = await supabase.from("notes").upsert({ ...input, ...content, items: content.items as Json, ...reminder, user_id: user.id, updated_at: new Date().toISOString() }, { onConflict: "id" });
   if (error) return notesFail(error);
   return ok;
 }

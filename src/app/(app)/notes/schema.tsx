@@ -1,4 +1,4 @@
-/** Shown instead of a Notes page while migration 0032 has not been run. */
+/** Shown instead of a Notes page while migration 0032 has not been run, or when the notes cannot be decrypted. */
 export function NotesSchema({ title, text }: { title: string; text: string }) {
   return <div className="page-shell space-y-3">
     <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>

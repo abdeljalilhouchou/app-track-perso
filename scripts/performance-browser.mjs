@@ -274,6 +274,10 @@ if (notesMode) {
     ["Voiture", "Vidange au garage tous les 10 000 km.", "none", ["perso"], false, [], 23],
     ["Valise Japon", "", "none", [], false, [["Passeport", false], ["Adaptateur prise", false], ["Yens en liquide", false]], 2],
   ].map(([title, body, color, tags, pinned, items, offset], index) => ({ id: `abcabc0${index}-0000-4000-8000-000000000000`, user_id: uid, title, body, color, tags, pinned, items: items.map(([text, done], i) => ({ id: `i${i}`, text, done })), note_date: day(offset), created_at: `${day(offset)}T0${index + 1}:00:00Z`, updated_at: `${day(offset)}T0${index + 1}:00:00Z` }));
+  // Two of them already encrypted, the others written before encryption: both must read the same.
+  const { sourceLoader } = await import("./test-source-loader.mjs");
+  const { sealNote } = sourceLoader()("src/lib/notes-crypto.ts");
+  for (const index of [2, 6]) Object.assign(tables.notes[index], sealNote(tables.notes[index], uid, tables.notes[index].id, Buffer.alloc(32, 7)));
 }
 if (eveningMode) {
   // The journal: today's figures in every module, then evenings written newest first (the mock
@@ -326,7 +330,11 @@ const mock = http.createServer((request, response) => {
   if (url.pathname === "/auth/v1/recover" && request.method === "POST") { response.end("{}"); return; }
   // The Budget campaign saves movements and settings: answered with a new id, nothing is stored.
   if ((budgetMode && request.method === "POST" && /^\/rest\/v1\/budget_[a-z_]+$/.test(url.pathname)) || (notesMode && request.method === "POST" && /^\/rest\/v1\/notes(_settings)?$/.test(url.pathname)) || (eveningMode && request.method === "POST" && /^\/rest\/v1\/evening_(entries|settings)$/.test(url.pathname))) {
-    request.resume();
+    if (notesMode && url.pathname === "/rest/v1/notes") {
+      const chunks = [];
+      request.on("data", (chunk) => chunks.push(chunk));
+      request.on("end", () => (tables.sentNotes ??= []).push(JSON.parse(Buffer.concat(chunks).toString("utf8"))));
+    } else request.resume();
     response.writeHead(201);
     const row = { id: `99999999-0000-4000-8000-${String(requests.length).padStart(12, "0")}` };
     response.end(JSON.stringify(request.headers.accept?.includes("application/vnd.pgrst.object+json") ? row : [row]));
@@ -370,7 +378,7 @@ const output = path.resolve(".next/qa");
 const designSystem = process.argv.includes("--design-system");
 await mkdir(output, { recursive: true });
 const browserProfile = await mkdtemp(path.join(output, "edge-"));
-const env = { ...process.env, NEXT_PUBLIC_SUPABASE_URL: `http://127.0.0.1:${mockPort}`, NEXT_PUBLIC_SUPABASE_ANON_KEY: "local-fixture-key", CALISTHENICS_SCHEMA_READY: sportModules ? "true" : "false", RUNNING_SCHEMA_READY: sportModules ? "true" : "false", NEXT_PUBLIC_PERFORMANCE_DEBUG: "true", PERFORMANCE_DEBUG: "true", OPENFOODFACTS_BASE_URL: `http://127.0.0.1:${mockPort}`, ...(analyticsMode ? { NEXT_PUBLIC_POSTHOG_KEY: "phc_qa_fixture", NEXT_PUBLIC_POSTHOG_HOST: `http://127.0.0.1:${mockPort}` } : { NEXT_PUBLIC_POSTHOG_KEY: "" }) };
+const env = { ...process.env, NOTES_ENCRYPTION_KEY: notesMode ? Buffer.alloc(32, 7).toString("base64") : "", NEXT_PUBLIC_SUPABASE_URL: `http://127.0.0.1:${mockPort}`, NEXT_PUBLIC_SUPABASE_ANON_KEY: "local-fixture-key", CALISTHENICS_SCHEMA_READY: sportModules ? "true" : "false", RUNNING_SCHEMA_READY: sportModules ? "true" : "false", NEXT_PUBLIC_PERFORMANCE_DEBUG: "true", PERFORMANCE_DEBUG: "true", OPENFOODFACTS_BASE_URL: `http://127.0.0.1:${mockPort}`, ...(analyticsMode ? { NEXT_PUBLIC_POSTHOG_KEY: "phc_qa_fixture", NEXT_PUBLIC_POSTHOG_HOST: `http://127.0.0.1:${mockPort}` } : { NEXT_PUBLIC_POSTHOG_KEY: "" }) };
 if (designSystem) env.SPORT_UI_PREVIEW = "true";
 let appLog = "";
 const log = (data) => { appLog = (appLog + data).slice(-150000); };
