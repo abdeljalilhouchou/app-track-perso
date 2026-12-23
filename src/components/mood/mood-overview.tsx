@@ -25,7 +25,7 @@ function Stat({ label, value, unit, delta, tone = "neutral", hint }: { label: st
 }
 
 /** Four figures: mood and energy over 30 days against the 30 before, the streak and coverage. */
-export function MoodStats({ periods, streak, t, language }: { periods: ReturnType<typeof comparePeriods>; streak: number; t: Translator; language: Language }) {
+export function MoodStats({ periods, streak, total, t, language }: { periods: ReturnType<typeof comparePeriods>; streak: number; total: number; t: Translator; language: Language }) {
   const one = (value: number) => formatLocalizedNumber(value, language, 1, 1);
   const delta = (now: number | null, before: number | null): { delta?: string; tone?: "good" | "bad" | "neutral" } => {
     if (now === null || before === null) return {};
@@ -39,7 +39,7 @@ export function MoodStats({ periods, streak, t, language }: { periods: ReturnTyp
       <Stat label={t("mood.v2.statMood")} value={current.mood === null ? "—" : one(current.mood)} unit="/ 5" {...delta(current.mood, previous.mood)} />
       <Stat label={t("mood.v2.statEnergy")} value={current.energy === null ? "—" : one(current.energy)} unit="/ 5" {...delta(current.energy, previous.energy)} />
       <Stat label={t("mood.v2.statStreak")} value={String(streak)} unit={t("mood.v2.daysUnit")} />
-      <Stat label={t("mood.v2.statDays")} value={String(current.days)} hint={t("mood.v2.ofDays", { total: 30 })} />
+      <Stat label={t("mood.v2.statDays")} value={String(current.days)} hint={t("mood.v2.ofDays", { total })} />
     </div>
   );
 }

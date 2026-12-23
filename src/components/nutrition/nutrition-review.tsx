@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import { useLanguage } from "@/components/language-provider";
+import { formatLocalizedDate } from "@/lib/format-date";
+import { windowSince } from "@/lib/new-year";
 import { MEAL_MOMENTS, reviewPeriod, type ReviewGoals, type ReviewMeal } from "@/lib/nutrition-week";
 
 const MOMENT_KEYS: Record<(typeof MEAL_MOMENTS)[number], string> = { "petit-dejeuner": "petitDejeuner", dejeuner: "dejeuner", diner: "diner", collation: "collation" };
@@ -12,11 +14,11 @@ function localeOf(language: string) {
   return language === "ar" ? "ar" : language === "en" ? "en-US" : "fr-FR";
 }
 
-/** The "Bilan" tab: how the last 7 or 30 days went against the goals. */
-export function NutritionReview({ meals, today, goals }: { meals: ReviewMeal[]; today: string; goals: ReviewGoals }) {
+/** The "Bilan" tab: how the last 7 or 30 days went against the goals, since the fresh start (`since`) at most. */
+export function NutritionReview({ meals, today, goals, since }: { meals: ReviewMeal[]; today: string; goals: ReviewGoals; since: string | null }) {
   const { t, language } = useLanguage();
   const [days, setDays] = useState<7 | 30>(7);
-  const review = reviewPeriod(meals, today, days, goals);
+  const review = reviewPeriod(since ? meals.filter((meal) => meal.entry_date >= since) : meals, today, windowSince(today, days, since), goals);
   const number = (value: number) => new Intl.NumberFormat(localeOf(language), { maximumFractionDigits: 0 }).format(value);
 
   const delta = (now: number | null, before: number | null, unit: string) => {
@@ -46,6 +48,8 @@ export function NutritionReview({ meals, today, goals }: { meals: ReviewMeal[]; 
           ))}
         </div>
       </div>
+
+      {since && <p className="text-xs text-foreground-muted" data-nutrition-since>{t("newYear.since", { date: formatLocalizedDate(since, language, { day: "numeric", month: "long", year: "numeric" }) })}</p>}
 
       {review.loggedDays === 0 ? (
         <p className="rounded-2xl border border-dashed border-border p-6 text-center text-sm text-foreground-muted" data-review-empty>{t("nutrition.v2.weekEmpty")}</p>

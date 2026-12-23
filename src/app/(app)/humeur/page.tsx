@@ -1,7 +1,7 @@
 import { format, subDays } from "date-fns";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { getCurrentUser, isModuleOff } from "@/lib/supabase/read-context";
+import { getCurrentUser, getNewYear, isModuleOff } from "@/lib/supabase/read-context";
 import { Callout } from "@/components/ui/callout";
 import { MoodCalendar } from "@/components/mood/mood-calendar";
 import { MoodCheckin, type CheckinEntry } from "@/components/mood/mood-checkin";
@@ -13,6 +13,8 @@ import { buildMoodInsights, lowMoodStreak, moodSummary, weekdayAverages } from "
 import { comparePeriods, tagEffects } from "@/lib/mood-tags";
 import { getDictionary, getLanguage, getT } from "@/lib/i18n/get-dictionary";
 import { fetchAllRows } from "@/lib/paging";
+import { windowSince } from "@/lib/new-year";
+import { formatLocalizedDate } from "@/lib/format-date";
 
 export default async function HumeurPage({ searchParams }: { searchParams: Promise<{ date?: string }> }) {
   const supabase = await createClient();
@@ -89,10 +91,14 @@ export default async function HumeurPage({ searchParams }: { searchParams: Promi
     },
     t,
   });
-  const { streak } = moodSummary(allEntries, since30);
+  // After a fresh start, the streak and the averages count from that day; the alert on low days, the
+  // calendar, the journal and what influences the mood keep the whole history.
+  const freshStart = (await getNewYear())?.freshStart ?? null;
+  const counted = freshStart ? allEntries.filter((e) => e.entry_date >= freshStart) : allEntries;
+  const { streak } = moodSummary(counted, since30);
   const lowStreak = lowMoodStreak(allEntries, now);
   const weekdays = weekdayAverages(recentMoods, t);
-  const periods = comparePeriods(allEntries, today, 30);
+  const periods = comparePeriods(counted, today, 30);
   const effects = tagEffects(recentMoods);
   const hasEntries = allEntries.length > 0;
 
@@ -120,7 +126,10 @@ export default async function HumeurPage({ searchParams }: { searchParams: Promi
 
       {hasEntries ? (
         <>
-          <MoodStats periods={periods} streak={streak} t={t} language={language} />
+          <div className="space-y-2">
+            {freshStart && <p className="text-xs text-foreground-muted" data-mood-since>{t("newYear.since", { date: formatLocalizedDate(freshStart, language, { day: "numeric", month: "long", year: "numeric" }) })}</p>}
+            <MoodStats periods={periods} streak={streak} total={windowSince(today, 30, freshStart)} t={t} language={language} />
+          </div>
 
           <div className="grid gap-4 lg:grid-cols-2">
             <MoodTrend today={today} entries={recentMoods.map((e) => ({ date: e.entry_date, mood: e.mood_score, energy: e.energy_level }))} />

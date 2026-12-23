@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
-import { getCurrentUser } from "@/lib/supabase/read-context";
+import { getCurrentUser, getNewYear } from "@/lib/supabase/read-context";
+import { FreshStartSetting } from "@/components/new-year/fresh-start-setting";
 import { ReminderSettings } from "@/components/reminder-settings";
 import { PrivacySettings } from "@/components/analytics/privacy-settings";
 import { analyticsErasable } from "@/lib/actions/privacy";
@@ -19,13 +20,14 @@ export default async function ProfilSettingsPage() {
   const user = await getCurrentUser();
   if (!user) return null;
 
-  const [dict, t, { data: profile, error: profileError }] = await Promise.all([
+  const [dict, t, { data: profile, error: profileError }, newYear] = await Promise.all([
     getDictionary(),
     getT(),
     supabase.from("profiles")
       .select("display_name, reminder_time, avatar_url")
       .eq("id", user.id)
       .single(),
+    getNewYear(),
   ]);
   if (profileError) throw new Error("Impossible de charger le profil.");
 
@@ -70,6 +72,10 @@ export default async function ProfilSettingsPage() {
           </Link>
         </SettingsRow>
         <SettingsRow><ReminderSettings initialTime={profile?.reminder_time ?? null} email={email} /></SettingsRow>
+      </SettingsSection>
+
+      <SettingsSection id="settings-habits" title={t("newYear.settings.section")}>
+        <SettingsRow><FreshStartSetting since={newYear?.freshStart ?? null} year={new Date().getFullYear()} available={newYear !== null} /></SettingsRow>
       </SettingsSection>
 
       {/* Only when usage statistics are set up. */}

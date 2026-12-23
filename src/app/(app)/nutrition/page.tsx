@@ -1,7 +1,7 @@
 import { format, subDays } from "date-fns";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { getCurrentUser, isModuleOff } from "@/lib/supabase/read-context";
+import { getCurrentUser, getNewYear, isModuleOff } from "@/lib/supabase/read-context";
 import { NutritionJournal } from "@/components/nutrition-journal";
 import { NutritionGoalsCalculator } from "@/components/nutrition-goals-calculator";
 import { FoodSettings } from "@/components/food-settings";
@@ -33,6 +33,7 @@ export default async function NutritionPage({
   const user = await getCurrentUser();
   if (!user) return null;
   if (await isModuleOff("nutrition")) redirect("/profil/modules");
+  const freshStart = (await getNewYear())?.freshStart ?? null;
 
   const today = format(new Date(), "yyyy-MM-dd");
   const seventyDaysAgo = format(subDays(new Date(), 70), "yyyy-MM-dd");
@@ -310,6 +311,7 @@ export default async function NutritionPage({
         week={
           <NutritionReview
             today={today}
+            since={freshStart}
             meals={recentMeals}
             goals={{ calories: profile?.goal_calories ?? null, protein: profile?.goal_protein ?? null, carbs: profile?.goal_carbs ?? null, fat: profile?.goal_fat ?? null }}
           />

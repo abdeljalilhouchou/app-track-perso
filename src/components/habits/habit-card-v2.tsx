@@ -8,7 +8,7 @@ import { useLanguage } from "@/components/language-provider";
 import { useClickOutside } from "@/lib/use-click-outside";
 import { applyHabitJoker, deleteHabit, pauseHabit, setHabitCount, setHabitLogNote, toggleHabitLog } from "@/lib/actions/habits";
 import { CATEGORY_META, categorySlug, weekdaySlug } from "@/lib/habit-categories";
-import { addDays, canUseJoker, currentStreak, dayState, isFlexible, isoWeekday, longestStreak, tally, weekStart, type DayState } from "@/lib/habits-v2";
+import { addDays, canUseJoker, countedFrom, currentStreak, dayState, isFlexible, isoWeekday, longestStreak, tally, weekStart, type DayState } from "@/lib/habits-v2";
 import type { Habit } from "@/types/database";
 import { queueable, useOutbox } from "@/lib/offline/outbox";
 import { pendingHabits } from "@/lib/offline/outbox-core";
@@ -60,7 +60,7 @@ export function HabitCardV2({ habit, logs: serverLogs, today, onEdit, onDragStar
   const weekTarget = flexible ? habit.target_per_week : week.filter((date) => dayState(habit, logs.get(date), date, today) !== "off").length;
   const heatStart = addDays(start, -77);
   const heat = Array.from({ length: 84 }, (_, i) => addDays(heatStart, i));
-  const twelve = tally(habit, logs, heatStart, addDays(start, 6), today);
+  const twelve = tally(habit, logs, countedFrom(habit, heatStart), addDays(start, 6), today);
   const rate12 = twelve.expected ? `${Math.round((twelve.done / twelve.expected) * 100)} %` : "—";
 
   const call = (action: () => Promise<{ error: string | null }>, success?: string) =>

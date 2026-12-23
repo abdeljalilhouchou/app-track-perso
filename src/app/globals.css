@@ -525,6 +525,18 @@ input[type="password"]::-ms-clear {
   animation: sleep-sheet-in .22s ease-out;
 }
 @media (min-width: 768px) { .sleep-sheet { left: 50%; right: auto; bottom: 50%; width: 440px; transform: translate(-50%, 50%); border-radius: 28px; border: 1px solid #2f2a5c; animation: none; } }
+/* The New Year message: a sheet on a phone, a card in the middle on a wide screen. */
+.new-year-box {
+  position: fixed; z-index: 71; left: 0; right: 0; bottom: 0;
+  max-height: 92dvh; overflow-y: auto; overflow-x: hidden; box-sizing: border-box; outline: none;
+  display: flex; flex-direction: column; gap: 18px;
+  padding: 28px 18px calc(env(safe-area-inset-bottom) + 22px);
+  border-radius: 28px 28px 0 0; border: 1px solid var(--border);
+  background: var(--surface); color: var(--foreground);
+  animation: sleep-sheet-in .25s ease-out;
+}
+@media (min-width: 768px) { .new-year-box { left: 50%; right: auto; bottom: 50%; width: 440px; transform: translate(-50%, 50%); border-radius: 28px; padding: 28px 24px 24px; animation: none; } }
+@media (prefers-reduced-motion: reduce) { .new-year-box { animation: none; } }
 @keyframes sleep-sheet-in { from { transform: translateY(40px); opacity: 0; } }
 .sleep-time::-webkit-calendar-picker-indicator { display: none; }
 .sleep-time::-webkit-datetime-edit { padding: 0; }

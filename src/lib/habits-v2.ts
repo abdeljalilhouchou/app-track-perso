@@ -7,7 +7,7 @@
  */
 
 export type HabitKind = "check" | "count" | "avoid";
-export type HabitLite = { id: string; name: string; kind?: HabitKind | null; goal_value?: number | null; scheduled_days: number[]; target_per_week?: number | null; created_at: string; joker_enabled?: boolean | null };
+export type HabitLite = { id: string; name: string; kind?: HabitKind | null; goal_value?: number | null; scheduled_days: number[]; target_per_week?: number | null; created_at: string; joker_enabled?: boolean | null; counts_from?: string | null };
 export type LogLite = { habit_id: string; log_date: string; value?: number | null; is_joker?: boolean | null };
 export type DayState = "done" | "joker" | "partial" | "missed" | "pending" | "off" | "slip";
 
@@ -25,6 +25,19 @@ export function isoWeekday(date: string) {
 
 export function weekStart(date: string) {
   return addDays(date, 1 - isoWeekday(date));
+}
+
+/**
+ * A "fresh start" (New Year message): streaks and percentages count from that day. What happened
+ * before stays: day states, calendars, records and badges ignore it.
+ */
+export function withCountsFrom<T extends HabitLite>(habits: T[], from: string | null | undefined): (T & { counts_from: string | null })[] {
+  return habits.map((habit) => ({ ...habit, counts_from: from ?? null }));
+}
+
+/** `date`, or the fresh start when it comes later. */
+export function countedFrom(habit: HabitLite, date: string) {
+  return habit.counts_from && habit.counts_from > date ? habit.counts_from : date;
 }
 
 const kindOf = (habit: HabitLite): HabitKind => habit.kind ?? "check";
@@ -77,7 +90,7 @@ export function dayState(habit: HabitLite, log: LogLite | undefined, date: strin
 
 function keptCount(habit: HabitLite, logs: Map<string, LogLite> | undefined, from: string, today: string) {
   let count = 0;
-  for (let day = from, i = 0; i < 7; day = addDays(day, 1), i++) if (kept(dayState(habit, logs?.get(day), day, today))) count += 1;
+  for (let day = from, i = 0; i < 7; day = addDays(day, 1), i++) if (day === countedFrom(habit, day) && kept(dayState(habit, logs?.get(day), day, today))) count += 1;
   return count;
 }
 
@@ -89,7 +102,7 @@ function weeklyStreak(habit: HabitLite, logs: Map<string, LogLite> | undefined, 
   if (keptCount(habit, logs, start, today) >= target) streak += 1;
   for (let guard = 0; guard < 520; guard++) {
     start = addDays(start, -7);
-    if (addDays(start, 6) < habit.created_at.slice(0, 10)) break;
+    if (addDays(start, 6) < countedFrom(habit, habit.created_at.slice(0, 10))) break;
     if (keptCount(habit, logs, start, today) < target) break;
     streak += 1;
   }
@@ -103,7 +116,7 @@ export function currentStreak(habit: HabitLite, logs: Map<string, LogLite> | und
   if (isFlexible(habit)) return weeklyStreak(habit, logs, today);
   let date = today;
   let streak = 0;
-  const start = habit.created_at.slice(0, 10);
+  const start = countedFrom(habit, habit.created_at.slice(0, 10));
   if (!kept(dayState(habit, logs?.get(today), today, today))) date = addDays(today, -1);
   for (let guard = 0; guard < 3000 && date >= start; guard++, date = addDays(date, -1)) {
     const state = dayState(habit, logs?.get(date), date, today);
@@ -114,7 +127,7 @@ export function currentStreak(habit: HabitLite, logs: Map<string, LogLite> | und
   return streak;
 }
 
-/** Longest run of kept days in a row. */
+/** Longest run of kept days in a row, ever: a fresh start doesn't erase a record. */
 export function longestStreak(habit: HabitLite, logs: Map<string, LogLite> | undefined, today: string) {
   let best = 0;
   let run = 0;
@@ -206,24 +219,24 @@ export function weeklyReview(habits: HabitLite[], index: Index, today: string) {
   };
 }
 
-/** Figures for the last `days` days against the period before. */
+/** Figures for the last `days` days (since the fresh start at most) against the period before. */
 export function periodStats(habits: HabitLite[], index: Index, today: string, days: number) {
   const from = addDays(today, 1 - days);
   const previousFrom = addDays(from, -days);
   let done = 0, expected = 0, doneBefore = 0, expectedBefore = 0;
   for (const habit of habits) {
-    const now = tally(habit, index.get(habit.id), from, today, today);
-    const before = tally(habit, index.get(habit.id), previousFrom, addDays(from, -1), today);
+    const now = tally(habit, index.get(habit.id), countedFrom(habit, from), today, today);
+    const before = tally(habit, index.get(habit.id), countedFrom(habit, previousFrom), addDays(from, -1), today);
     done += now.done; expected += now.expected; doneBefore += before.done; expectedBefore += before.expected;
   }
   let perfectDays = 0;
   for (let date = from; date <= today; date = addDays(date, 1)) {
-    const states = habits.map((habit) => dayState(habit, index.get(habit.id)?.get(date), date, today)).filter((state) => state !== "off" && !(state === "pending"));
+    const states = habits.filter((habit) => countedFrom(habit, date) === date).map((habit) => dayState(habit, index.get(habit.id)?.get(date), date, today)).filter((state) => state !== "off" && !(state === "pending"));
     if (states.length && states.every((state) => state === "done")) perfectDays += 1;
   }
   const streaks = habits.map((habit) => ({ name: habit.name, value: currentStreak(habit, index.get(habit.id), today) })).sort((a, b) => b.value - a.value);
   const perHabit = habits.map((habit) => {
-    const row = tally(habit, index.get(habit.id), from, today, today);
+    const row = tally(habit, index.get(habit.id), countedFrom(habit, from), today, today);
     return { id: habit.id, name: habit.name, ...row, rate: rate(row.done, row.expected), streak: currentStreak(habit, index.get(habit.id), today) };
   });
   return {
@@ -235,11 +248,11 @@ export function periodStats(habits: HabitLite[], index: Index, today: string, da
   };
 }
 
-/** Share of scheduled habits done on each day of the month of `today` (null: nothing due, or future). */
-export function monthShares(habits: HabitLite[], index: Index, today: string) {
-  const first = `${today.slice(0, 8)}01`;
+/** Share of scheduled habits done on each day of `month` (yyyy-MM, today's by default); null: nothing due, or future. */
+export function monthShares(habits: HabitLite[], index: Index, today: string, month = today.slice(0, 7)) {
+  const first = `${month}-01`;
   const days: { date: string; share: number | null }[] = [];
-  for (let date = first; date.slice(0, 7) === today.slice(0, 7); date = addDays(date, 1)) {
+  for (let date = first; date.slice(0, 7) === month; date = addDays(date, 1)) {
     if (date > today) { days.push({ date, share: null }); continue; }
     // Today, habits still open count as not done yet: 2 of 8 done reads 25 %, not 100 %.
     const states = habits.map((habit) => dayState(habit, index.get(habit.id)?.get(date), date, today)).filter((state) => state !== "off" && state !== "joker");
@@ -253,6 +266,7 @@ export function weekdayRates(habits: HabitLite[], index: Index, today: string, d
   const totals = Array.from({ length: 7 }, () => ({ done: 0, expected: 0 }));
   for (let date = addDays(today, 1 - days); date < today; date = addDays(date, 1)) {
     for (const habit of habits) {
+      if (countedFrom(habit, date) !== date) continue;
       const state = dayState(habit, index.get(habit.id)?.get(date), date, today);
       if (state === "off" || state === "joker" || state === "pending") continue;
       totals[isoWeekday(date) - 1].expected += 1;
@@ -281,16 +295,19 @@ export function habitBadges(habits: HabitLite[], index: Index, today: string): H
     }
     return any;
   };
+  // Back to the first habit: a badge, once earned, stays earned.
+  const oldest = habits.reduce((first, habit) => (habit.created_at.slice(0, 10) < first ? habit.created_at.slice(0, 10) : first), today);
   let perfectWeek = false;
-  for (let start = addDays(weekStart(today), -7), i = 0; i < 52 && !perfectWeek; start = addDays(start, -7), i++) perfectWeek = perfect(start, addDays(start, 6));
+  for (let start = addDays(weekStart(today), -7); addDays(start, 6) >= oldest && !perfectWeek; start = addDays(start, -7)) perfectWeek = perfect(start, addDays(start, 6));
   let perfectMonth = false;
   let bestMonthShare = 0;
-  for (let i = 1; i <= 12 && !perfectMonth; i++) {
+  for (let i = 1; !perfectMonth; i++) {
     const d = new Date(`${today.slice(0, 7)}-01T12:00:00Z`);
     d.setUTCMonth(d.getUTCMonth() - i);
     const from = d.toISOString().slice(0, 10);
     const end = new Date(d); end.setUTCMonth(end.getUTCMonth() + 1); end.setUTCDate(0);
     const to = end.toISOString().slice(0, 10);
+    if (to < oldest) break;
     perfectMonth = perfect(from, to);
   }
   const current = monthShares(habits, index, today).days.filter((day) => day.share !== null);

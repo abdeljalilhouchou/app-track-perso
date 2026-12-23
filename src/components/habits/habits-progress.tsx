@@ -2,9 +2,9 @@
 
 import { useState } from "react";
 import { useLanguage } from "@/components/language-provider";
-import { formatLocalizedNumber } from "@/lib/format-date";
+import { formatLocalizedDate, formatLocalizedNumber } from "@/lib/format-date";
 import { weekdaySlug } from "@/lib/habit-categories";
-import { habitBadges, monthShares, moodEffects, periodStats, weekdayRates, type LogLite } from "@/lib/habits-v2";
+import { habitBadges, monthShares, moodEffects, periodStats, weekdayRates, type HabitLite, type LogLite } from "@/lib/habits-v2";
 import type { Habit } from "@/types/database";
 
 const PERIODS = [7, 30, 365] as const;
@@ -19,19 +19,28 @@ export function HabitsProgress({ habits, index, moods, today }: {
 }) {
   const { t, language } = useLanguage();
   const [days, setDays] = useState<(typeof PERIODS)[number]>(30);
+  const thisMonth = today.slice(0, 7);
+  const [shown, setShown] = useState(thisMonth);
   const p = (key: string, vars?: Record<string, string | number>) => t(`habits.v2.progress.${key}`, vars);
 
   if (!habits.length) return <p className="rounded-3xl border border-dashed border-border p-8 text-center text-sm text-foreground-muted">{p("empty")}</p>;
 
   const stats = periodStats(habits, index, today, days);
-  const month = monthShares(habits, index, today);
+  const month = monthShares(habits, index, today, shown);
+  const first: HabitLite = habits[0];
+  const firstMonth = habits.reduce((min, habit) => (habit.created_at.slice(0, 7) < min ? habit.created_at.slice(0, 7) : min), thisMonth);
+  const moveMonth = (step: number) => {
+    const date = new Date(`${shown}-15T12:00:00Z`);
+    date.setUTCMonth(date.getUTCMonth() + step);
+    setShown(date.toISOString().slice(0, 7));
+  };
   const badges = habitBadges(habits, index, today);
   const effects = moodEffects(habits, index, moods, today);
   const weekdays = weekdayRates(habits, index, today).filter((row) => row.rate !== null) as { day: number; rate: number }[];
   const best = weekdays.length >= 2 ? weekdays.reduce((a, b) => (b.rate > a.rate ? b : a)) : null;
   const worst = weekdays.length >= 2 ? weekdays.reduce((a, b) => (b.rate < a.rate ? b : a)) : null;
   const locale = language === "ar" ? "ar" : language === "en" ? "en-US" : "fr-FR";
-  const monthName = new Intl.DateTimeFormat(locale, { month: "long" }).format(new Date(`${today}T12:00:00`));
+  const monthName = new Intl.DateTimeFormat(locale, { month: "long", year: "numeric", numberingSystem: "latn" }).format(new Date(`${shown}-15T12:00:00`));
   const shade = (share: number | null) => share === null ? "transparent" : share === 0 ? "var(--surface-muted)" : `color-mix(in srgb, var(--habit) ${Math.round(25 + share * 75)}%, var(--surface))`;
   const sign = (value: number) => (value > 0 ? "+" : "−");
   const one = (value: number) => formatLocalizedNumber(value, language, 1, 1);
@@ -45,6 +54,7 @@ export function HabitsProgress({ habits, index, moods, today }: {
           </button>
         ))}
       </div>
+      {first.counts_from && <p className="text-xs text-foreground-muted" data-habits-since>{t("newYear.since", { date: formatLocalizedDate(first.counts_from, language, { day: "numeric", month: "long", year: "numeric" }) })}</p>}
 
       <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
         <div className="rounded-2xl border border-border bg-surface p-4" data-habits-stat="rate">
@@ -70,9 +80,13 @@ export function HabitsProgress({ habits, index, moods, today }: {
       </div>
 
       <section aria-labelledby="habits-month" className={`${card} space-y-3`}>
-        <div className="flex items-baseline justify-between gap-2">
-          <h2 id="habits-month" className="font-semibold first-letter:uppercase">{monthName}</h2>
-          <span className="text-xs text-foreground-muted">{p("monthHint")}</span>
+        <div className="flex items-center justify-between gap-2">
+          <button type="button" onClick={() => moveMonth(-1)} disabled={shown <= firstMonth} aria-label={t("habits.calendar.prevMonth")} className="grid h-11 w-11 shrink-0 place-items-center rounded-xl text-xl hover:bg-surface-muted disabled:opacity-30 rtl:rotate-180" data-habits-month-prev>‹</button>
+          <div className="min-w-0 text-center">
+            <h2 id="habits-month" className="font-semibold first-letter:uppercase" aria-live="polite">{monthName}</h2>
+            <span className="text-xs text-foreground-muted">{p("monthHint")}</span>
+          </div>
+          <button type="button" onClick={() => moveMonth(1)} disabled={shown >= thisMonth} aria-label={t("habits.calendar.nextMonth")} className="grid h-11 w-11 shrink-0 place-items-center rounded-xl text-xl hover:bg-surface-muted disabled:opacity-30 rtl:rotate-180" data-habits-month-next>›</button>
         </div>
         <div className="grid grid-cols-7 gap-1.5 text-center text-[10px] text-foreground-muted" aria-hidden>
           {[1, 2, 3, 4, 5, 6, 7].map((day) => <span key={day}>{t(`habits.weekdaysShort.${weekdaySlug(day)}`)}</span>)}

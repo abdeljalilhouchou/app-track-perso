@@ -2,11 +2,11 @@ import Link from "next/link";
 import type { CSSProperties } from "react";
 import { format, getISODay, startOfWeek, subDays, subWeeks } from "date-fns";
 import { createClient } from "@/lib/supabase/server";
-import { getCurrentUser, getModulesOff } from "@/lib/supabase/read-context";
+import { getCurrentUser, getModulesOff, getNewYear } from "@/lib/supabase/read-context";
 import { buildInsights } from "@/lib/dashboard";
 import { computeProfileStats, summarizeProgress } from "@/lib/profile-stats";
 import { BADGES } from "@/lib/gamification";
-import { addDays, currentStreak, dayState, indexLogs, isFlexible, jokerLeftThisWeek, keptDates, weekStart as habitWeekStart } from "@/lib/habits-v2";
+import { addDays, currentStreak, dayState, indexLogs, isFlexible, jokerLeftThisWeek, keptDates, weekStart as habitWeekStart, withCountsFrom } from "@/lib/habits-v2";
 import { dayProgress, type PendingHabit } from "@/lib/home";
 import { ModuleTiles, NextActions, QuickActions, type DayBar, type TilesData } from "@/components/dashboard/home-view";
 import { SkyHero } from "@/components/dashboard/sky-hero";
@@ -20,6 +20,8 @@ import { loadNotesSummary } from "@/lib/notes-data";
 import { NotesTile } from "@/components/notes/notes-tile";
 import { loadEveningSummary } from "@/lib/evening-data";
 import { EveningTile } from "@/components/evening/evening-tile";
+import { loadNewYear } from "@/lib/new-year-data";
+import { NewYearDialog } from "@/components/new-year/new-year-dialog";
 
 export default async function DashboardPage() {
   const supabase = await createClient();
@@ -36,7 +38,7 @@ export default async function DashboardPage() {
     t,
     language,
     profileResult,
-    habits,
+    habitRows,
     habitLogs,
     workouts,
     moodRows,
@@ -48,6 +50,8 @@ export default async function DashboardPage() {
     notesSummary,
     eveningSummary,
     modulesOff,
+    newYearSettings,
+    newYear,
   ] = await Promise.all([
     getT(),
     getLanguage(),
@@ -88,7 +92,10 @@ export default async function DashboardPage() {
     loadNotesSummary(todayStr),
     loadEveningSummary(todayStr),
     getModulesOff(),
+    getNewYear(),
+    loadNewYear(todayStr),
   ]);
+  const habits = withCountsFrom(habitRows, newYearSettings?.freshStart);
   // A module turned off shows nothing here: its data stays, unread.
   const off = modulesOff ?? [];
   const moodEntries = off.includes("humeur") ? [] : moodRows;
@@ -185,6 +192,7 @@ export default async function DashboardPage() {
 
   return (
     <div className="page-shell space-y-5 animate-fade-in" data-home>
+      {newYear && <NewYearDialog year={newYear.year} recap={newYear.recap} />}
       <SkyHero
         dateLabel={dateLabel}
         name={displayName}

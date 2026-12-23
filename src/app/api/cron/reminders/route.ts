@@ -2,7 +2,8 @@ import { timingSafeEqual } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
 import { Resend } from "resend";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { currentStreak, dayState, indexLogs, isFlexible } from "@/lib/habits-v2";
+import { currentStreak, dayState, indexLogs, isFlexible, withCountsFrom } from "@/lib/habits-v2";
+import { parseFreshStart } from "@/lib/new-year";
 import { fetchAllRows } from "@/lib/paging";
 import { isValidTime, isValidTimezone } from "@/lib/actions/validation";
 
@@ -100,7 +101,7 @@ export async function GET(request: NextRequest) {
       }
 
       const weekday = isoWeekday(todayLocal);
-      const [habits, recentLogs, workoutsToday, moodResult, momentsToday] = await Promise.all([
+      const [habitRows, recentLogs, workoutsToday, moodResult, momentsToday, fresh] = await Promise.all([
         fetchAllRows((from, to) => supabase.from("habits").select("id, name, icon, scheduled_days, kind, goal_value, target_per_week, created_at, joker_enabled, reminder_time")
           .eq("user_id", profile.id).eq("archived", false).order("id").range(from, to)),
         fetchAllRows((from, to) => supabase.from("habit_logs").select("habit_id, log_date, value, is_joker")
@@ -110,7 +111,10 @@ export async function GET(request: NextRequest) {
         supabase.from("mood_entries").select("mood_score").eq("user_id", profile.id).eq("entry_date", todayLocal).maybeSingle(),
         fetchAllRows((from, to) => supabase.from("moments").select("icon, text, id")
           .eq("user_id", profile.id).eq("entry_date", todayLocal).order("id").range(from, to)),
+        // Before migration 0038 this fails: the whole history counts.
+        supabase.from("profiles").select("fresh_start_on").eq("id", profile.id).maybeSingle(),
       ]);
+      const habits = withCountsFrom(habitRows, parseFreshStart(fresh.data?.fresh_start_on));
       if (moodResult.error) throw new Error("Reminder data query failed");
 
       // Habits to avoid need no reminder; a counter is done at its goal; flexible habits are judged weekly.

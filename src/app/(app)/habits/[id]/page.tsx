@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { addMonths, endOfMonth, format, parse, startOfMonth, subMonths } from "date-fns";
 import { fr } from "date-fns/locale";
 import { createClient } from "@/lib/supabase/server";
-import { getCurrentUser } from "@/lib/supabase/read-context";
+import { getCurrentUser, getNewYear } from "@/lib/supabase/read-context";
 import { computeStreak, longestStreakEver } from "@/lib/streak";
 import { bestWeekday, successRate } from "@/lib/habit-insights";
 import { MonthCalendar } from "@/components/month-calendar";
@@ -67,16 +67,21 @@ export default async function HabitDetailPage({
     created > prevMonthStart ? created : prevMonthStart,
     endOfMonth(prevMonthDate) < today ? endOfMonth(prevMonthDate) : today
   );
+  // After a fresh start, the streak and the percentages count from that day; the record and the months stay.
+  const freshStart = (await getNewYear())?.freshStart ?? null;
+  const countedStart = freshStart && freshStart > habit.created_at.slice(0, 10) ? freshStart : habit.created_at.slice(0, 10);
+  const countedDates = new Set([...loggedDates].filter((date) => date >= countedStart));
+  const counted = parse(countedStart, "yyyy-MM-dd", today);
   const threeMonthStart = subMonths(today, 3);
-  const threeMonthStats = successRate(loggedDates, habit.scheduled_days, created > threeMonthStart ? created : threeMonthStart, today);
-  const weekdayInsight = bestWeekday(loggedDates, habit.scheduled_days, habit.created_at);
+  const threeMonthStats = successRate(loggedDates, habit.scheduled_days, counted > threeMonthStart ? counted : threeMonthStart, today);
+  const weekdayInsight = bestWeekday(countedDates, habit.scheduled_days, countedStart);
   const weekdayInsightLabel = weekdayInsight ? t(`habits.weekdaysLong.${weekdaySlug(weekdayInsight.day)}`) : null;
   const monthDiff = thisMonthStats.rate - prevMonthStats.rate;
 
   const prevMonth = format(subMonths(month, 1), "yyyy-MM");
   const nextMonth = format(addMonths(month, 1), "yyyy-MM");
   const categoryMeta = CATEGORY_META[habit.category] ?? CATEGORY_META["Général"];
-  const streak = computeStreak(loggedDates);
+  const streak = computeStreak(countedDates);
   const best = longestStreakEver(loggedDates);
 
   return (

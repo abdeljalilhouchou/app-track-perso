@@ -22,6 +22,7 @@ import { offlineAr, offlineEn, offlineFr } from "./modules/offline";
 import { privacyAr, privacyEn, privacyFr } from "./modules/privacy";
 import { guideAr, guideEn, guideFr } from "./modules/guide";
 import { coreModulesAr, coreModulesEn, coreModulesFr } from "./modules/core-modules";
+import { newYearAr, newYearEn, newYearFr } from "./modules/new-year";
 import {
   dashboardExtraAr,
   dashboardExtraEn,
@@ -252,6 +253,7 @@ const fr = {
   privacy: privacyFr,
   guide: guideFr,
   modules: coreModulesFr,
+  newYear: newYearFr,
   profile: profileFr,
 };
 
@@ -476,6 +478,7 @@ const en: Dictionary = {
   privacy: privacyEn,
   guide: guideEn,
   modules: coreModulesEn,
+  newYear: newYearEn,
   profile: profileEn,
 };
 
@@ -700,6 +703,7 @@ const ar: Dictionary = {
   privacy: privacyAr,
   guide: guideAr,
   modules: coreModulesAr,
+  newYear: newYearAr,
   profile: profileAr,
 };
 

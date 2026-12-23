@@ -25,9 +25,17 @@ const budgetMode = process.argv.includes("--budget");
 const notesMode = process.argv.includes("--notes");
 const eveningMode = process.argv.includes("--evening");
 const modulesMode = process.argv.includes("--modules");
+// The New Year campaign runs on 2 January: the clock of this script, of the app and of the page move together.
+const newYearMode = process.argv.includes("--new-year");
+if (newYearMode) {
+  const now = new Date();
+  process.env.QA_CLOCK_SHIFT_MS = String(new Date(now.getFullYear() + 1, 0, 2, 12).getTime() - now.getTime());
+  process.env.NODE_OPTIONS = `${process.env.NODE_OPTIONS ?? ""} --import ${new URL("./qa-clock.mjs", import.meta.url).href}`.trim();
+  await import("./qa-clock.mjs");
+}
 /** What the app sent to the (mock) analytics service: path and body. */
 const analyticsRequests = [];
-const nutrition = process.argv.includes("--nutrition") || process.argv.includes("--home") || process.argv.includes("--review") || modulesMode;
+const nutrition = process.argv.includes("--nutrition") || process.argv.includes("--home") || process.argv.includes("--review") || modulesMode || newYearMode;
 const home = process.argv.includes("--home");
 const musculation = process.argv.includes("--musculation");
 // These campaigns drove the old card-based strength session, replaced by the focus mode (--musculation covers it).
@@ -36,7 +44,7 @@ if (retired.length) {
   console.error(`Retired campaign(s): ${retired.join(", ")}. The strength session is now checked by --musculation.`);
   process.exit(2);
 }
-const habitsMode = process.argv.includes("--habits") || home || reviewMode || notificationsMode || offlineMode || analyticsMode || guideMode || modulesMode;
+const habitsMode = process.argv.includes("--habits") || home || reviewMode || notificationsMode || offlineMode || analyticsMode || guideMode || modulesMode || newYearMode;
 const exerciseExperienceV3 = process.argv.includes("--exercise-experience-v3");
 const exerciseMediaV3 = process.argv.includes("--exercise-media-v3") || exerciseExperienceV3;
 const exerciseMediaV2 = process.argv.includes("--exercise-media-v2") || exerciseMediaV3;
@@ -53,6 +61,9 @@ const user = { id: uid, aud: "authenticated", role: "authenticated", email: "qa@
 const profile = { id: uid, display_name: "QA local", language: "fr", theme: "light", avatar_url: null, sport_weekly_goal: 3, water_goal_ml: 2000, caffeine_limit_mg: 400, sugar_limit_g: 50, goal_protein: 100, created_at: user.created_at };
 const SEEN_GUIDE = { welcome: "2026-01-01", tours: Object.fromEntries(["dashboard", "habits", "sport", "nutrition", "humeur", "sommeil", "bilan", "budget", "profil"].map((key) => [key, "2026-01-01"])) };
 profile.onboarding = SEEN_GUIDE;
+// Already answered, so the message stays out of the other campaigns in January.
+profile.new_year_seen = newYearMode ? null : 2200;
+profile.fresh_start_on = null;
 const workouts = [{ id: "22222222-2222-4222-8222-222222222222", user_id: uid, workout_date: today, activity: "QA Dos & Biceps", duration_minutes: 28, intensity: 3, notes: null, muscle_groups: ["Dos"], template_id: null, discipline: "strength", created_at: `${today}T12:00:00Z` }];
 const sets = [{ id: "33333333-3333-4333-8333-333333333333", user_id: uid, workout_id: workouts[0].id, exercise_name: "Rowing haltère", muscle_group: "Dos", exercise_position: 0, set_number: 1, reps: 12, weight_kg: 25, created_at: workouts[0].created_at }];
 const requests = [];
@@ -329,7 +340,7 @@ const mock = http.createServer((request, response) => {
     return;
   }
   // The modules campaign turns modules off for real: the list is kept on the fixture profile.
-  if (modulesMode && request.method === "PATCH" && url.pathname === "/rest/v1/profiles") {
+  if ((modulesMode || newYearMode) && request.method === "PATCH" && url.pathname === "/rest/v1/profiles") {
     const chunks = [];
     request.on("data", (chunk) => chunks.push(chunk));
     request.on("end", () => { Object.assign(profile, JSON.parse(Buffer.concat(chunks).toString("utf8"))); response.end("[]"); });
@@ -417,6 +428,7 @@ try {
     else if (message.method === "Runtime.exceptionThrown") results.consoleErrors.push([message.params.exceptionDetails.text, message.params.exceptionDetails.exception?.description].filter(Boolean).join(" "));
     else if (message.method === "Runtime.consoleAPICalled" && message.params.type === "error") results.consoleErrors.push(message.params.args.map((arg) => arg.value ?? arg.description).join(" "));
   };
+  if (newYearMode) await send("Page.addScriptToEvaluateOnNewDocument", { source: `(${(await import("./qa-clock.mjs")).moveClock})(${process.env.QA_CLOCK_SHIFT_MS})` });
   await send("Page.enable"); await send("Runtime.enable"); await send("Network.enable");
   await send("Network.setBlockedURLs", { urls: ["https://*"] });
   const evaluate = async (expression) => {
@@ -671,11 +683,11 @@ try {
   if (home) {
     const { checkHome } = await import("./home-browser-checks.mjs");
     await checkHome({ send, evaluate, navigatePage, ready, until, pause, results, profile, output, appPort, setFixture: (value) => { fixtureState = value; } });
-  } else if (habitsMode && !modulesMode && !reviewMode && !notificationsMode && !offlineMode && !analyticsMode && !guideMode) {
+  } else if (habitsMode && !modulesMode && !newYearMode && !reviewMode && !notificationsMode && !offlineMode && !analyticsMode && !guideMode) {
     const { checkHabits } = await import("./habits-browser-checks.mjs");
     await checkHabits({ send, evaluate, navigatePage, ready, until, pause, results, profile, output, appPort, setFixture: (value) => { fixtureState = value; } });
   }
-  if (nutrition && !home && !reviewMode && !modulesMode) {
+  if (nutrition && !home && !reviewMode && !modulesMode && !newYearMode) {
     const { checkNutrition } = await import("./nutrition-browser-checks.mjs");
     await checkNutrition({ send, evaluate, navigatePage, ready, until, pause, results, profile, output, appPort, setFixture: (value) => { fixtureState = value; } });
   }
@@ -694,6 +706,10 @@ try {
   if (notesMode) {
     const { checkNotes } = await import("./notes-browser-checks.mjs");
     await checkNotes({ send, evaluate, navigatePage, ready, until, pause, results, profile, tables, requests, output, appPort });
+  }
+  if (newYearMode) {
+    const { checkNewYear } = await import("./new-year-browser-checks.mjs");
+    await checkNewYear({ evaluate, send, navigatePage, ready, until, pause, results, profile, tables, output, appPort });
   }
   if (modulesMode) {
     const { checkModules } = await import("./modules-browser-checks.mjs");
@@ -735,7 +751,7 @@ try {
     const { checkExerciseExperience } = await import("./exercise-experience-v3-browser-checks.mjs");
     await checkExerciseExperience({ send, evaluate, navigatePage, ready, until, pause, results, profile, requests, networkRequests, output, appPort });
   }
-  results.writes = requests.filter((request) => !["GET", "HEAD"].includes(request.method) && !(analyticsMode && /^\/(e|i|batch|flags|decide|s)(\/|$)/.test(request.resource)) && !(authIntro && ["/auth/v1/logout", "/auth/v1/token", "/auth/v1/recover"].includes(request.resource)) && !((guideMode || budgetMode || modulesMode) && request.method === "PATCH" && request.resource === "/rest/v1/profiles") && !(budgetMode && ["POST", "PATCH", "DELETE"].includes(request.method) && /^\/rest\/v1\/budget_/.test(request.resource)) && !(notesMode && ["POST", "PATCH", "DELETE"].includes(request.method) && /^\/rest\/v1\/notes(_settings)?$/.test(request.resource)) && !(eveningMode && ["POST", "PATCH"].includes(request.method) && /^\/rest\/v1\/evening_(entries|settings)$/.test(request.resource)));
+  results.writes = requests.filter((request) => !["GET", "HEAD"].includes(request.method) && !(analyticsMode && /^\/(e|i|batch|flags|decide|s)(\/|$)/.test(request.resource)) && !(authIntro && ["/auth/v1/logout", "/auth/v1/token", "/auth/v1/recover"].includes(request.resource)) && !((guideMode || budgetMode || modulesMode || newYearMode) && request.method === "PATCH" && request.resource === "/rest/v1/profiles") && !(budgetMode && ["POST", "PATCH", "DELETE"].includes(request.method) && /^\/rest\/v1\/budget_/.test(request.resource)) && !(notesMode && ["POST", "PATCH", "DELETE"].includes(request.method) && /^\/rest\/v1\/notes(_settings)?$/.test(request.resource)) && !(eveningMode && ["POST", "PATCH"].includes(request.method) && /^\/rest\/v1\/evening_(entries|settings)$/.test(request.resource)));
   assert.deepEqual(results.writes, []);
   if (!sportModules && !reviewMode) assert.ok(!requests.some((request) => /calisthenics_|running_/.test(request.resource)), "Disabled disciplines queried their schema");
   assert.deepEqual(results.consoleErrors, []);

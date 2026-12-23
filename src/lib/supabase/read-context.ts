@@ -2,6 +2,7 @@ import "server-only";
 import { cache } from "react";
 import { createClient } from "./server";
 import { parseModulesOff, type CoreModule } from "@/lib/modules";
+import { parseFreshStart } from "@/lib/new-year";
 
 // React cache lives for one Server Component request. Never use a persistent
 // cache for this context, and keep mutation actions' own auth checks intact.
@@ -42,6 +43,15 @@ export const getModulesOff = cache(async (): Promise<CoreModule[] | null> => {
 export async function isModuleOff(module: CoreModule) {
   return (await getModulesOff())?.includes(module) ?? false;
 }
+
+/** The last New Year message answered and the day streaks count from; null when it can't be read (migration 0038 not run yet). */
+export const getNewYear = cache(async (): Promise<{ seen: number | null; freshStart: string | null } | null> => {
+  const user = await getCurrentUser();
+  if (!user) return null;
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("profiles").select("new_year_seen, fresh_start_on").eq("id", user.id).maybeSingle();
+  return error ? null : { seen: data?.new_year_seen ?? null, freshStart: parseFreshStart(data?.fresh_start_on) };
+});
 
 /** The Budget module's settings; `{ enabled: false }` when they can't be read (migration not run yet). */
 export const getBudgetSettings = cache(async (): Promise<{ enabled: boolean; currency: unknown; rates: unknown } | null> => {

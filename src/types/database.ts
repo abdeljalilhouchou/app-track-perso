@@ -12,6 +12,8 @@ export type Database = {
           reminder_timezone: string | null;
           onboarding: Json;
           modules_off: string[];
+          new_year_seen: number | null;
+          fresh_start_on: string | null;
           reminded_date: string | null;
           height_cm: number | null;
           weight_kg: number | null;

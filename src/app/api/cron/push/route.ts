@@ -2,7 +2,8 @@ import { timingSafeEqual } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { fetchAllRows } from "@/lib/paging";
-import { addDays, currentStreak, dayState, indexLogs, isFlexible } from "@/lib/habits-v2";
+import { addDays, currentStreak, dayState, indexLogs, isFlexible, withCountsFrom } from "@/lib/habits-v2";
+import { parseFreshStart } from "@/lib/new-year";
 import { translate } from "@/lib/i18n/translate";
 import { isLanguage } from "@/lib/language";
 import { BUDGET_KINDS, DEFAULT_SETTINGS, EVENING_KINDS, dueKinds, kindsOfModules, localNow, messageFor, parseSettings, STREAK_MIN, type DayFacts, type NotifyKind } from "@/lib/notifications";
@@ -106,12 +107,15 @@ async function budgetFacts(supabase: Admin, userId: string, date: string, kinds:
 async function factsFor(supabase: Admin, userId: string, date: string, kinds: NotifyKind[], waterGoal: number): Promise<DayFacts> {
   const facts: DayFacts = {};
   if (kinds.includes("habits") || kinds.includes("streak")) {
-    const [habits, logs] = await Promise.all([
+    const [habitRows, logs, fresh] = await Promise.all([
       fetchAllRows((f, t) => supabase.from("habits").select("id, name, kind, goal_value, scheduled_days, target_per_week, created_at, joker_enabled")
         .eq("user_id", userId).eq("archived", false).is("paused_at", null).order("id").range(f, t)),
       fetchAllRows((f, t) => supabase.from("habit_logs").select("habit_id, log_date, value, is_joker")
         .eq("user_id", userId).gte("log_date", addDays(date, -400)).order("log_date").order("habit_id").range(f, t)),
+      // Before migration 0038 this fails: the whole history counts.
+      supabase.from("profiles").select("fresh_start_on").eq("id", userId).maybeSingle(),
     ]);
+    const habits = withCountsFrom(habitRows, parseFreshStart(fresh.data?.fresh_start_on));
     const index = indexLogs(logs);
     const pending = habits.filter((h) => (h.kind ?? "check") !== "avoid" && !isFlexible(h) && ["pending", "missed", "partial"].includes(dayState(h, index.get(h.id)?.get(date), date, date)));
     facts.pendingHabits = pending.map((h) => h.name);
