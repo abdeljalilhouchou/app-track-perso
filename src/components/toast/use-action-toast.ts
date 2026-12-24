@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback } from "react";
-import { useToast } from "@/components/toast/toast-provider";
+import { useToast, type ToastOptions } from "@/components/toast/toast-provider";
 import { useT } from "@/components/language-provider";
 
 type Outcome = { error: string | null; notice?: string; queued?: boolean } | void | undefined;
@@ -11,8 +11,10 @@ type Messages<T> = {
   success?: string | ((result: T) => string);
   /** Title shown on failure (the server's reason is used as the message). */
   failure?: string;
-  /** Adds an "Annuler" button to the success toast. */
-  undo?: { label?: string; run: () => Promise<unknown> | unknown };
+  /** Adds an "Undo" button to the success toast; a failed undo says so. */
+  undo?: { label?: string; run: () => Promise<Outcome> };
+  /** How the success looks: second line, icon, colour, ring. */
+  look?: Pick<ToastOptions, "detail" | "icon" | "emoji" | "color" | "ring">;
 };
 
 /**
@@ -30,19 +32,20 @@ export function useActionToast() {
         const error = result && typeof result === "object" ? result.error : null;
 
         if (error) {
-          toast.error(error, { title: messages.failure ?? "Action impossible" });
+          toast.error(error, { title: messages.failure ?? t("toast.failed") });
           return result;
         }
 
         // Kept on the phone for later (no network): say so instead of the usual success.
         if (result && typeof result === "object" && result.queued) {
-          toast.info(t("offline.queued"));
+          toast.info(t("offline.queued"), { icon: "wifi-slash" });
           return result;
         }
 
         if (messages.success) {
           const text = typeof messages.success === "function" ? messages.success(result) : messages.success;
-          toast.success(text, messages.undo ? { action: { label: messages.undo.label ?? "Annuler", onClick: messages.undo.run } } : undefined);
+          const undo = messages.undo;
+          toast.success(text, { ...messages.look, ...(undo ? { action: { label: undo.label ?? t("toast.undo"), onClick: () => run(undo.run) } } : {}) });
         }
 
         const notice = result && typeof result === "object" ? result.notice : undefined;
@@ -50,8 +53,8 @@ export function useActionToast() {
 
         return result;
       } catch (e) {
-        toast.error(e instanceof Error && e.message ? e.message : "Une erreur inattendue est survenue. Réessaie.", {
-          title: messages.failure ?? "Action impossible",
+        toast.error(e instanceof Error && e.message ? e.message : t("toast.unexpected"), {
+          title: messages.failure ?? t("toast.failed"),
         });
         return null;
       }

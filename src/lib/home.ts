@@ -36,7 +36,7 @@ export function momentOf(hour: number): Exclude<Moment, "any"> {
   return hour < 12 ? "morning" : hour < 18 ? "afternoon" : "evening";
 }
 
-export type PendingHabit = { id: string; name: string; icon: string; color: string; kind: "check" | "count" | "avoid"; moment: Moment; streak: number };
+export type PendingHabit = { id: string; name: string; icon: string; color: string; kind: "check" | "count" | "avoid"; moment: Moment; streak: number; /** Counted in weeks, not in days. */ weekly?: boolean };
 export type NextAction =
   | { type: "habit"; habit: PendingHabit }
   | { type: "mood" }

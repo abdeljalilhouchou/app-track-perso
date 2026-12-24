@@ -29,9 +29,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const language = isLanguage(profile?.language) ? profile.language : "fr";
 
   return (
-    <ToastProvider>
+    <LanguageProvider initialLanguage={language}>
+      <ToastProvider>
       <ThemeProvider initialTheme={theme}>
-      <LanguageProvider initialLanguage={language}>
         <MotionConfig reducedMotion="user">
           <AppStars />
           <AnalyticsRoot userId={user.id} />
@@ -51,8 +51,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           </OnboardingRoot>
           </ModulesProvider>
         </MotionConfig>
-      </LanguageProvider>
       </ThemeProvider>
-    </ToastProvider>
+      </ToastProvider>
+    </LanguageProvider>
   );
 }

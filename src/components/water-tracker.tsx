@@ -6,13 +6,14 @@ import { motion, AnimatePresence } from "framer-motion";
 import { addWater } from "@/lib/actions/nutrition";
 import { localToday, queueable, useLocalToday, useOutbox } from "@/lib/offline/outbox";
 import { pendingWater } from "@/lib/offline/outbox-core";
-import { useT } from "@/components/language-provider";
+import { useLanguage } from "@/components/language-provider";
+import { waterLook } from "@/components/toast/water-look";
 import { EmojiText } from "@/components/ui/icon";
 
 const QUICK_AMOUNTS = [250, 330, 500];
 
 export function WaterTracker({ ml, drinksMl = 0, goalMl = 2000 }: { ml: number; drinksMl?: number; goalMl?: number }) {
-  const t = useT();
+  const { t, language } = useLanguage();
   const [pending, startTransition] = useTransition();
   const run = useActionToast();
   const today = useLocalToday();
@@ -65,6 +66,7 @@ export function WaterTracker({ ml, drinksMl = 0, goalMl = 2000 }: { ml: number; 
                 void (await run(queueable({ kind: "water", date: localToday(), ml: amount }, () => addWater(amount)), {
                   success: t("nutrition.water.addSuccess", { amount }),
                   failure: t("nutrition.water.addFailure"),
+                  look: waterLook(t, language, totalMl, totalMl + amount, goalMl),
                   undo: { run: () => addWater(-amount) },
                 }))
               )
@@ -82,6 +84,7 @@ export function WaterTracker({ ml, drinksMl = 0, goalMl = 2000 }: { ml: number; 
             startTransition(async () =>
               void (await run(queueable({ kind: "water", date: localToday(), ml: -250 }, () => addWater(-250)), {
                 success: t("nutrition.water.removeSuccess"),
+                look: waterLook(t, language, totalMl, Math.max(0, totalMl - 250), goalMl),
                 failure: t("nutrition.common.updateFailure"),
               }))
             )

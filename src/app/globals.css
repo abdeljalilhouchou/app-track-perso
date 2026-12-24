@@ -273,13 +273,91 @@ body {
   }
 }
 
-@keyframes toast-shrink {
-  from {
-    width: 100%;
+/* Messages: a thin phone-like banner in the colour of its habit or module (--c). */
+.toast-area {
+  position: fixed;
+  z-index: 200;
+  inset-inline: 10px;
+  top: calc(env(safe-area-inset-top) + 8px);
+  max-width: 400px;
+  margin-inline: auto;
+  pointer-events: none;
+}
+.toast {
+  --glow-1: var(--c);
+  --glow-2: var(--c);
+  --tile: var(--c);
+  --light-min: .74;
+  --light-max: 1;
+  --toast-ink: #16161d;
+  --toast-soft: rgba(22, 22, 29, .78);
+  --toast-button: rgba(255, 255, 255, .66);
+  --toast-ring: color-mix(in srgb, var(--c) 80%, #000);
+  --toast-base: color-mix(in srgb, var(--c) 16%, #fff);
+  --glow-a: 56%;
+  --glow-b: 46%;
+  position: relative;
+  isolation: isolate;
+  align-self: start;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 50px;
+  padding: 7px 8px;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--c) 45%, #fff);
+  border-radius: 19px;
+  background: var(--toast-base);
+  color: var(--toast-ink);
+  box-shadow: 0 12px 28px -12px color-mix(in srgb, var(--c) 55%, #445), inset 0 1px 0 rgba(255, 255, 255, .55);
+  pointer-events: auto;
+  user-select: none;
+  -webkit-user-select: none;
+}
+@supports (color: oklch(from red l c h)) {
+  /* Any habit colour stays readable: lighter glows under dark text, deeper ones under white text. */
+  .toast {
+    --tile: oklch(from var(--c) max(l, .68) c h);
+    --glow-1: oklch(from var(--c) clamp(var(--light-min), l, var(--light-max)) c h);
+    --glow-2: oklch(from var(--c) clamp(var(--light-min), l, var(--light-max)) c calc(h - 48));
   }
-  to {
-    width: 0%;
-  }
+}
+.toast::before {
+  content: "";
+  position: absolute;
+  inset: -60% -10%;
+  z-index: -1;
+  background:
+    radial-gradient(44% 60% at 12% 46%, color-mix(in srgb, var(--glow-1) var(--glow-a), transparent), transparent),
+    radial-gradient(44% 64% at 90% 56%, color-mix(in srgb, var(--glow-2) var(--glow-b), transparent), transparent),
+    radial-gradient(34% 46% at 54% 40%, color-mix(in srgb, var(--glow-2) 24%, transparent), transparent);
+  animation: toast-glow 5s ease-in-out infinite alternate;
+}
+@keyframes toast-glow {
+  from { transform: translateX(-5%); }
+  to { transform: translateX(6%) scale(1.08); }
+}
+.toast-symbol { position: relative; display: grid; place-items: center; flex: none; width: 34px; height: 34px; border-radius: 10px; background: var(--tile); color: #0b0b10; }
+.toast-symbol.is-ring { border-radius: 50%; background: none; color: var(--toast-ink); }
+.toast-tick { position: absolute; inset-inline-end: -4px; bottom: -4px; display: grid; place-items: center; width: 16px; height: 16px; border: 2px solid var(--toast-base); border-radius: 50%; background: #15803d; color: #fff; }
+.toast-tick svg { width: 9px; height: 9px; fill: none; stroke: currentColor; stroke-width: 4.5; stroke-linecap: round; stroke-linejoin: round; }
+.toast-title { font-size: 14px; font-weight: 600; line-height: 1.25; letter-spacing: -.01em; overflow-wrap: anywhere; }
+.toast-detail { font-size: 13px; line-height: 1.25; color: var(--toast-soft); overflow-wrap: anywhere; }
+.toast-action, .toast-close { position: relative; flex: none; min-height: 32px; border-radius: 99px; }
+.toast-action { padding: 0 13px; background: var(--toast-button); font-size: 13px; font-weight: 600; }
+.toast-close { display: grid; place-items: center; width: 30px; color: var(--toast-soft); }
+.toast-action::after, .toast-close::after { content: ""; position: absolute; inset: -8px 0; }
+.toast-when { flex: none; align-self: flex-start; padding-inline-end: 6px; font-size: 12px; line-height: 1.45; color: var(--toast-soft); }
+:root[data-theme="dark"] .toast { --toast-ink: #fff; --toast-soft: rgba(255, 255, 255, .9); --toast-button: rgba(255, 255, 255, .18); --toast-ring: color-mix(in srgb, var(--c) 72%, #fff); --toast-base: color-mix(in srgb, var(--c) 17%, #101018); --glow-a: 56%; --glow-b: 52%; --light-min: 0; --light-max: .64; border-color: color-mix(in srgb, var(--c) 48%, rgba(255, 255, 255, .26)); box-shadow: 0 12px 30px -12px color-mix(in srgb, var(--c) 50%, #000), 0 2px 8px rgba(0, 0, 0, .25), inset 0 1px 0 rgba(255, 255, 255, .16); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) .toast { --toast-ink: #fff; --toast-soft: rgba(255, 255, 255, .9); --toast-button: rgba(255, 255, 255, .18); --toast-ring: color-mix(in srgb, var(--c) 72%, #fff); --toast-base: color-mix(in srgb, var(--c) 17%, #101018); --glow-a: 56%; --glow-b: 52%; --light-min: 0; --light-max: .64; border-color: color-mix(in srgb, var(--c) 48%, rgba(255, 255, 255, .26)); box-shadow: 0 12px 30px -12px color-mix(in srgb, var(--c) 50%, #000), 0 2px 8px rgba(0, 0, 0, .25), inset 0 1px 0 rgba(255, 255, 255, .16); }
+}
+:root[data-theme="dark"] .toast-tick { background: #4ade80; color: #0b0b10; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) .toast-tick { background: #4ade80; color: #0b0b10; }
+}
+@media (min-width: 768px) {
+  .toast-area { inset-inline: auto 16px; top: 16px; width: 380px; }
 }
 
 @keyframes shake {

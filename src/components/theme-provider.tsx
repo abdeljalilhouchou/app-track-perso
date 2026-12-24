@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useState, useTransition } from "react";
 import { saveTheme } from "@/lib/actions/theme";
 import { useToast } from "@/components/toast/toast-provider";
+import { useT } from "@/components/language-provider";
 import { THEME_STORAGE_KEY, type Theme } from "@/lib/theme";
 
 type ThemeContextValue = { theme: Theme; setTheme: (theme: Theme) => void };
@@ -35,6 +36,7 @@ export function ThemeProvider({ initialTheme, children }: { initialTheme: Theme;
   const [theme, setThemeState] = useState<Theme>(initialTheme);
   const [, startTransition] = useTransition();
   const toast = useToast();
+  const t = useT();
 
   useEffect(() => {
     applyTheme(theme);
@@ -51,8 +53,8 @@ export function ThemeProvider({ initialTheme, children }: { initialTheme: Theme;
     startTransition(async () => {
       await saveTheme(next);
     });
-    toast.success(`Apparence : ${next === "light" ? "clair ☀️" : next === "dark" ? "sombre 🌙" : "automatique (selon ton appareil)"}`);
-  }, [toast]);
+    toast.success(t(`toast.theme.${next}`), { title: t("toast.theme.title"), icon: next === "light" ? "sun" : next === "dark" ? "moon" : "gear-six", color: next === "light" ? "var(--mood)" : "var(--accent)" });
+  }, [toast, t]);
 
   return <ThemeContext.Provider value={{ theme, setTheme }}>{children}</ThemeContext.Provider>;
 }

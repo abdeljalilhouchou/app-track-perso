@@ -4,6 +4,8 @@ import { useState, useSyncExternalStore, useTransition } from "react";
 import Link from "next/link";
 import { useLanguage } from "@/components/language-provider";
 import { useActionToast } from "@/components/toast/use-action-toast";
+import { waterLook } from "@/components/toast/water-look";
+import { streakLine } from "@/components/habits/streak-line";
 import { toggleHabitLog } from "@/lib/actions/habits";
 import { addWater } from "@/lib/actions/nutrition";
 import { localToday, queueable } from "@/lib/offline/outbox";
@@ -51,14 +53,22 @@ export function NextActions({ today, habits, moodLogged, waterMl, waterGoal, mea
   const checkHabit = (habit: PendingHabit) => {
     setDoneIds((ids) => [...ids, habit.id]);
     startTransition(async () => {
-      const result = await run(queueable({ kind: "habit", habitId: habit.id, date: today }, () => toggleHabitLog(habit.id, today)), { success: t("home.todo.habitDone", { name: habit.name }), undo: { run: () => toggleHabitLog(habit.id, today) } });
+      const result = await run(queueable({ kind: "habit", habitId: habit.id, date: today }, () => toggleHabitLog(habit.id, today)), {
+        success: habit.name,
+        look: { emoji: habit.icon, color: habit.color, detail: habit.weekly ? t("toast.habit.done") : streakLine(t, habit.streak + 1, false) },
+        undo: { run: async () => { const back = await toggleHabitLog(habit.id, today); if (!back.error) setDoneIds((ids) => ids.filter((id) => id !== habit.id)); return back; } },
+      });
       if (!result || result.error) setDoneIds((ids) => ids.filter((id) => id !== habit.id));
     });
   };
   const drink = () => {
     setExtraWater((ml) => ml + 250);
     startTransition(async () => {
-      const result = await run(queueable({ kind: "water", date: today, ml: 250 }, () => addWater(250)), { success: t("home.todo.waterAdded") });
+      const result = await run(queueable({ kind: "water", date: today, ml: 250 }, () => addWater(250)), {
+        success: t("home.todo.waterAdded"),
+        look: waterLook(t, locale, water, water + 250, waterGoal),
+        undo: { run: async () => { const back = await addWater(-250); if (!back.error) setExtraWater((ml) => ml - 250); return back; } },
+      });
       if (!result || result.error) setExtraWater((ml) => ml - 250);
     });
   };
@@ -123,7 +133,7 @@ export function QuickActions() {
       {!off.includes("humeur") && <Link href="/humeur#checkin" className={round} style={colors("--mood")} aria-label={t("home.quick.mood")} title={t("home.quick.mood")}>{icon("smiley")}</Link>}
       {/* Without Meals, sport takes the wide place. */}
       <Link href="/sport" className={meals ? round : wide} style={colors("--sport")} aria-label={t("home.quick.sport")} title={t("home.quick.sport")}>{icon("barbell")}{!meals && t("home.quick.sport")}</Link>
-      {meals && <button type="button" disabled={pending} onClick={() => startTransition(async () => void (await run(queueable({ kind: "water", date: localToday(), ml: 250 }, () => addWater(250)), { success: t("home.todo.waterAdded") })))} className={round} style={colors("--water")} aria-label={t("home.quick.water")} title={t("home.quick.water")}>{icon("drop")}</button>}
+      {meals && <button type="button" disabled={pending} onClick={() => startTransition(async () => void (await run(queueable({ kind: "water", date: localToday(), ml: 250 }, () => addWater(250)), { success: t("home.todo.waterAdded"), look: { icon: "drop", color: "var(--water)" }, undo: { run: () => addWater(-250) } })))} className={round} style={colors("--water")} aria-label={t("home.quick.water")} title={t("home.quick.water")}>{icon("drop")}</button>}
     </section>
   );
 }

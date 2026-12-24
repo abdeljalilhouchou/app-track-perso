@@ -18,6 +18,7 @@ const mood = process.argv.includes("--mood");
 const reviewMode = process.argv.includes("--review");
 const notificationsMode = process.argv.includes("--notifications");
 const guideMode = process.argv.includes("--guide");
+const toastsMode = process.argv.includes("--toasts");
 const offlineMode = process.argv.includes("--offline");
 const analyticsMode = process.argv.includes("--analytics");
 const exercise3dMode = process.argv.includes("--exercise-3d");
@@ -44,9 +45,9 @@ if (retired.length) {
   console.error(`Retired campaign(s): ${retired.join(", ")}. The strength session is now checked by --musculation.`);
   process.exit(2);
 }
-const habitsMode = process.argv.includes("--habits") || home || reviewMode || notificationsMode || offlineMode || analyticsMode || guideMode || modulesMode || newYearMode;
+const habitsMode = process.argv.includes("--habits") || home || reviewMode || notificationsMode || offlineMode || analyticsMode || guideMode || modulesMode || newYearMode || toastsMode;
 // The habits campaign ticks days for real: check-ins and habits are kept on the fixture tables.
-const habitWrites = process.argv.includes("--habits");
+const habitWrites = process.argv.includes("--habits") || toastsMode;
 const isHabitWrite = (method, resource) => habitWrites && ["POST", "PATCH", "DELETE"].includes(method) && /^\/rest\/v1\/habit(s|_logs)$/.test(resource);
 const exerciseExperienceV3 = process.argv.includes("--exercise-experience-v3");
 const exerciseMediaV3 = process.argv.includes("--exercise-media-v3") || exerciseExperienceV3;
@@ -718,7 +719,7 @@ try {
   if (home) {
     const { checkHome } = await import("./home-browser-checks.mjs");
     await checkHome({ send, evaluate, navigatePage, ready, until, pause, results, profile, output, appPort, setFixture: (value) => { fixtureState = value; } });
-  } else if (habitsMode && !modulesMode && !newYearMode && !reviewMode && !notificationsMode && !offlineMode && !analyticsMode && !guideMode) {
+  } else if (habitsMode && !modulesMode && !newYearMode && !reviewMode && !notificationsMode && !offlineMode && !analyticsMode && !guideMode && !toastsMode) {
     const { checkHabits } = await import("./habits-browser-checks.mjs");
     await checkHabits({ send, evaluate, navigatePage, ready, until, pause, results, profile, tables, output, appPort, setFixture: (value) => { fixtureState = value; } });
   }
@@ -757,6 +758,10 @@ try {
   if (budgetMode) {
     const { checkBudget } = await import("./budget-browser-checks.mjs");
     await checkBudget({ send, evaluate, navigatePage, ready, until, pause, results, profile, tables, requests, output, appPort });
+  }
+  if (toastsMode) {
+    const { checkToasts } = await import("./toast-browser-checks.mjs");
+    await checkToasts({ send, evaluate, navigatePage, ready, until, pause, results, profile, tables, output, appPort });
   }
   if (guideMode) {
     const { checkGuide } = await import("./guide-browser-checks.mjs");

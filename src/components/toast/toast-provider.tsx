@@ -1,32 +1,33 @@
 "use client";
 
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useMemo,
-  useState,
-  useSyncExternalStore,
-  type ReactNode,
-} from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { AnimatePresence, motion } from "framer-motion";
-import { EmojiText, Icon } from "@/components/ui/icon";
+import { usePathname } from "next/navigation";
+import { AnimatePresence, MotionConfig, motion } from "framer-motion";
+import { useT } from "@/components/language-provider";
+import { EmojiIcon, EmojiText, Icon, type IconName } from "@/components/ui/icon";
+import { lookOf, splitMessage, type ToastKind } from "@/lib/toast-look";
 
-export type ToastKind = "success" | "error" | "warning" | "info";
+export type { ToastKind };
 
 type ToastAction = { label: string; onClick: () => unknown };
 
-type ToastItem = {
-  id: number;
-  kind: ToastKind;
-  message: string;
+export type ToastOptions = {
+  /** Bold first line; the message then goes under it. */
   title?: string;
+  /** Second line, under the message. */
+  detail?: string;
   action?: ToastAction;
-  duration: number;
+  duration?: number;
+  /** What the message is about: an icon, or the emoji of a habit. Without it, the module's own icon. */
+  icon?: IconName;
+  emoji?: string;
+  color?: string;
+  /** Draws a ring around the icon, filling from one share to the other (0 to 1). */
+  ring?: [from: number, to: number];
 };
 
-type ToastOptions = { title?: string; action?: ToastAction; duration?: number };
+type ToastItem = ToastOptions & { id: number; kind: ToastKind; message: string };
 
 export type ToastApi = {
   success: (message: string, options?: ToastOptions) => void;
@@ -38,14 +39,9 @@ export type ToastApi = {
 
 const ToastContext = createContext<ToastApi | null>(null);
 
-const KIND = {
-  success: { color: "var(--success)", label: "Succès", duration: 3800 },
-  error: { color: "var(--danger)", label: "Erreur", duration: 7000 },
-  warning: { color: "var(--mood)", label: "Attention", duration: 6000 },
-  info: { color: "var(--accent)", label: "Info", duration: 4500 },
-} as const;
-
-const MAX_VISIBLE = 4;
+/** An error stays until it is closed, or until the next message. */
+const DURATION: Record<ToastKind, number> = { success: 4200, info: 4800, warning: 7000, error: Infinity };
+const MAX_KEPT = 4;
 
 function useIsClient() {
   return useSyncExternalStore(
@@ -55,107 +51,75 @@ function useIsClient() {
   );
 }
 
-function KindIcon({ kind }: { kind: ToastKind }) {
-  const common = { fill: "none", stroke: "currentColor", strokeWidth: 2.4, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
+function Ring({ from, to }: { from: number; to: number }) {
+  const length = 2 * Math.PI * 15.25;
+  const offset = (share: number) => length * (1 - Math.min(1, Math.max(0, share)));
+  const circle = { cx: 17, cy: 17, r: 15.25, fill: "none", stroke: "var(--toast-ring)", strokeWidth: 3.5 };
   return (
-    <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden>
-      {kind === "success" && (
-        <motion.path
-          {...common}
-          d="M5 12.5l4.5 4.5L19 7.5"
-          initial={{ pathLength: 0 }}
-          animate={{ pathLength: 1 }}
-          transition={{ duration: 0.4, ease: "easeOut", delay: 0.12 }}
-        />
-      )}
-      {kind === "error" && (
-        <>
-          <motion.path {...common} d="M6 6l12 12" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.25, delay: 0.1 }} />
-          <motion.path {...common} d="M18 6L6 18" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.25, delay: 0.25 }} />
-        </>
-      )}
-      {kind === "warning" && (
-        <>
-          <path {...common} d="M12 6.5v7" />
-          <circle cx="12" cy="17.5" r="1" fill="currentColor" stroke="none" />
-        </>
-      )}
-      {kind === "info" && (
-        <>
-          <circle cx="12" cy="7" r="1" fill="currentColor" stroke="none" />
-          <path {...common} d="M12 11v6.5" />
-        </>
-      )}
+    <svg viewBox="0 0 34 34" className="absolute inset-0 -rotate-90" aria-hidden>
+      <circle {...circle} strokeOpacity={0.24} />
+      <motion.circle {...circle} strokeLinecap="round" strokeDasharray={length} initial={{ strokeDashoffset: offset(from) }} animate={{ strokeDashoffset: offset(to) }} transition={{ duration: 0.7, delay: 0.15, ease: "easeOut" }} />
     </svg>
   );
 }
 
-function Toast({ item, onDismiss }: { item: ToastItem; onDismiss: () => void }) {
-  const { color } = KIND[item.kind];
+/** One banner. `depth`: 0 for the newest, the older ones wait behind it. */
+function Toast({ item, depth, onDismiss }: { item: ToastItem; depth: number; onDismiss: () => void }) {
+  const t = useT();
+  const look = lookOf(item.kind, usePathname());
+  const [held, setHeld] = useState(false);
+  const duration = item.duration ?? DURATION[item.kind];
+  const dismiss = useRef(onDismiss);
+  useEffect(() => { dismiss.current = onDismiss; });
+
+  // Read at one's own pace: the time starts again when the finger or the pointer leaves.
+  useEffect(() => {
+    if (held || !Number.isFinite(duration)) return;
+    const timer = setTimeout(() => dismiss.current(), duration);
+    return () => clearTimeout(timer);
+  }, [held, duration]);
+
+  const { first, second } = item.title ? { first: item.title, second: item.message } : item.detail ? { first: item.message, second: item.detail } : splitMessage(item.message);
+  const size = item.ring ? 16 : 20;
 
   return (
     <motion.li
-      layout
-      initial={{ opacity: 0, x: 60, scale: 0.92 }}
-      animate={{ opacity: 1, x: 0, scale: 1 }}
-      exit={{ opacity: 0, x: 60, scale: 0.9, transition: { duration: 0.18 } }}
-      transition={{ type: "spring", stiffness: 420, damping: 32 }}
-      role={item.kind === "error" ? "alert" : "status"}
-      className="group pointer-events-auto relative w-full overflow-hidden rounded-2xl border-[1.5px] bg-surface shadow-xl"
-      style={{ borderColor: `color-mix(in srgb, ${color} 55%, var(--border))` }}
+      initial={{ opacity: 0, y: -64, scale: 0.88 }}
+      animate={{ opacity: depth > 2 ? 0 : 1, y: depth * 7, scale: 1 - depth * 0.06 }}
+      exit={{ opacity: 0, y: -64, scale: 0.92, transition: { duration: 0.2, ease: "easeIn" } }}
+      transition={{ type: "spring", stiffness: 420, damping: 27 }}
+      drag={depth ? false : "y"}
+      dragConstraints={{ top: 0, bottom: 0 }}
+      dragElastic={{ top: 0.9, bottom: 0.12 }}
+      onDragStart={() => setHeld(true)}
+      onDragEnd={(_, { offset, velocity }) => { if (offset.y < -20 || velocity.y < -350) onDismiss(); else setHeld(false); }}
+      onPointerEnter={(event) => { if (event.pointerType === "mouse") setHeld(true); }}
+      onPointerLeave={(event) => { if (event.pointerType === "mouse" && !event.buttons) setHeld(false); }}
+      onFocus={(event) => { if (event.target.matches(":focus-visible")) setHeld(true); }}
+      onBlur={() => setHeld(false)}
+      role={item.kind === "error" ? "alert" : undefined}
+      inert={depth > 0}
+      className="toast"
+      style={{ "--c": item.color ?? look.color, zIndex: MAX_KEPT - depth, gridArea: "1 / 1" } as CSSProperties}
+      data-toast={item.kind}
     >
-      <div className="flex items-start gap-3 p-3.5 pr-9">
-        <span
-          className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full"
-          style={{
-            background: `color-mix(in srgb, ${color} 16%, transparent)`,
-            color,
-            animation:
-              item.kind === "error"
-                ? "shake 0.5s ease-in-out"
-                : item.kind === "warning"
-                  ? "pulse-ring 1.1s ease-out 2"
-                  : undefined,
-          }}
-        >
-          <KindIcon kind={item.kind} />
-        </span>
-        <div className="min-w-0 flex-1">
-          <p className="text-sm font-semibold leading-tight" style={{ color }}>
-            <EmojiText plain>{item.title ?? KIND[item.kind].label}</EmojiText>
-          </p>
-          <p className="mt-0.5 text-sm leading-snug text-foreground"><EmojiText>{item.message}</EmojiText></p>
-          {item.action && (
-            <button
-              type="button"
-              onClick={async () => {
-                onDismiss();
-                await item.action!.onClick();
-              }}
-              className="mt-1.5 rounded-md px-2 py-1 text-xs font-semibold transition hover:bg-surface-muted"
-              style={{ color }}
-            >
-              {item.action.label}
-            </button>
-          )}
-        </div>
-        <button
-          type="button"
-          onClick={onDismiss}
-          aria-label="Fermer le message"
-          className="absolute right-2 top-2 flex h-6 w-6 items-center justify-center rounded-full text-xs text-foreground-muted transition hover:bg-surface-muted hover:text-foreground"
-        >
-          <Icon name="x" inline />
-        </button>
+      <span className={`toast-symbol ${item.ring ? "is-ring" : ""}`} aria-hidden>
+        {item.ring && <Ring from={item.ring[0]} to={item.ring[1]} />}
+        {item.emoji ? <EmojiIcon emoji={item.emoji} size={size} color="currentColor" /> : <Icon name={item.icon ?? look.icon} size={size} />}
+        {item.kind === "success" && !item.ring && (item.emoji || item.icon || look.icon !== "check") && (
+          <span className="toast-tick">
+            <svg viewBox="0 0 24 24"><motion.path d="M5 12.5l4.5 4.5L19 7.5" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.3, delay: 0.3, ease: "easeOut" }} /></svg>
+          </span>
+        )}
+      </span>
+      <div className="min-w-0 flex-1">
+        <p className="toast-title"><EmojiText plain>{first}</EmojiText></p>
+        {second && <p className="toast-detail"><EmojiText plain>{second}</EmojiText></p>}
       </div>
-      {/* The bar's own animation end dismisses the toast; hovering pauses it. */}
-      <div className="h-[3px] w-full bg-surface-muted">
-        <div
-          className="toast-bar h-full group-hover:[animation-play-state:paused]"
-          onAnimationEnd={onDismiss}
-          style={{ background: color, animation: `toast-shrink ${item.duration}ms linear forwards` }}
-        />
-      </div>
+      {item.action && <button type="button" className="toast-action" onClick={() => { onDismiss(); void item.action!.onClick(); }} data-toast-action>{item.action.label}</button>}
+      {item.kind === "error"
+        ? <button type="button" className="toast-close" onClick={onDismiss} aria-label={t("toast.close")} data-toast-close><Icon name="x" size={14} /></button>
+        : !item.action && <span className="toast-when" aria-hidden>{t("toast.now")}</span>}
     </motion.li>
   );
 }
@@ -164,16 +128,12 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const [items, setItems] = useState<ToastItem[]>([]);
   const isClient = useIsClient();
 
-  const dismiss = useCallback((id: number) => setItems((prev) => prev.filter((t) => t.id !== id)), []);
+  const dismiss = useCallback((id: number) => setItems((prev) => prev.filter((item) => item.id !== id)), []);
 
   const push = useCallback((kind: ToastKind, message: string, options?: ToastOptions) => {
     const id = Date.now() + Math.random();
-    setItems((prev) => {
-      // Identical message already showing: don't stack duplicates
-      if (prev.some((t) => t.kind === kind && t.message === message)) return prev;
-      const next = [...prev, { id, kind, message, title: options?.title, action: options?.action, duration: options?.duration ?? KIND[kind].duration }];
-      return next.slice(-MAX_VISIBLE);
-    });
+    // A new message replaces its twin, and the errors read before it.
+    setItems((prev) => [...prev.filter((item) => item.kind !== "error" && !(item.kind === kind && item.message === message)), { ...options, id, kind, message }].slice(-MAX_KEPT));
   }, []);
 
   const api = useMemo<ToastApi>(
@@ -192,19 +152,17 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       {children}
       {isClient &&
         createPortal(
-          <div
-            aria-live="polite"
-            className="pointer-events-none fixed inset-x-3 top-3 z-[200] flex justify-center md:inset-x-auto md:right-4 md:top-4 md:w-[24rem] md:justify-end"
-            style={{ paddingTop: "env(safe-area-inset-top)" }}
-          >
-            <ul className="flex w-full max-w-md flex-col gap-2">
-              <AnimatePresence initial={false}>
-                {items.map((t) => (
-                  <Toast key={t.id} item={t} onDismiss={() => dismiss(t.id)} />
-                ))}
-              </AnimatePresence>
-            </ul>
-          </div>,
+          <MotionConfig reducedMotion="user">
+            <div aria-live="polite" className="toast-area" data-toasts>
+              <ul className="grid w-full">
+                <AnimatePresence initial={false}>
+                  {items.map((item, i) => (
+                    <Toast key={item.id} item={item} depth={items.length - 1 - i} onDismiss={() => dismiss(item.id)} />
+                  ))}
+                </AnimatePresence>
+              </ul>
+            </div>
+          </MotionConfig>,
           document.body
         )}
     </ToastContext.Provider>

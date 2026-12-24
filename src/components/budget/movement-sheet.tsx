@@ -194,6 +194,7 @@ export function MovementSheet({ initialKind, accounts, balances: shownBalances, 
   const save = (confirmed = false) => startTransition(async () => {
     if (!account || amount === null) return;
     const check = budgetCheck();
+    const overLook = { icon: "wallet", color: "var(--danger)" } as const;
     if (check && check.over > 0 && check.row.limit.on_exceed === "ask" && !confirmed) { setAsk(check); return; }
     const input = {
       kind, accountId: account.id, toAccountId: kind === "transfer" ? target?.id : undefined,
@@ -206,7 +207,7 @@ export function MovementSheet({ initialKind, accounts, balances: shownBalances, 
       if (result.error) { toast.error(result.error === "schema" ? t("budget.schema") : m(result.error === "validation" ? "invalid" : "error")); return; }
       if (editing) {
         toast.success(m("updated"));
-        if (check && budget && check.after > check.row.amount && check.row.limit.alert_at.includes(100)) toast.warning(t("budgetPlan.alert.toastOver", { name: t(`budget.categories.${check.row.category}`), over: formatMoney(check.after - check.row.amount, budget.settings.currency, language, { decimals: false }) }));
+        if (check && budget && check.after > check.row.amount && check.row.limit.alert_at.includes(100)) toast.warning(t("budgetPlan.alert.toastOver", { name: t(`budget.categories.${check.row.category}`), over: formatMoney(check.after - check.row.amount, budget.settings.currency, language, { decimals: false }) }), overLook);
         onClose();
         return;
       }
@@ -224,8 +225,8 @@ export function MovementSheet({ initialKind, accounts, balances: shownBalances, 
       if (check && budget) {
         const name = t(`budget.categories.${check.row.category}`);
         const money = (value: number) => formatMoney(value, budget.settings.currency, language, { decimals: false });
-        if (check.after > check.row.amount && check.row.limit.alert_at.includes(100)) toast.warning(t("budgetPlan.alert.toastOver", { name, over: money(check.after - check.row.amount) }));
-        else if (check.level) toast.warning(t("budgetPlan.alert.toastLevel", { name, level: check.level, left: money(Math.max(0, check.row.amount - check.after)) }));
+        if (check.after > check.row.amount && check.row.limit.alert_at.includes(100)) toast.warning(t("budgetPlan.alert.toastOver", { name, over: money(check.after - check.row.amount) }), overLook);
+        else if (check.level) toast.warning(t("budgetPlan.alert.toastLevel", { name, level: check.level, left: money(Math.max(0, check.row.amount - check.after)) }), { icon: "wallet", ring: [Math.max(0, check.after - amount) / check.row.amount, check.after / check.row.amount] });
       }
       // The sheet gives way to the coins, then closes.
       setBurst(SYMBOL[account.currency] === "MAD" ? "DH" : SYMBOL[account.currency]);

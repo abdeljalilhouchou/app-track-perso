@@ -13,16 +13,19 @@ import type { Habit } from "@/types/database";
 import { queueable } from "@/lib/offline/outbox";
 import { useHabitLogs, type HabitLogRow } from "@/components/habits/use-habit-logs";
 import { EmojiIcon, EmojiText, Icon } from "@/components/ui/icon";
+import { streakLine } from "@/components/habits/streak-line";
 
 export type { HabitLogRow };
 
 const mix = (color: string, amount: number, base = "var(--surface)") => `color-mix(in srgb, ${color} ${amount}%, ${base})`;
 
 /** One habit, as on the approved mockup: header, kind-specific body, week, history, note, actions. */
-export function HabitCardV2({ habit, logs: serverLogs, today, onEdit, onDragStart }: {
+export function HabitCardV2({ habit, logs: serverLogs, today, closesDay = 0, onEdit, onDragStart }: {
   habit: Habit;
   logs: Map<string, HabitLogRow>;
   today: string;
+  /** The number of habits of the day when this one is the last to check, 0 otherwise. */
+  closesDay?: number;
   onEdit: () => void;
   onDragStart?: (event: ReactPointerEvent) => void;
 }) {
@@ -59,7 +62,15 @@ export function HabitCardV2({ habit, logs: serverLogs, today, onEdit, onDragStar
   const call = (action: () => Promise<{ error: string | null }>, success?: string) =>
     startTransition(async () => void (await run(action, success ? { success } : undefined)));
 
-  const toggleToday = () => call(toggle(today), doneToday ? v("uncheckedToast", { name: habit.name }) : v("checkedToast", { name: habit.name }));
+  const toggleToday = () => startTransition(async () => {
+    const look = { emoji: habit.icon, color: habit.color };
+    // A check-in taken back may have held a note: checking again would not bring it back, so no "Undo" here.
+    if (doneToday) return void (await run(toggle(today), { success: habit.name, look: { ...look, detail: t("toast.habit.undone") } }));
+    const undo = { run: toggle(today) };
+    if (closesDay > 1) return void (await run(toggle(today), { success: t("toast.habit.allDone"), undo, look: { icon: "trophy", color: "var(--habit)", ring: [(closesDay - 1) / closesDay, 1], detail: t("toast.habit.allDoneDetail", { count: closesDay }) } }));
+    const kept = currentStreak(habit, new Map(logs).set(today, { habit_id: habit.id, log_date: today, value: null, is_joker: false, note: null, source: null }), today);
+    await run(toggle(today), { success: habit.name, undo, look: { ...look, detail: streakLine(t, kept, flexible) } });
+  });
   const changeCount = (next: number) => {
     const value = Math.max(0, Math.round(next * 100) / 100);
     setCount(value);

@@ -104,6 +104,7 @@ function TodayTab({ habits, index, today, onEdit, onOpenProgress }: {
     return state === "done";
   }).length;
   const remaining = due.length - doneCount;
+  const closesDay = remaining === 1 ? due.length : 0;
   const streaks = habits.map((habit) => ({ name: habit.name, value: currentStreak(habit, index.get(habit.id), today), flexible: isFlexible(habit) })).filter((row) => !row.flexible).sort((a, b) => b.value - a.value);
   const jokerLeft = habits.some((habit) => jokerLeftThisWeek(habit, index.get(habit.id), today));
   const review = weeklyReview(habits, index, today);
@@ -185,7 +186,7 @@ function TodayTab({ habits, index, today, onEdit, onOpenProgress }: {
               <Reorder.Group as="div" axis="y" values={list.map((habit) => habit.id)} onReorder={(next) => reorderMoment(list.map((habit) => habit.id), next)} className="space-y-3">
                 {list.map((habit) => (
                   <MovableCard key={habit.id} id={habit.id} onDrop={commitOrder}>
-                    {(startDrag) => <HabitCardV2 habit={habit} logs={index.get(habit.id) ?? new Map()} today={today} onEdit={() => onEdit(habit)} onDragStart={startDrag} />}
+                    {(startDrag) => <HabitCardV2 habit={habit} logs={index.get(habit.id) ?? new Map()} today={today} closesDay={closesDay} onEdit={() => onEdit(habit)} onDragStart={startDrag} />}
                   </MovableCard>
                 ))}
               </Reorder.Group>

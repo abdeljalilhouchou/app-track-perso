@@ -141,7 +141,7 @@ export default async function DashboardPage() {
   const habitsDone = dueToday.filter((h) => habitDone(h.id)).length;
   const pendingHabits: PendingHabit[] = dueToday
     .filter((h) => !habitDone(h.id) && (h.kind ?? "check") !== "avoid")
-    .map((h) => ({ id: h.id, name: h.name, icon: h.icon, color: h.color, kind: h.kind ?? "check", moment: h.moment ?? "any", streak: currentStreak(h, logIndex.get(h.id), todayStr) }));
+    .map((h) => ({ id: h.id, name: h.name, icon: h.icon, color: h.color, kind: h.kind ?? "check", moment: h.moment ?? "any", streak: currentStreak(h, logIndex.get(h.id), todayStr), weekly: isFlexible(h) }));
 
   // Meals, water and mood today.
   const todayMeals = meals.filter((m) => m.entry_date === todayStr);
