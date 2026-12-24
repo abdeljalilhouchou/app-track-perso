@@ -8,16 +8,9 @@ import { ProfileStats } from "@/components/profile-stats";
 import { StreakFlame } from "@/components/ui/streak-flame";
 import { Avatar } from "@/components/avatar";
 import { AnimatedCounter } from "@/components/ui/animated-counter";
-import { AwardIcon, SettingsIcon } from "@/components/ui/nav-icons";
+import { AwardIcon, JournalIcon, ModulesIcon, SettingsIcon } from "@/components/ui/nav-icons";
 import { getDictionary, getT } from "@/lib/i18n/get-dictionary";
-
-function GuideIcon({ className }: { className?: string }) {
-  return <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M4 19.5V5a2 2 0 0 1 2-2h13v16H6.5A2.5 2.5 0 0 0 4 21.5v-2z" /><path d="M9 8h6M9 12h4" /></svg>;
-}
-
-function ModulesIcon({ className }: { className?: string }) {
-  return <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden><rect x="3" y="3" width="7" height="7" rx="1.5" /><rect x="14" y="3" width="7" height="7" rx="1.5" /><rect x="3" y="14" width="7" height="7" rx="1.5" /><path d="M17.5 14v7M14 17.5h7" /></svg>;
-}
+import { Icon } from "@/components/ui/icon";
 
 export default async function ProfilPage() {
   const supabase = await createClient();
@@ -44,7 +37,7 @@ export default async function ProfilPage() {
   const subpages = [
     { href: "/profil/parametres", label: dict.nav.settings, Icon: SettingsIcon },
     { href: "/profil/badges", label: dict.nav.badges, Icon: AwardIcon, detail: t("profile.badgesUnlocked", { unlocked: unlockedBadges.length, total: BADGES.length }) },
-    { href: "/profil/guide", label: t("guide.page.title"), Icon: GuideIcon, detail: t("guide.page.linkHint") },
+    { href: "/profil/guide", label: t("guide.page.title"), Icon: JournalIcon, detail: t("guide.page.linkHint") },
     { href: "/profil/modules", label: t("budget.modules.link"), Icon: ModulesIcon, detail: t("budget.modules.linkDetail") },
   ];
 
@@ -90,7 +83,7 @@ export default async function ProfilPage() {
       />
 
       <nav aria-label={dict.pages.profile.title} className="overflow-hidden rounded-2xl border border-border bg-surface" data-profile-links>
-        {subpages.map(({ href, label, Icon, detail }) => (
+        {subpages.map(({ href, label, Icon: PageIcon, detail }) => (
           <Link
             key={href}
             href={href}
@@ -98,13 +91,13 @@ export default async function ProfilPage() {
             data-profile-guide={href === "/profil/guide" ? "" : undefined}
           >
             <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-accent-soft text-accent">
-              <Icon className="h-5 w-5" />
+              <PageIcon className="h-5 w-5" />
             </span>
             <span className="min-w-0 flex-1">
               <span className="block text-sm font-medium">{label}</span>
               {detail && <span className="block text-xs text-foreground-muted">{detail}</span>}
             </span>
-            <span aria-hidden className="text-foreground-muted rtl:rotate-180">›</span>
+            <Icon name="caret-right" inline className="text-foreground-muted rtl:rotate-180" />
           </Link>
         ))}
       </nav>

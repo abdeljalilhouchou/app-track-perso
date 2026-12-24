@@ -9,6 +9,7 @@ import { deleteTemplate, saveTemplate } from "@/lib/actions/budget-plan";
 import { useOnline } from "@/lib/offline/outbox";
 import { formatMoney, INCOME_CATEGORIES, parseAmount, SYMBOL, type Account } from "@/lib/budget";
 import { TEMPLATE_MODES, type IncomeTemplate, type TemplateMode } from "@/lib/budget-plan";
+import { Icon } from "@/components/ui/icon";
 
 function TemplateSheet({ template, accounts, onClose }: { template: IncomeTemplate | null; accounts: Account[]; onClose: () => void }) {
   const { t } = useLanguage();
@@ -64,7 +65,7 @@ function TemplateSheet({ template, accounts, onClose }: { template: IncomeTempla
       <span aria-hidden className="mx-auto block h-[5px] w-10 rounded-full bg-[var(--sh-grab)]" />
       <div className="flex items-center justify-between gap-3">
         <h2 id="budget-template-title" className="text-[22px] font-extrabold text-[var(--sh-ink)]">{m(template ? "editTitle" : "newTitle")}</h2>
-        <button type="button" onClick={onClose} aria-label={t("budgetPlan.close")} className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[var(--sh-soft)] text-[var(--sh-mut)]">✕</button>
+        <button type="button" onClick={onClose} aria-label={t("budgetPlan.close")} className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[var(--sh-soft)] text-[var(--sh-mut)]"><Icon name="x" inline /></button>
       </div>
 
       <label className="budget-field"><span>{m("name")}</span><input maxLength={40} value={name} onChange={(event) => setName(event.target.value)} placeholder={m("namePlaceholder")} className="budget-input" data-budget-template-name /></label>
@@ -117,7 +118,7 @@ export function TemplatesView({ templates, accounts }: { templates: IncomeTempla
   return <div className="budget-page mx-auto max-w-xl space-y-5" data-budget-templates>
     <div className="flex items-end justify-between gap-3">
       <div className="min-w-0">
-        <Link href="/budget" className="-ms-2 inline-flex min-h-11 items-center gap-1 rounded-xl px-2 text-sm font-medium text-accent"><span aria-hidden className="rtl:rotate-180">‹</span>{t("budget.wallet")}</Link>
+        <Link href="/budget" className="-ms-2 inline-flex min-h-11 items-center gap-1 rounded-xl px-2 text-sm font-medium text-accent"><Icon name="caret-left" inline className="rtl:rotate-180" />{t("budget.wallet")}</Link>
         <h1 className="text-2xl font-semibold tracking-tight">{m("title")}</h1>
       </div>
       <button type="button" disabled={!accounts.length} onClick={() => setSheet("new")} className="min-h-11 shrink-0 whitespace-nowrap rounded-full bg-accent px-4 text-sm font-bold text-on-accent disabled:opacity-50" data-budget-template-new>+ {m("new")}</button>

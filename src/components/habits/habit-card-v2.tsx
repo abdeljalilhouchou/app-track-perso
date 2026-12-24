@@ -12,6 +12,7 @@ import { addDays, canUseJoker, countedFrom, currentStreak, dayState, isFlexible,
 import type { Habit } from "@/types/database";
 import { queueable } from "@/lib/offline/outbox";
 import { useHabitLogs, type HabitLogRow } from "@/components/habits/use-habit-logs";
+import { EmojiIcon, EmojiText, Icon } from "@/components/ui/icon";
 
 export type { HabitLogRow };
 
@@ -81,7 +82,10 @@ export function HabitCardV2({ habit, logs: serverLogs, today, onEdit, onDragStar
     if (date === picked) base.outline = "2px solid var(--foreground)";
     return base;
   };
-  const mark = (state: DayState) => (state === "done" ? "✓" : state === "joker" ? "◆" : state === "missed" || state === "slip" ? "✕" : state === "off" ? "·" : "");
+  const mark = (state: DayState) => {
+    const icon = state === "done" ? "check" : state === "joker" ? "diamond-fill" : state === "missed" || state === "slip" ? "x" : null;
+    return icon ? <Icon name={icon} inline /> : state === "off" ? "·" : "";
+  };
   const dayName = (date: string) => t(`habits.weekdaysLong.${weekdaySlug(isoWeekday(date))}`);
   const pickedState = picked ? dayState(habit, logs.get(picked), picked, today) : null;
 
@@ -94,7 +98,7 @@ export function HabitCardV2({ habit, logs: serverLogs, today, onEdit, onDragStar
       data-habit-waiting={waitingToday || undefined}
     >
       <div className="flex items-start gap-3">
-        <span aria-hidden className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl text-2xl" style={{ background: mix(habit.color, 18) }}>{habit.icon}</span>
+        <span aria-hidden className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl text-2xl" style={{ background: mix(habit.color, 18) }}><EmojiIcon emoji={habit.icon} color={habit.color} /></span>
         <div className="min-w-0 flex-1">
           <Link href={`/habits/${habit.id}`} className="block truncate font-semibold leading-tight hover:underline">{habit.name}</Link>
           <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[11px] font-semibold">
@@ -102,14 +106,14 @@ export function HabitCardV2({ habit, logs: serverLogs, today, onEdit, onDragStar
             {habit.auto_source && <span className="rounded-full border border-sport/45 px-2 py-0.5 text-sport">{v("auto", { source: v(`sources.${habit.auto_source}`) })}</span>}
             {streak > 0 && (
               <span className="inline-flex items-center gap-1 rounded-full px-2 py-0.5" style={{ background: mix("var(--nutrition)", 16), color: "var(--nutrition)" }} data-habit-streak>
-                <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" aria-hidden><path d="M12 2c2.5 3.5 6 6 6 11a6 6 0 0 1-12 0c0-2.6 1.3-4.2 2.6-5.3.2 2.3 1.3 3.6 2.6 3.6 0-3.5-1.4-6 .8-9.3z" /></svg>
+                <Icon name="flame-fill" size={11} />
                 {flexible ? v("streakWeeks", { count: streak }) : v("streakDays", { count: streak })}
               </span>
             )}
             {waitingToday && <span className="rounded-full px-2 py-0.5 text-[var(--mood-text)]" style={{ background: mix("#fbbf24", 18) }}>{t("offline.waiting")}</span>}
             {habit.reminder_time && (
               <span className="inline-flex items-center gap-1 rounded-full bg-surface-muted px-2 py-0.5 text-foreground-muted">
-                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.9 1.9 0 0 0 3.4 0" /></svg>
+                <Icon name="bell" size={13} />
                 {habit.reminder_time.slice(0, 5)}
               </span>
             )}
@@ -125,19 +129,19 @@ export function HabitCardV2({ habit, logs: serverLogs, today, onEdit, onDragStar
             style={doneToday ? { background: habit.color, color: "#0b0b10", boxShadow: `0 6px 18px -8px ${habit.color}` } : { border: "1px solid var(--border)" }}
             data-habit-toggle
           >
-            {doneToday ? v("done") : v("markDone")}
+            {doneToday ? <EmojiText plain>{v("done")}</EmojiText> : v("markDone")}
           </button>
         )}
       </div>
 
       {kind === "count" && (
         <div className="flex items-center gap-3" data-habit-counter>
-          <button type="button" aria-label={v("less")} disabled={count <= 0} onClick={() => changeCount(count - 1)} className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl border border-border text-2xl disabled:opacity-40">−</button>
+          <button type="button" aria-label={v("less")} disabled={count <= 0} onClick={() => changeCount(count - 1)} className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl border border-border text-2xl disabled:opacity-40"><Icon name="minus" inline /></button>
           <div className="min-w-0 flex-1">
             <p className="text-center text-2xl font-bold tabular-nums" aria-live="polite">{count} <span className="text-sm font-medium text-foreground-muted">/ {goal} {habit.goal_unit ?? ""}</span></p>
             <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-surface-muted"><div className="h-full rounded-full transition-[width] motion-reduce:transition-none" style={{ width: `${goal ? Math.min(100, (count / goal) * 100) : 0}%`, background: habit.color }} /></div>
           </div>
-          <button type="button" aria-label={v("more")} onClick={() => changeCount(count + 1)} className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl text-2xl font-bold" style={{ background: habit.color, color: "#0b0b10" }} data-habit-plus>+</button>
+          <button type="button" aria-label={v("more")} onClick={() => changeCount(count + 1)} className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl text-2xl font-bold" style={{ background: habit.color, color: "#0b0b10" }} data-habit-plus><Icon name="plus" inline /></button>
         </div>
       )}
 
@@ -217,14 +221,14 @@ export function HabitCardV2({ habit, logs: serverLogs, today, onEdit, onDragStar
 
       {(doneToday || (kind === "count" && count > 0)) && (
         <label className="flex min-h-11 items-center gap-2 rounded-xl border border-border bg-surface-muted px-3 text-sm text-foreground-muted">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" /></svg>
+          <Icon name="note-pencil" size={17} />
           <input value={note} onChange={(event) => setNote(event.target.value)} onBlur={() => note !== (todayLog?.note ?? "") && call(() => setHabitLogNote(habit.id, today, note))} maxLength={2000} placeholder={v("notePlaceholder")} aria-label={v("noteLabel")} className="min-w-0 flex-1 bg-transparent text-foreground outline-none" />
         </label>
       )}
 
       <div className="-mt-1 flex items-center justify-between border-t border-border pt-2">
         <button type="button" aria-label={v("drag")} onPointerDown={onDragStart} className="-ms-2 grid h-10 w-11 cursor-grab touch-none place-items-center text-foreground-muted active:cursor-grabbing" data-habit-drag>
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden><circle cx="9" cy="6" r="1.6" /><circle cx="15" cy="6" r="1.6" /><circle cx="9" cy="12" r="1.6" /><circle cx="15" cy="12" r="1.6" /><circle cx="9" cy="18" r="1.6" /><circle cx="15" cy="18" r="1.6" /></svg>
+          <Icon name="dots-six-vertical" size={16} />
         </button>
         <div className="flex gap-0.5 text-sm">
           <button type="button" onClick={onEdit} className="min-h-10 rounded-xl px-2.5 text-foreground-muted hover:text-foreground" data-habit-edit>{v("edit")}</button>

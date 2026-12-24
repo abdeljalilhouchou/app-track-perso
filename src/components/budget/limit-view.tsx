@@ -11,6 +11,7 @@ import { useLocalToday } from "@/lib/offline/outbox";
 import { convert, formatMoney, sortMovements, type Account, type BudgetSettings, type Movement } from "@/lib/budget";
 import { daysElapsed, daysInMonth } from "@/lib/budget-plan";
 import type { PlanData } from "@/lib/budget-data";
+import { Icon } from "@/components/ui/icon";
 
 /** Spent day by day (cumulated) against the straight line that would land exactly on the budget. */
 function PaceChart({ daily, amount, elapsed, color, current, labels }: {
@@ -110,7 +111,7 @@ export function LimitView({ category, settings, accounts, movements, plan, month
   return <div className="budget-page mx-auto max-w-xl space-y-4" data-budget-limit={category}>
     <div className="bk-in flex items-center justify-between gap-2" style={{ ["--i" as string]: 0 } as CSSProperties}>
       <Link href={`/budget/mois${current ? "" : `?m=${month}`}`} aria-label={t("budgetPlan.month.title")} className={round} data-budget-limit-back>
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" aria-hidden className="rtl:rotate-180"><path d="M15 5l-7 7 7 7" /></svg>
+        <Icon name="caret-left" size={18} className="rtl:rotate-180" />
       </Link>
       <span className="min-w-0 text-center">
         <h1 className="truncate text-[17px] font-bold">{name}</h1>
@@ -119,7 +120,7 @@ export function LimitView({ category, settings, accounts, movements, plan, month
       <span className="flex shrink-0 items-center gap-1.5">
         <EyeButton hidden={hidden} onToggle={toggleHidden} />
         <Link href={`/budget/budgets/nouveau?c=${category}`} aria-label={d("edit")} className={round} data-budget-limit-edit>
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M4 20h4L19 9l-4-4L4 16z" /></svg>
+          <Icon name="pencil-simple" size={18} />
         </Link>
       </span>
     </div>
@@ -140,7 +141,7 @@ export function LimitView({ category, settings, accounts, movements, plan, month
 
     {message && <div className="bk-in flex items-start gap-3 rounded-2xl border px-3.5 py-3" style={{ borderColor: tone.border, background: `linear-gradient(135deg, ${tone.from}, ${tone.to})`, ["--i" as string]: 2 } as CSSProperties} role="status" data-budget-pace-message={message.kind}>
       <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-[10px] ${message.kind === "calm" ? "" : "bk-shake"}`} style={{ background: `color-mix(in srgb, ${tone.icon} 22%, transparent)` }} aria-hidden>
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={tone.icon} strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round">{message.kind === "calm" ? <path d="M5 12.5l4.5 4.5L19 7.5" /> : <><path d="M12 3l10 18H2z" /><path d="M12 10v5M12 18h.01" /></>}</svg>
+        <Icon name={message.kind === "calm" ? "check" : "warning"} size={16} color={tone.icon} />
       </span>
       <span><span className="block text-[14px] font-bold">{message.title}</span><span className="mt-0.5 block text-[12.5px] leading-snug text-foreground-muted">{message.text}</span></span>
     </div>}

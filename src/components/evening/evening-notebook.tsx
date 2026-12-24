@@ -5,11 +5,12 @@ import Link from "next/link";
 import { useLanguage } from "@/components/language-provider";
 import { addDays, isEditable, monthGrid, shiftMonth, sportEffect, yearAgo, type EveningEntry, type FactKind } from "@/lib/evening";
 import { BackLink, Face, ratingStyle, RATING_COLORS, useFactText, useLongDay } from "@/components/evening/evening-ui";
+import { Icon } from "@/components/ui/icon";
 
 const CHIPS: FactKind[] = ["sport", "spent", "habits", "water"];
 
 function Chevron({ back = false }: { back?: boolean }) {
-  return <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" aria-hidden className="rtl:rotate-180"><path d={back ? "M15 6l-6 6 6 6" : "M9 6l6 6-6 6"} /></svg>;
+  return <Icon name={back ? "caret-left" : "caret-right"} size={16} className="rtl:rotate-180" />;
 }
 
 export function RatingLegend() {

@@ -11,6 +11,7 @@ import { WeeklyLineChart } from "@/components/charts/weekly-line-chart";
 import { useLanguage, useT } from "@/components/language-provider";
 import type { WeightLog } from "@/types/database";
 import { formatLocalizedNumber } from "@/lib/format-date";
+import { EmojiText, Icon } from "@/components/ui/icon";
 
 const DATE_FNS_LOCALES = { fr, en: enUS, ar: arSA };
 
@@ -35,7 +36,7 @@ export function WeightTracker({ logs }: { logs: WeightLog[] }) {
   return (
     <div className="rounded-2xl border-[1.5px] border-weight/50 bg-surface p-5">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <p className="text-xs font-semibold uppercase tracking-wide text-foreground-muted">{t("nutrition.weight.heading")}</p>
+        <p className="text-xs font-semibold uppercase tracking-wide text-foreground-muted"><EmojiText>{t("nutrition.weight.heading")}</EmojiText></p>
         {latest && (
           <span className="text-sm">
             <strong>{kg(latest.weight_kg)} kg</strong>
@@ -124,7 +125,7 @@ export function WeightTracker({ logs }: { logs: WeightLog[] }) {
                   message={t("nutrition.weight.deleteMessage", { date: format(new Date(l.entry_date), "d MMMM", { locale: dateLocale }) })}
                   className="text-foreground-muted hover:text-danger"
                 >
-                  ✕
+                  <Icon name="x" inline />
                 </ConfirmDeleteButton>
               </li>
             ))}

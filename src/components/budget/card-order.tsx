@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as R
 import { useLanguage } from "@/components/language-provider";
 import { Amount } from "@/components/budget/bank-card";
 import { formatMoney, moveItem, type Account } from "@/lib/budget";
+import { Icon } from "@/components/ui/icon";
 
 const ROW = 70;
 
@@ -91,15 +92,15 @@ export function CardOrder({ accounts, balances, hidden, onDone }: {
             </span>
             <span className="flex flex-col gap-0.5">
               <button type="button" disabled={index === 0} onClick={() => move(index, index - 1)} aria-label={o("up", { name: account.name })} className="grid h-[22px] w-[34px] place-items-center rounded-lg bg-[var(--sh-soft)] text-[var(--sh-ink2)] disabled:opacity-30" data-budget-order-up={account.id}>
-                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M6 15l6-6 6 6" /></svg>
+                <Icon name="caret-up" size={12} />
               </button>
               <button type="button" disabled={index === list.length - 1} onClick={() => move(index, index + 1)} aria-label={o("down", { name: account.name })} className="grid h-[22px] w-[34px] place-items-center rounded-lg bg-[var(--sh-soft)] text-[var(--sh-ink2)] disabled:opacity-30" data-budget-order-down={account.id}>
-                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M6 9l6 6 6-6" /></svg>
+                <Icon name="caret-down" size={12} />
               </button>
             </span>
             <span role="presentation" title={o("handle", { name: account.name })} onPointerDown={(event) => onDown(event, account.id, index)} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={() => { start.current = null; setDrag(null); }}
               className="grid h-11 w-8 shrink-0 cursor-grab touch-none place-items-center text-[var(--sh-mut)] active:cursor-grabbing" data-budget-order-handle={account.id}>
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" aria-hidden><path d="M5 8h14M5 12h14M5 16h14" /></svg>
+              <Icon name="list" size={18} />
             </span>
           </li>;
         })}

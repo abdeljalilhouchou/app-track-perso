@@ -8,6 +8,7 @@ import { saveNote } from "@/lib/actions/notes";
 import { localToday, queueable } from "@/lib/offline/outbox";
 import { LIMITS, SUGGESTED_TAGS, validateNoteInput } from "@/lib/notes";
 import { useTagLabel } from "@/components/notes/note-ui";
+import { Icon } from "@/components/ui/icon";
 
 /** Capture from the "+": a few words and a tag, saved in one tap (kept on the phone offline). */
 export function NoteQuickSheet({ onClose }: { onClose: () => void }) {
@@ -50,7 +51,7 @@ export function NoteQuickSheet({ onClose }: { onClose: () => void }) {
       <span aria-hidden className="mx-auto block h-[5px] w-10 rounded-full bg-[var(--sh-grab)]" />
       <div className="flex items-center justify-between gap-3">
         <h2 id="note-quick-title" className="text-[22px] font-extrabold text-[var(--sh-ink)]">{q("title")}</h2>
-        <button type="button" onClick={onClose} aria-label={t("budgetMore.close")} className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[var(--sh-soft)] text-[var(--sh-mut)]">✕</button>
+        <button type="button" onClick={onClose} aria-label={t("budgetMore.close")} className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[var(--sh-soft)] text-[var(--sh-mut)]"><Icon name="x" inline /></button>
       </div>
       <textarea autoFocus value={text} maxLength={LIMITS.body} rows={4} onChange={(event) => setText(event.target.value)} placeholder={q("placeholder")} aria-label={q("title")}
         className="budget-input min-h-[110px] resize-none py-3 text-[16px] leading-relaxed" style={{ borderColor: "rgba(56,189,248,.5)" }} data-note-quick-text />

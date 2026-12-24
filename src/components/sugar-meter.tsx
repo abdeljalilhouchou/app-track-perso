@@ -1,6 +1,7 @@
 "use client";
 
 import { useT } from "@/components/language-provider";
+import { EmojiText } from "@/components/ui/icon";
 
 /** Daily sugar intake vs the user's personal limit. */
 export function SugarMeter({ sugarG, limitG }: { sugarG: number; limitG: number }) {
@@ -12,7 +13,7 @@ export function SugarMeter({ sugarG, limitG }: { sugarG: number; limitG: number 
   return (
     <div className="rounded-2xl border-[1.5px] border-weight/50 bg-surface p-5">
       <div className="mb-3 flex items-center justify-between">
-        <p className="text-xs font-semibold uppercase tracking-wide text-foreground-muted">{t("nutrition.sugarMeter.heading")}</p>
+        <p className="text-xs font-semibold uppercase tracking-wide text-foreground-muted"><EmojiText>{t("nutrition.sugarMeter.heading")}</EmojiText></p>
         <span className="text-sm">
           <span className="font-semibold" style={{ color: over ? "var(--danger)" : "var(--foreground)" }}>
             {sugarG}

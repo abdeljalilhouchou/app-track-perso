@@ -12,6 +12,7 @@ import { formatSleep, fromMinutes } from "@/lib/sleep";
 import type { CoreModule } from "@/lib/modules";
 import type { Goal, GoalResult, ReviewDay, WeeklyReview } from "@/lib/weekly-review";
 import { WeeklyStory } from "./weekly-story";
+import { Icon } from "@/components/ui/icon";
 
 export const localeOf = (language: string) => (language === "ar" ? "ar" : language === "en" ? "en-US" : "fr-FR");
 const toDate = (date: string) => new Date(`${date}T12:00:00`);
@@ -74,7 +75,7 @@ export const insightColor = { sportMood: "var(--sport)", sleepMood: "var(--accen
 const CARD_MODULE: Record<string, CoreModule> = { nutrition: "nutrition", protein: "nutrition", sleep: "sommeil", mood: "humeur" };
 
 function Arrow({ dir }: { dir: "prev" | "next" }) {
-  return <svg className="h-[18px] w-[18px] rtl:-scale-x-100" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={dir === "prev" ? "M15 6l-6 6 6 6" : "M9 6l6 6-6 6"} /></svg>;
+  return <Icon name={dir === "prev" ? "caret-left" : "caret-right"} className="h-[18px] w-[18px] rtl:-scale-x-100" />;
 }
 
 export function ScoreRing({ score, size = 112, label }: { score: number | null; size?: number; label: string }) {
@@ -227,7 +228,7 @@ export function WeeklyReviewView({ review, today, prevWeek, nextWeek, goalCheck,
 
         <div className="space-y-4">
           {goalCheck && <section className={`flex items-center gap-3 rounded-[22px] border p-4 ${goalCheck.done ? "border-[color-mix(in_srgb,var(--success)_40%,var(--border))] bg-[color-mix(in_srgb,var(--success)_9%,var(--surface))]" : "border-border bg-surface"}`} data-review-goal-check>
-            <span className={`grid h-11 w-11 shrink-0 place-items-center rounded-2xl text-lg font-black ${goalCheck.done ? "bg-success text-white" : "bg-surface-muted text-foreground-muted"}`} aria-hidden>{goalCheck.done ? "✓" : "·"}</span>
+            <span className={`grid h-11 w-11 shrink-0 place-items-center rounded-2xl text-lg font-black ${goalCheck.done ? "bg-success text-white" : "bg-surface-muted text-foreground-muted"}`} aria-hidden>{goalCheck.done ? <Icon name="check" size={20} /> : "·"}</span>
             <div className="min-w-0 flex-1">
               <p className="text-xs font-semibold text-foreground-muted">{r("goal.check")}</p>
               <p className="text-[15px] font-bold leading-snug">{f.goalLabel(goalCheck)}</p>
@@ -239,7 +240,7 @@ export function WeeklyReviewView({ review, today, prevWeek, nextWeek, goalCheck,
           <section className="space-y-3 rounded-[24px] border border-border bg-surface/85 p-[18px] backdrop-blur" data-review-insights>
             <div className="flex items-center gap-2.5">
               <span className="grid h-9 w-9 place-items-center rounded-xl bg-[color-mix(in_srgb,var(--mood)_15%,transparent)] text-[var(--mood-text)]" aria-hidden>
-                <svg className="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7V16h8v-1.3A7 7 0 0 0 12 2z" /></svg>
+                <Icon name="lightbulb" className="h-[18px] w-[18px]" />
               </span>
               <div>
                 <h2 className="text-[17px] font-extrabold">{r("insights.title")}</h2>
@@ -282,10 +283,10 @@ export function WeeklyReviewView({ review, today, prevWeek, nextWeek, goalCheck,
 
           <div className="grid grid-cols-2 gap-2.5">
             <button type="button" onClick={() => { setStory(true); track("review_story_opened"); }} className="flex min-h-[52px] items-center justify-center gap-2 rounded-[18px] bg-accent px-3 text-[15px] font-bold text-white transition hover:opacity-90" data-review-story-open>
-              <svg className="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M7 4v16l13-8z" /></svg>{r("story.open")}
+              <Icon name="play-fill" className="h-[18px] w-[18px]" />{r("story.open")}
             </button>
             <button type="button" onClick={share} className="flex min-h-[52px] items-center justify-center gap-2 rounded-[18px] border border-border bg-surface px-3 text-[15px] font-bold transition hover:bg-surface-muted" data-review-share>
-              <svg className="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7M16 6l-4-4-4 4M12 2v13" /></svg>
+              <Icon name="export" className="h-[18px] w-[18px]" />
               <span aria-live="polite">{shared ? r("shared") : r("share")}</span>
             </button>
           </div>

@@ -8,6 +8,7 @@ export { CategoryGlyph, CategoryIcon } from "@/components/budget/category-ui";
 import { formatMoney, type Account, type BudgetSettings, type Currency, type Movement } from "@/lib/budget";
 import { budgetAlerts, monthBudgets, type BudgetAlert, type BudgetRow, type BudgetStatus } from "@/lib/budget-plan";
 import type { PlanData } from "@/lib/budget-data";
+import { Icon } from "@/components/ui/icon";
 
 export const STATUS_COLOR: Record<BudgetStatus, string> = { ok: "#34d399", fast: "#fbbf24", near: "#fb923c", over: "#fb7185" };
 
@@ -108,7 +109,7 @@ export function AlertCard({ alert, currency, hidden }: { alert: BudgetAlert; cur
       : [t("budgetPlan.alert.pace", { name }), t("budgetPlan.alert.paceText", { extra: money(alert.extra) })];
   return <div className="bk-in flex items-start gap-3 rounded-2xl border p-3.5" style={{ borderColor: `color-mix(in srgb, ${tone} 35%, var(--border))`, background: `color-mix(in srgb, ${tone} 8%, var(--surface))` }} role="status" data-budget-alert={alert.kind}>
     <span className={`mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-full ${alert.kind === "pace" ? "bk-zap" : "bk-shake"}`} style={{ background: `color-mix(in srgb, ${tone} 20%, transparent)`, color: tone }} aria-hidden>
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round">{alert.kind === "pace" ? <path d="M13 2L4 14h7l-1 8 9-12h-7z" /> : <><path d="M12 9v4M12 17h.01" /><path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" /></>}</svg>
+      <Icon name={alert.kind === "pace" ? "lightning" : "warning"} size={18} />
     </span>
     <span className="min-w-0">
       <span className="block text-[14.5px] font-bold">{title}</span>

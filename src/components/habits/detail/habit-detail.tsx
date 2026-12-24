@@ -18,6 +18,7 @@ import { BADGE_DAYS, badgeTrack, habitSummary, lastDays, weekdayProfile } from "
 import { addDays, canUseJoker, dayState, isFlexible, weekStart } from "@/lib/habits-v2";
 import { queueable } from "@/lib/offline/outbox";
 import type { Habit } from "@/types/database";
+import { EmojiIcon, Icon } from "@/components/ui/icon";
 
 const NOTES_SHOWN = 5;
 type Patch = { date: string; row: HabitLogRow | null };
@@ -123,15 +124,15 @@ export function HabitDetail({ habit, logs: savedLogs, today }: { habit: Habit & 
   return (
     <div className="hd page-shell" style={{ "--c": habit.color } as CSSProperties} data-habit-detail={kind}>
       <div className="hd-bar" data-stuck={stuck || undefined}>
-        <Link href="/habits" aria-label={d("back")} className="hd-icon rtl:rotate-180" data-habit-back><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M15 5l-7 7 7 7" /></svg></Link>
+        <Link href="/habits" aria-label={d("back")} className="hd-icon rtl:rotate-180" data-habit-back><Icon name="caret-left" size={22} /></Link>
         <p className="hd-mini" aria-hidden><span className="truncate">{habit.name}</span><span className="hd-mini-streak">{v(flexible ? "streakWeeks" : "streakDays", { count: summary.streak })}</span></p>
-        <button type="button" onClick={() => setMenu("actions")} aria-label={d("menu")} aria-haspopup="dialog" className="hd-icon" data-habit-menu><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden><circle cx="5" cy="12" r="1.9" /><circle cx="12" cy="12" r="1.9" /><circle cx="19" cy="12" r="1.9" /></svg></button>
+        <button type="button" onClick={() => setMenu("actions")} aria-label={d("menu")} aria-haspopup="dialog" className="hd-icon" data-habit-menu><Icon name="dots-three" size={22} /></button>
       </div>
 
       <div className="hd-columns">
         <div className="hd-hero">
           <div ref={head} className="flex items-center gap-3.5">
-            <span aria-hidden className="hd-emoji">{habit.icon}</span>
+            <span aria-hidden className="hd-emoji"><EmojiIcon emoji={habit.icon} color={habit.color} /></span>
             <div className="min-w-0">
               <h1 className="text-[25px] font-bold leading-[1.12] tracking-tight break-words">{habit.name}</h1>
               <p className="mt-1 text-sm text-foreground-muted">{meta}</p>
@@ -149,12 +150,12 @@ export function HabitDetail({ habit, logs: savedLogs, today }: { habit: Habit & 
               <button type="button" disabled={pending} onClick={() => act(null, () => resumeHabit(habit.id), t("habits.paused.resumeSuccess", { name: habit.name }))} className="hd-go" data-habit-resume>{t("habits.v2.manage.resume")}</button>
             ) : kind === "count" ? (
               <div className="flex items-center gap-3">
-                <button type="button" aria-label={v("less")} disabled={count <= 0} onClick={() => changeCount(count - 1)} className="hd-step">−</button>
+                <button type="button" aria-label={v("less")} disabled={count <= 0} onClick={() => changeCount(count - 1)} className="hd-step"><Icon name="minus" inline /></button>
                 <div className="min-w-0 flex-1 text-center font-semibold">
                   <span className="text-2xl font-bold tabular-nums" aria-live="polite" data-habit-count>{count}</span> / {goal} {habit.goal_unit ?? ""}
                   <span className="hd-rail mt-1.5"><i style={{ transform: `scaleX(${goal ? Math.min(1, count / goal) : 0})` }} /></span>
                 </div>
-                <button type="button" aria-label={v("more")} onClick={() => changeCount(count + 1)} className="hd-step hd-step-more" data-habit-plus>+</button>
+                <button type="button" aria-label={v("more")} onClick={() => changeCount(count + 1)} className="hd-step hd-step-more" data-habit-plus><Icon name="plus" inline /></button>
               </div>
             ) : kind === "avoid" ? (
               <button type="button" disabled={pending} onClick={() => (todayDone ? slip(today) : uncheck(today))} className="hd-go hd-go-quiet" data-habit-today>{todayDone ? d("slippedToday") : d("undoSlip")}</button>

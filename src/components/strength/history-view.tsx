@@ -14,6 +14,7 @@ import type { SessionItem } from "@/components/strength/types";
 import { deleteWorkout } from "@/lib/actions/sport";
 import type { WorkoutDetail } from "@/lib/strength-stats";
 import { formatLocalizedDate } from "@/lib/format-date";
+import { Icon } from "@/components/ui/icon";
 
 const WEEKS_PER_PAGE = 4;
 
@@ -103,7 +104,7 @@ export function HistoryView({ sessions, details, records, openDate, today, templ
       <div className="flex gap-2">
         <label className="relative block flex-1">
           <span className="sr-only">{f("searchAria")}</span>
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden className="pointer-events-none absolute start-3 top-3.5 text-foreground-muted"><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" /></svg>
+          <Icon name="magnifying-glass" size={16} className="pointer-events-none absolute start-3 top-3.5 text-foreground-muted" />
           <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder={f("searchPlaceholder")} className="h-11 w-full rounded-2xl border border-border bg-surface pe-3 ps-9 text-sm outline-none focus:border-sport" data-history-search />
         </label>
         <Link href="/sport/calendar" prefetch={false} aria-label={f("calendar")} className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl border border-border bg-surface"><SportIcon name="calendar" className="h-[18px] w-[18px]" /></Link>
@@ -140,7 +141,7 @@ export function HistoryView({ sessions, details, records, openDate, today, templ
                     <span className="min-w-0 flex-1">
                       <span className="flex min-w-0 items-center gap-1.5">
                         <span className="truncate text-[15px] font-bold">{session.activity}</span>
-                        {recordNames.length > 0 && <span className="shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-bold" style={{ background: "color-mix(in srgb, var(--mood) 16%, transparent)", color: "color-mix(in srgb, var(--mood) 70%, var(--foreground))" }}>★ {f("recordsBadge", { count: n.format(recordNames.length) })}</span>}
+                        {recordNames.length > 0 && <span className="shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-bold" style={{ background: "color-mix(in srgb, var(--mood) 16%, transparent)", color: "color-mix(in srgb, var(--mood) 70%, var(--foreground))" }}><Icon name="star-fill" inline /> {f("recordsBadge", { count: n.format(recordNames.length) })}</span>}
                       </span>
                       <span className="mt-0.5 block truncate text-xs text-foreground-muted">{line}</span>
                     </span>
@@ -154,7 +155,7 @@ export function HistoryView({ sessions, details, records, openDate, today, templ
                             <div key={`${exercise.name}-${index}`} className={`py-2.5 ${index ? "border-t border-border" : ""}`}>
                               <div className="flex items-center justify-between gap-2">
                                 <span className="min-w-0 truncate text-sm font-semibold">{exercise.name}</span>
-                                {recordNames.includes(exercise.name) ? <span className="shrink-0 text-[11px] font-bold" style={{ color: "color-mix(in srgb, var(--mood) 70%, var(--foreground))" }}>★ {f("record")}</span> : null}
+                                {recordNames.includes(exercise.name) ? <span className="shrink-0 text-[11px] font-bold" style={{ color: "color-mix(in srgb, var(--mood) 70%, var(--foreground))" }}><Icon name="star-fill" inline /> {f("record")}</span> : null}
                               </div>
                               <bdi className="mt-0.5 block text-xs tabular-nums text-foreground-muted">{exercise.sets.map((set) => (set.weight > 0 ? `${n.format(set.weight)}×${n.format(set.reps)}` : `${n.format(set.reps)} reps`)).join(" · ")}</bdi>
                             </div>

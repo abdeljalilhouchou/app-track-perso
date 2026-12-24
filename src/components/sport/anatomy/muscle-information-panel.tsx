@@ -3,6 +3,7 @@ import { anatomyCopy } from "@/lib/anatomy/copy";
 import { generalAnatomyCopy } from "@/lib/anatomy/general-copy";
 import { ATLAS_MUSCLES } from "@/lib/anatomy/atlas";
 import type { ExerciseAnatomyConfig, MuscleGroupId } from "@/lib/anatomy/types";
+import { Icon } from "@/components/ui/icon";
 
 export function MuscleLegend() {
   const { language } = useLanguage();
@@ -34,6 +35,6 @@ export function MuscleList({ config, selected, onSelect }: { config: ExerciseAna
   const rowing = anatomyCopy(language);
   return <div className="anatomy-muscles"><h3 className="font-semibold">{ui.list}</h3><div className="anatomy-muscle-groups">{(["primary", "secondary", "stabilizer"] as const).filter((role) => config.muscles.some((group) => group.role === role)).map((role) => <section key={role} aria-label={ui[`${role}Group`]}>
     <h4><i aria-hidden="true" className={`anatomy-dot anatomy-role-${role}`} />{ui[`${role}Group`]}</h4>
-    <ul className="anatomy-muscle-list">{config.muscles.filter((group) => group.role === role).map((group) => <li key={group.id}><button type="button" aria-pressed={selected === group.id} onClick={() => onSelect(group.id)} data-anatomy-muscle={group.id} className={selected === group.id ? "is-selected" : undefined}><span>{config.unilateral ? rowing.muscles[group.id as keyof typeof rowing.muscles].name : ATLAS_MUSCLES[group.id].name[language]}{group.unavailable && <small className="block">{general.unavailable}</small>}</span><span aria-hidden="true" className="anatomy-muscle-check">{selected === group.id ? "✓" : "+"}</span></button></li>)}</ul>
+    <ul className="anatomy-muscle-list">{config.muscles.filter((group) => group.role === role).map((group) => <li key={group.id}><button type="button" aria-pressed={selected === group.id} onClick={() => onSelect(group.id)} data-anatomy-muscle={group.id} className={selected === group.id ? "is-selected" : undefined}><span>{config.unilateral ? rowing.muscles[group.id as keyof typeof rowing.muscles].name : ATLAS_MUSCLES[group.id].name[language]}{group.unavailable && <small className="block">{general.unavailable}</small>}</span><span aria-hidden="true" className="anatomy-muscle-check"><Icon name={selected === group.id ? "check" : "plus"} /></span></button></li>)}</ul>
   </section>)}</div></div>;
 }

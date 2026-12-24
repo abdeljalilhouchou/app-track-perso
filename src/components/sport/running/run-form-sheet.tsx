@@ -6,6 +6,7 @@ import { RUN_TYPE_COLORS } from "@/lib/running/colors";
 import type { Language } from "@/lib/language";
 import { calculateRunningMetrics, formatPace, parseDuration, RUN_TYPES, type RunType } from "@/lib/running/stats";
 import { formatKm } from "./format";
+import { Icon } from "@/components/ui/icon";
 
 export type RunForm = {
   date: string; name: string; runType: RunType; distance: string; duration: string;
@@ -51,7 +52,7 @@ export function RunFormSheet({ form, update, editing, saving, error, maxDate, la
         <span className="run-sheet-grip" aria-hidden="true" />
         <div className="flex items-center justify-between gap-3">
           <h2 id="run-sheet-title" className="text-[22px] font-bold tracking-tight">{r(editing ? "editRun" : "newRun")}</h2>
-          <button type="button" className="run-sheet-close" aria-label={r("close")} onClick={onClose}>✕</button>
+          <button type="button" className="run-sheet-close" aria-label={r("close")} onClick={onClose}><Icon name="x" inline /></button>
         </div>
       </div>
 

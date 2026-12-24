@@ -6,6 +6,7 @@ import { motion } from "framer-motion";
 import { useT } from "@/components/language-provider";
 import { logWorkout } from "@/lib/actions/sport";
 import type { ActivityStat } from "@/lib/sport-stats";
+import { EmojiText } from "@/components/ui/icon";
 
 const field =
   "rounded-lg border border-border bg-surface-muted px-3 py-2 text-sm outline-none focus:border-sport focus:ring-2 focus:ring-sport/30";
@@ -116,7 +117,7 @@ export function WorkoutForm({ today, favorites }: { today: string; favorites: Ac
         whileTap={{ scale: 0.98 }}
         className="w-full rounded-lg bg-sport px-4 py-2 text-sm font-medium text-on-accent transition hover:opacity-90 disabled:opacity-50"
       >
-        {justAdded ? t("sport.workoutForm.addedButton") : t("sport.common.saveSessionButton")}
+        {justAdded ? <EmojiText plain>{t("sport.workoutForm.addedButton")}</EmojiText> : t("sport.common.saveSessionButton")}
       </motion.button>
     </form>
   );

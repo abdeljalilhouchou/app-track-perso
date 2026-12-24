@@ -6,6 +6,7 @@ import { Amount, useHiddenAmounts } from "@/components/budget/bank-card";
 import { Odometer } from "@/components/budget/wallet-view";
 import { formatMoney, type CardStyle } from "@/lib/budget";
 import type { BudgetSummary } from "@/lib/budget-data";
+import { Icon } from "@/components/ui/icon";
 
 /** Two of the person's cards, one leaning behind the other, the front one with its chip. */
 function Cards({ styles }: { styles: CardStyle[] }) {
@@ -18,7 +19,7 @@ function Cards({ styles }: { styles: CardStyle[] }) {
   </span>;
 }
 
-const Arrow = () => <svg width="16" height="16" viewBox="0 0 12 12" aria-hidden className="shrink-0 bk-in-text rtl:rotate-180"><path d="M4.5 3l3 3-3 3" stroke="currentColor" strokeWidth="1.8" fill="none" strokeLinecap="round" /></svg>;
+const Arrow = () => <Icon name="caret-right" size={16} className="shrink-0 bk-in-text rtl:rotate-180" />;
 
 /** The home tile of the Budget module, as in the mockup: two cards and what matters this month. */
 export function BudgetTile({ summary }: { summary: BudgetSummary }) {

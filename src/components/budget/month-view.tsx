@@ -11,6 +11,7 @@ import { formatMoney, type Account, type BudgetSettings, type Movement } from "@
 import { daysInMonth, monthTotals, savedInMonth, shiftMonth, spentByCategory } from "@/lib/budget-plan";
 import type { PlanData } from "@/lib/budget-data";
 import { fixedOfMonth } from "@/lib/budget-more";
+import { Icon } from "@/components/ui/icon";
 
 /** "This month": the month's budgets, what is left per day, alerts, and what went into savings. */
 export function MonthView({ settings, accounts, movements, plan, month: chosen, serverToday }: {
@@ -35,15 +36,15 @@ export function MonthView({ settings, accounts, movements, plan, month: chosen, 
   const ringColor = totals.share > 1 ? STATUS_COLOR.over : totals.share >= 0.8 ? STATUS_COLOR.near : "#818cf8";
   const sectionTitle = "text-xs font-bold uppercase tracking-[.1em] text-foreground-muted";
   const arrow = "grid h-11 w-11 shrink-0 place-items-center text-foreground-muted transition hover:text-foreground";
-  const chevron = (d: string) => <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden className="rtl:rotate-180"><path d={d} /></svg>;
+  const chevron = (name: "caret-left" | "caret-right") => <Icon name={name} size={18} className="rtl:rotate-180" />;
 
   return <div className="budget-page mx-auto max-w-xl space-y-4" data-budget-month={month}>
     <div className="bk-in flex items-center justify-between gap-2" style={{ ["--i" as string]: 0 } as CSSProperties}>
-      <Link href="/budget" aria-label={t("budget.wallet")} className="grid h-11 w-11 shrink-0 place-items-center rounded-full border border-border bg-surface text-foreground transition hover:bg-surface-muted" data-budget-month-back>{chevron("M15 5l-7 7 7 7")}</Link>
+      <Link href="/budget" aria-label={t("budget.wallet")} className="grid h-11 w-11 shrink-0 place-items-center rounded-full border border-border bg-surface text-foreground transition hover:bg-surface-muted" data-budget-month-back>{chevron("caret-left")}</Link>
       <span className="flex min-w-0 items-center">
-        <Link href={`/budget/mois?m=${shiftMonth(month, -1)}`} aria-label={p("month.previous")} className={arrow} data-budget-month-prev>{chevron("M15 5l-7 7 7 7")}</Link>
+        <Link href={`/budget/mois?m=${shiftMonth(month, -1)}`} aria-label={p("month.previous")} className={arrow} data-budget-month-prev>{chevron("caret-left")}</Link>
         <h1 className="min-w-[124px] truncate text-center text-[17px] font-bold">{label.long(month)}</h1>
-        <Link href={`/budget/mois?m=${shiftMonth(month, 1)}`} aria-label={p("month.next")} className={arrow} data-budget-month-next>{chevron("M9 5l7 7-7 7")}</Link>
+        <Link href={`/budget/mois?m=${shiftMonth(month, 1)}`} aria-label={p("month.next")} className={arrow} data-budget-month-next>{chevron("caret-right")}</Link>
       </span>
       <EyeButton hidden={hidden} onToggle={toggleHidden} />
     </div>
@@ -94,14 +95,14 @@ export function MonthView({ settings, accounts, movements, plan, month: chosen, 
 
     {fixed && <Link href="/budget/fixes" className="bk-in flex items-center gap-3.5 rounded-[20px] border border-[#facc15]/30 px-4 py-3.5 transition hover:brightness-110" style={{ ["--i" as string]: 3, background: "linear-gradient(135deg, rgba(250,204,21,.14), transparent 70%), var(--surface)" } as CSSProperties} data-budget-month-fixed>
       <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#facc15]/18 text-[#ca8a04]" aria-hidden>
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round"><path d="M6 2h12v20l-3-2-3 2-3-2-3 2z" /><path d="M9 7h6M9 11h6" /></svg>
+        <Icon name="receipt" size={20} />
       </span>
       <span className="min-w-0 flex-1">
         <span className="block text-[14.5px] font-bold">{t("budgetMore.fixed.monthCard")}</span>
         <Amount hidden={hidden} className="block truncate text-xs text-foreground-muted">{fixed.paidCount === fixed.count ? t("budgetMore.fixed.monthCardDone") : t("budgetMore.fixed.monthCardText", { paid: fixed.paidCount, count: fixed.count, left: money(fixed.left) })}</Amount>
       </span>
       <span className="flex shrink-0 gap-[3px]" aria-hidden>{fixed.items.slice(0, 8).map((item, index) => <span key={item.template.id} className="bk-pop-in h-2.5 w-2.5 rounded-full" style={{ ["--i" as string]: index, background: item.status === "paid" ? "#34d399" : item.status === "late" ? "#fb7185" : "color-mix(in srgb, var(--foreground) 18%, transparent)" } as CSSProperties} />)}</span>
-      <span aria-hidden className="text-foreground-muted rtl:rotate-180">›</span>
+      <Icon name="caret-right" inline className="text-foreground-muted rtl:rotate-180" />
     </Link>}
 
     {(saved > 0 || planned > 0) && <section className="bk-in bk-save-card rounded-[20px] px-4 py-3.5" style={{ ["--i" as string]: 3 } as CSSProperties} aria-label={p("month.savings")} data-budget-month-savings>
@@ -113,8 +114,8 @@ export function MonthView({ settings, accounts, movements, plan, month: chosen, 
     </section>}
 
     <Link href={`/budget/statistiques${current ? "" : `?m=${month}`}`} className="bk-in flex min-h-12 items-center justify-between gap-3 rounded-[18px] border border-border bg-surface px-4 text-sm font-bold transition hover:bg-surface-muted" style={{ ["--i" as string]: 4 } as CSSProperties} data-budget-month-stats>
-      <span className="flex items-center gap-2.5"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M4 20V10M10 20V4M16 20v-7M22 20H2" /></svg>{t("budget.stats.entry")}</span>
-      <span aria-hidden className="text-foreground-muted rtl:rotate-180">›</span>
+      <span className="flex items-center gap-2.5"><Icon name="chart-bar" size={19} />{t("budget.stats.entry")}</span>
+      <Icon name="caret-right" inline className="text-foreground-muted rtl:rotate-180" />
     </Link>
     </div>
   </div>;

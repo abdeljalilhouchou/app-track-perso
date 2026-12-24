@@ -6,6 +6,7 @@ import { useLanguage, useT } from "@/components/language-provider";
 import { saveSportGoal } from "@/lib/actions/sport";
 import { SportButton, SportCard } from "@/components/sport/ui/sport-primitives";
 import { SportProgressBar } from "@/components/sport/ui/sport-progress";
+import { EmojiText } from "@/components/ui/icon";
 
 export function WeeklyGoal({
   sessions,
@@ -39,7 +40,7 @@ export function WeeklyGoal({
   return (
     <SportCard className="p-4 sm:p-5">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-        <p className="sport-eyebrow">{t("sport.weeklyGoal.title")}</p>
+        <p className="sport-eyebrow"><EmojiText>{t("sport.weeklyGoal.title")}</EmojiText></p>
         <div className="flex items-center gap-1.5 text-xs text-foreground-muted">
           <SportButton
             type="button"
@@ -73,13 +74,13 @@ export function WeeklyGoal({
       <SportProgressBar label={t("sport.weeklyGoal.title")} value={pct} valueText={`${number.format(sessions)} / ${number.format(value)}`} />
       <p className="mt-2 text-xs text-foreground-muted">
         {reached
-          ? t("sport.weeklyGoal.reachedMessage")
+          ? <EmojiText>{t("sport.weeklyGoal.reachedMessage")}</EmojiText>
           : t("sport.weeklyGoal.remainingMessage", {
               count: value - sessions,
               unit: t(value - sessions > 1 ? "sport.common.sessionOther" : "sport.common.sessionOne"),
             })}
         {goalWeeks > 0 &&
-          t("sport.weeklyGoal.streakSuffix", { count: goalWeeks, unit: t(goalWeeks > 1 ? "sport.common.weekOther" : "sport.common.weekOne") })}
+          <EmojiText>{t("sport.weeklyGoal.streakSuffix", { count: goalWeeks, unit: t(goalWeeks > 1 ? "sport.common.weekOther" : "sport.common.weekOne") })}</EmojiText>}
       </p>
     </SportCard>
   );

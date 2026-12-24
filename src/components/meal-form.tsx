@@ -12,6 +12,7 @@ import { useClickOutside } from "@/lib/use-click-outside";
 import { useLanguage } from "@/components/language-provider";
 import { formatLocalizedNumber } from "@/lib/format-date";
 import type { Food } from "@/types/database";
+import { EmojiText, Icon } from "@/components/ui/icon";
 
 type SelectedFood = {
   id: string;
@@ -75,10 +76,10 @@ export function MealForm({ foods, quickFoods = [], initialMealType = "dejeuner",
   const run = useActionToast();
 
   const MEAL_TYPES = [
-    { value: "petit-dejeuner", label: t("nutrition.mealTypes.petitDejeunerShort"), icon: "🌅" },
-    { value: "dejeuner", label: t("nutrition.mealTypes.dejeuner"), icon: "☀️" },
-    { value: "diner", label: t("nutrition.mealTypes.diner"), icon: "🌙" },
-    { value: "collation", label: t("nutrition.mealTypes.collation"), icon: "🍎" },
+    { value: "petit-dejeuner", label: t("nutrition.mealTypes.petitDejeunerShort"), icon: "sun-horizon" },
+    { value: "dejeuner", label: t("nutrition.mealTypes.dejeuner"), icon: "sun" },
+    { value: "diner", label: t("nutrition.mealTypes.diner"), icon: "moon-stars" },
+    { value: "collation", label: t("nutrition.mealTypes.collation"), icon: "orange" },
   ] as const;
   const [offPending, startOffTransition] = useTransition();
   const [resetKey, setResetKey] = useState(0);
@@ -189,7 +190,7 @@ export function MealForm({ foods, quickFoods = [], initialMealType = "dejeuner",
           className="min-h-12 min-w-0 flex-1 rounded-xl border border-border bg-surface-muted px-3.5 text-base outline-none transition focus:border-accent focus:ring-2 focus:ring-accent/30"
         />
         <button type="button" onClick={() => setScanning(true)} className="flex min-h-12 shrink-0 items-center gap-1.5 rounded-xl border border-border bg-surface px-3 text-sm font-semibold transition hover:bg-surface-muted" data-barcode-open>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" className="h-5 w-5" aria-hidden><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 8v8M10.5 8v8M14 8v8M17 8v8" /></svg>
+          <Icon name="barcode" className="h-5 w-5" />
           {t("nutrition.v2.scan")}
         </button>
         </div>
@@ -221,7 +222,7 @@ export function MealForm({ foods, quickFoods = [], initialMealType = "dejeuner",
         {open && query.trim() && matches.length === 0 && !offResults && (
           <div className="mt-1.5 space-y-1.5">
             <p className="text-xs text-foreground-muted">
-              {t("nutrition.mealForm.noResultsHint")}
+              <EmojiText plain>{t("nutrition.mealForm.noResultsHint")}</EmojiText>
             </p>
             <button
               type="button"
@@ -229,7 +230,7 @@ export function MealForm({ foods, quickFoods = [], initialMealType = "dejeuner",
               disabled={offPending}
               className="rounded-lg border border-dashed border-accent/50 px-2.5 py-1.5 text-xs font-medium text-accent transition hover:bg-accent-soft disabled:opacity-60"
             >
-              {offPending ? t("nutrition.mealForm.searching") : t("nutrition.mealForm.searchOff")}
+              {offPending ? t("nutrition.mealForm.searching") : <EmojiText plain>{t("nutrition.mealForm.searchOff")}</EmojiText>}
             </button>
           </div>
         )}
@@ -250,7 +251,7 @@ export function MealForm({ foods, quickFoods = [], initialMealType = "dejeuner",
                   }}
                   className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm transition hover:bg-surface-muted"
                 >
-                  <span className="text-lg">🌍</span>
+                  <Icon name="globe-hemisphere-west" size={18} />
                   <span className="min-w-0 flex-1 truncate">{r.name}{r.brand ? ` (${r.brand})` : ""}</span>
                   <span className="text-xs text-foreground-muted">{r.calories} kcal/100g</span>
                 </button>
@@ -285,7 +286,7 @@ export function MealForm({ foods, quickFoods = [], initialMealType = "dejeuner",
                 className="relative flex-1 rounded-lg py-1.5 text-center text-sm transition"
                 style={{ background: mealType === m.value ? "var(--accent)" : "transparent" }}
               >
-                {m.icon}
+                <Icon name={m.icon} size={18} color={mealType === m.value ? "var(--on-accent)" : undefined} className="mx-auto" />
               </button>
             ))}
           </div>
@@ -319,7 +320,7 @@ export function MealForm({ foods, quickFoods = [], initialMealType = "dejeuner",
               <span className="text-foreground-muted">
                 {num(preview.fiber)}g {t("nutrition.common.fiberWord")} · {num(preview.sugar)}g {t("nutrition.common.sugarWord")} ·{" "}
                 {num(preview.sodium)}mg {t("nutrition.common.sodiumWord")}
-                {preview.caffeine > 0 ? ` · ☕ ${num(preview.caffeine)}mg ${t("nutrition.common.caffeineWord")}` : ""}
+                {preview.caffeine > 0 && <EmojiText plain>{` · ☕ ${num(preview.caffeine)}mg ${t("nutrition.common.caffeineWord")}`}</EmojiText>}
               </span>
             </>
           )}
@@ -360,7 +361,7 @@ export function MealForm({ foods, quickFoods = [], initialMealType = "dejeuner",
             transition={{ duration: 0.15 }}
             className="block"
           >
-            {justAdded ? t("nutrition.mealForm.addedButton") : t("nutrition.mealForm.addButton")}
+            {justAdded ? <EmojiText plain>{t("nutrition.mealForm.addedButton")}</EmojiText> : t("nutrition.mealForm.addButton")}
           </motion.span>
         </AnimatePresence>
       </motion.button>

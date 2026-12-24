@@ -1,6 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
+import { EmojiIcon } from "@/components/ui/icon";
 
 /** An animated flame whose size/glow intensity scales with the streak length. */
 export function StreakFlame({ streak, size = "md" }: { streak: number; size?: "sm" | "md" | "lg" }) {
@@ -21,7 +22,7 @@ export function StreakFlame({ streak, size = "md" }: { streak: number; size?: "s
         animate={{ scale: [1, 1.12, 0.96, 1.08, 1], rotate: [0, -3, 2, -2, 0] }}
         transition={{ duration: 1.6, repeat: Infinity, ease: "easeInOut" }}
       >
-        🔥
+        <EmojiIcon emoji="🔥" />
       </motion.span>
       <span className={labelClass}>{streak}</span>
     </span>

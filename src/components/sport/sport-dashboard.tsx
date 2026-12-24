@@ -14,6 +14,7 @@ import { isCalisthenicsSchemaReady } from "@/lib/calisthenics/config";
 import { isRunningSchemaReady } from "@/lib/running/config";
 import type { Language } from "@/lib/language";
 import type { Vars } from "@/lib/i18n/translate";
+import { Icon } from "@/components/ui/icon";
 
 type HubData = NonNullable<Awaited<ReturnType<typeof loadSportHubData>>>;
 type Translator = (key: string, vars?: Vars) => string;
@@ -47,7 +48,7 @@ export function SportDashboard({ data, t }: { data: HubData; t: Translator }) {
       {!overview.hasWorkouts && <p className="mt-1.5 text-sm text-foreground-muted">{h("emptyIntro")}</p>}
     </div>
     {overview.hasWorkouts && stats.records.goalWeeks > 0 && <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-sport-soft px-2.5 py-1 text-xs font-semibold" style={{ color: ink("strength") }} data-sport-streak>
-      <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden><path d="M12 2c2.5 3.5 6 6 6 11a6 6 0 0 1-12 0c0-2.6 1.3-4.2 2.6-5.3.2 2.3 1.3 3.6 2.6 3.6 0-3.5-1.4-6 .8-9.3z" /></svg>
+      <Icon name="flame-fill" size={12} />
       {h("streak", { count: n.format(stats.records.goalWeeks) })}
     </span>}
   </header>;
@@ -216,7 +217,7 @@ function Figure({ label, value, change, empty, h }: { label: string; value: stri
     <dd className="flex min-w-0 items-baseline gap-2">
       <bdi className="text-base font-bold tabular-nums">{value}</bdi>
       <span className={`text-[11px] font-semibold ${change && change.value > 0 ? "text-success" : "text-foreground-muted"}`}>
-        {empty ? h("noFigure") : !change ? "" : change.value === 0 ? h("sameAsLast") : <bdi>{change.value > 0 ? "▲" : "▼"} {change.text}</bdi>}
+        {empty ? h("noFigure") : !change ? "" : change.value === 0 ? h("sameAsLast") : <bdi><Icon name={change.value > 0 ? "caret-up-fill" : "caret-down-fill"} inline /> {change.text}</bdi>}
       </span>
     </dd>
   </div>;
@@ -234,7 +235,7 @@ function PlanCell({ day, language, n, h }: { day: SportOverview["plan"][number];
   return <li className="flex min-w-0 flex-col items-center gap-1" aria-label={[formatSportDate(day.date, language, { weekday: "long" }), status, day.state === "done" ? note : null].filter(Boolean).join(" · ")} data-state={day.state}>
     <span className={`text-[11px] ${day.state === "today" ? "font-bold" : "text-foreground-muted"}`} style={day.state === "today" ? { color: ink("strength") } : undefined} aria-hidden>{weekday}</span>
     <span className="grid aspect-square w-full max-w-[42px] place-items-center rounded-xl" style={box} aria-hidden>
-      {day.state === "done" && <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12l5 5L20 7" /></svg>}
+      {day.state === "done" && <Icon name="check" size={16} />}
     </span>
     <span className="block min-h-[13px] w-full truncate text-center text-[10px] leading-tight" style={{ color: day.state === "today" ? ink("strength") : "var(--foreground-muted)" }} aria-hidden>{note}</span>
   </li>;

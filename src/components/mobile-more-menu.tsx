@@ -4,12 +4,9 @@ import { createPortal } from "react-dom";
 import { useEffect, useState, type ComponentType, type CSSProperties } from "react";
 import Link from "next/link";
 import { useT } from "@/components/language-provider";
+import { MoreIcon } from "@/components/ui/nav-icons";
 
 export type MoreLink = { href: string; label: string; shortLabel: string; color: string; Icon: ComponentType<{ className?: string }> };
-
-function GridIcon({ className }: { className?: string }) {
-  return <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden><rect x="3.5" y="3.5" width="7" height="7" rx="2" /><rect x="13.5" y="3.5" width="7" height="7" rx="2" /><rect x="3.5" y="13.5" width="7" height="7" rx="2" /><rect x="13.5" y="13.5" width="7" height="7" rx="2" /></svg>;
-}
 
 /** Last tab of the mobile bar: every module that has no tab of its own, one tap away, each in its colour. */
 export function MobileMoreMenu({ links, isActive }: { links: MoreLink[]; isActive: (href: string) => boolean }) {
@@ -35,7 +32,7 @@ export function MobileMoreMenu({ links, isActive }: { links: MoreLink[]; isActiv
       data-mobile-more
     >
       <span aria-hidden className={`absolute inset-x-4 top-0 h-[3px] rounded-b-full transition-colors ${active ? "bg-accent" : "bg-transparent"}`} />
-      <GridIcon className={`relative h-5 w-5 transition-transform duration-200 ${open ? "rotate-45 scale-90" : ""}`} />
+      <MoreIcon active={active || open} className={`relative h-[22px] w-[22px] transition-transform duration-200 ${open ? "rotate-45 scale-90" : ""}`} />
       <span aria-hidden className="relative max-w-full truncate text-[10px] font-medium leading-tight">{t("home.quick.more")}</span>
     </button>
     {/* Rendered on the page, not inside the bar: the bar's backdrop blur would otherwise
@@ -70,7 +67,7 @@ export function MobileMoreMenu({ links, isActive }: { links: MoreLink[]; isActiv
                     boxShadow: current ? `inset 0 0 0 1.5px ${color}, 0 10px 22px -14px ${color}` : `inset 0 0 0 1px color-mix(in srgb, ${color} 22%, transparent)`,
                   }}
                 >
-                  <Icon className="h-6 w-6" />
+                  <Icon className="h-7 w-7" />
                   {current && <span className="absolute -end-0.5 -top-0.5 h-3 w-3 rounded-full border-2 border-[var(--surface)]" style={{ background: color }} />}
                 </span>
                 <span className={`max-w-full truncate text-[11.5px] leading-tight ${current ? "font-bold" : "font-semibold text-foreground/85"}`} style={current ? { color } : undefined}>{shortLabel}</span>

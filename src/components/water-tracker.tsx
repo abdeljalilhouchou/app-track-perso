@@ -7,6 +7,7 @@ import { addWater } from "@/lib/actions/nutrition";
 import { localToday, queueable, useLocalToday, useOutbox } from "@/lib/offline/outbox";
 import { pendingWater } from "@/lib/offline/outbox-core";
 import { useT } from "@/components/language-provider";
+import { EmojiText } from "@/components/ui/icon";
 
 const QUICK_AMOUNTS = [250, 330, 500];
 
@@ -22,7 +23,7 @@ export function WaterTracker({ ml, drinksMl = 0, goalMl = 2000 }: { ml: number; 
   return (
     <div className="rounded-2xl border-[1.5px] border-water/50 bg-surface p-5">
       <div className="mb-3 flex items-center justify-between">
-        <p className="text-xs font-semibold uppercase tracking-wide text-foreground-muted">{t("nutrition.water.heading")}</p>
+        <p className="text-xs font-semibold uppercase tracking-wide text-foreground-muted"><EmojiText>{t("nutrition.water.heading")}</EmojiText></p>
         <span className="text-sm">
           <AnimatePresence mode="popLayout">
             <motion.span

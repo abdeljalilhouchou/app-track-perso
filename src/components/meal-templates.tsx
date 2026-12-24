@@ -15,6 +15,7 @@ import {
 import { computeMacros } from "@/lib/food-database";
 import { useT } from "@/components/language-provider";
 import type { Food, MealTemplate, MealTemplateItem } from "@/types/database";
+import { EmojiText, Icon } from "@/components/ui/icon";
 
 const TEMPLATE_ICONS = ["🍽️", "🥗", "🍳", "🥪", "🍲", "🥙", "🍱", "🥞", "🍛", "🍜"];
 
@@ -180,7 +181,7 @@ function TemplateBuilder({
                 aria-label={t("nutrition.templates.removeAriaLabel", { name: it.base.food_name })}
                 className="shrink-0 text-foreground-muted hover:text-danger"
               >
-                ✕
+                <Icon name="x" inline />
               </button>
             </li>
           ))}
@@ -310,7 +311,7 @@ function TemplateCard({ template, foods }: { template: TemplateWithItems; foods:
           transition={{ duration: 0.2 }}
           className="shrink-0 text-xs text-foreground-muted"
         >
-          ▼
+          <Icon name="caret-down" inline />
         </motion.span>
       </button>
 
@@ -343,7 +344,7 @@ function TemplateCard({ template, foods }: { template: TemplateWithItems; foods:
                             <p className="text-[10px] text-foreground-muted/70">
                               {it.fiber}g {t("nutrition.common.fiberWord")} · {it.sugar}g {t("nutrition.common.sugarWord")} ·{" "}
                               {it.sodium}mg {t("nutrition.common.sodiumWord")}
-                              {it.caffeine > 0 ? ` · ☕ ${it.caffeine}mg ${t("nutrition.common.caffeineWord")}` : ""}
+                              {it.caffeine > 0 && <EmojiText plain>{` · ☕ ${it.caffeine}mg ${t("nutrition.common.caffeineWord")}`}</EmojiText>}
                             </p>
                           )}
                         </div>

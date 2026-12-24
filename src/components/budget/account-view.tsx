@@ -14,6 +14,7 @@ import {
   balances as computeBalances, balanceSeries, formatMoney, groupByDay, monthFlows, monthOf, movementsOf,
   type Account, type BudgetSettings, type Movement, type MovementKind,
 } from "@/lib/budget";
+import { Icon } from "@/components/ui/icon";
 
 /** The 30-day balance as a drawn line, with the area under it. */
 function BalanceLine({ series, color }: { series: number[]; color: string }) {
@@ -57,7 +58,7 @@ export function AccountView({ account, accounts, movements, settings, plan = nul
   return <div className="budget-page mx-auto max-w-xl space-y-5" data-budget-account={account.id}>
     <div className="flex items-start justify-between gap-3">
       <div className="min-w-0">
-        <Link href="/budget" className="-ms-2 inline-flex min-h-11 items-center gap-1 rounded-xl px-2 text-sm font-medium text-accent"><span aria-hidden className="rtl:rotate-180">‹</span>{t("budget.wallet")}</Link>
+        <Link href="/budget" className="-ms-2 inline-flex min-h-11 items-center gap-1 rounded-xl px-2 text-sm font-medium text-accent"><Icon name="caret-left" inline className="rtl:rotate-180" />{t("budget.wallet")}</Link>
         <h1 className="truncate text-2xl font-semibold tracking-tight">{account.name}</h1>
       </div>
       <div className="flex shrink-0 items-center gap-2 pt-2">

@@ -8,21 +8,12 @@ import { useToast } from "@/components/toast/toast-provider";
 import { removePushSubscription, savePushSubscription, saveNotificationSettings, sendTestNotification } from "@/lib/actions/notifications";
 import { BUDGET_KINDS, EVENING_KINDS, kindsOfModules, NOTIFY_KINDS, type NotifyKind, type NotifySettings } from "@/lib/notifications";
 import { currentSubscription, deviceTimezone, pushSupport, subscribePush, unsubscribePush, type PushSupport } from "@/lib/push-client";
+import { Icon, type IconName } from "@/components/ui/icon";
 
 const COLORS: Record<NotifyKind, string> = { habits: "var(--habit)", streak: "var(--nutrition)", mood: "var(--mood)", sleep: "var(--accent)", water: "var(--water)", review: "var(--accent)", evening: "#8b7cf6", intention: "#f59e0b", budget: "#fb923c", income: "#34d399", bills: "#facc15", recap: "#a78bfa" };
-const ICONS: Record<NotifyKind, string> = {
-  habits: "M12 3l2.6 5.6 6 .9-4.4 4.2 1 6-5.2-2.8L6.8 19.7l1-6L3.4 9.5l6-.9z",
-  streak: "M12 2c1 4 5 6 5 11a5 5 0 0 1-10 0c0-3 2-4 2-7 2 1 3 3 3 3s1-3 0-7z",
-  mood: "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM8 14s1.5 2 4 2 4-2 4-2M9 9h.01M15 9h.01",
-  sleep: "M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z",
-  water: "M12 2.7s6 6.3 6 11.3a6 6 0 0 1-12 0c0-5 6-11.3 6-11.3z",
-  review: "M4 20V10M10 20V4M16 20v-7M22 20H2",
-  evening: "M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z",
-  intention: "M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4",
-  budget: "M12 9v4M12 17h.01M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z",
-  income: "M12 19V5M5 12l7-7 7 7",
-  bills: "M6 2h12v20l-3-2-3 2-3-2-3 2zM9 7h6M9 11h6",
-  recap: "M12 3l1.9 5.8H20l-4.9 3.6 1.9 5.8-5-3.6-5 3.6 1.9-5.8L4 8.8h6.1z",
+const ICONS: Record<string, IconName> = {
+  habits: "check-circle", streak: "flame", mood: "smiley", sleep: "moon-stars", water: "drop", review: "chart-bar", evening: "book-open-text", intention: "sun",
+  budget: "warning", income: "arrow-up", bills: "receipt", recap: "sparkle",
 };
 
 function Switch({ on, label, onChange, disabled, color = "var(--accent)", data }: { on: boolean; label: string; onChange: () => void; disabled?: boolean; color?: string; data?: string }) {
@@ -104,7 +95,7 @@ export function NotificationSettings({ initial, schemaReady, budgetEnabled = fal
 
       <section className="glass-card flex items-center gap-3.5 p-[18px]" style={{ "--glow": "var(--accent)" } as CSSProperties} data-notify-device>
         <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-accent-soft text-accent" aria-hidden>
-          <svg className="h-[22px] w-[22px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0" /></svg>
+          <Icon name="bell" className="h-[22px] w-[22px]" />
         </span>
         <div className="min-w-0 flex-1">
           <p className="text-base font-extrabold">{n("device")}</p>
@@ -126,7 +117,7 @@ export function NotificationSettings({ initial, schemaReady, budgetEnabled = fal
           return <article key={kind} className="rounded-[20px] border p-4 transition-colors" style={{ borderColor: on ? `color-mix(in srgb, ${color} 35%, var(--border))` : "var(--border)", background: on ? `color-mix(in srgb, ${color} 7%, var(--surface))` : "var(--surface)", opacity: active ? 1 : 0.6 }} data-notify-kind={kind}>
             <div className="flex items-center gap-3">
               <span className="grid h-10 w-10 shrink-0 place-items-center rounded-[13px]" style={{ background: `color-mix(in srgb, ${color} 15%, transparent)`, color }} aria-hidden>
-                <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><path d={ICONS[kind]} /></svg>
+                <Icon name={ICONS[kind]} className="h-5 w-5" />
               </span>
               <div className="min-w-0 flex-1">
                 <p className="text-[15px] font-extrabold">{n(`kinds.${kind}.title`)}</p>
@@ -162,7 +153,7 @@ export function NotificationSettings({ initial, schemaReady, budgetEnabled = fal
       </section>
 
       <button type="button" onClick={test} disabled={pending || !device} className="flex min-h-[52px] w-full items-center justify-center gap-2 rounded-[18px] border border-border bg-surface text-[15px] font-bold transition hover:bg-surface-muted disabled:opacity-50" data-notify-test>
-        <svg className="h-[18px] w-[18px] rtl:-scale-x-100" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M22 2L11 13M22 2l-7 20-4-9-9-4z" /></svg>{n("test")}
+        <Icon name="paper-plane-tilt" className="h-[18px] w-[18px] rtl:-scale-x-100" />{n("test")}
       </button>
       <p className="px-1 text-[12.5px] leading-relaxed text-foreground-muted">{n("emailNote")}</p>
     </div>

@@ -5,6 +5,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { CATEGORY_META, CATEGORY_PRESETS, categorySlug } from "@/lib/habit-categories";
 import { useClickOutside } from "@/lib/use-click-outside";
 import { useT } from "@/components/language-provider";
+import { EmojiIcon, Icon } from "@/components/ui/icon";
 
 export function CategoryPicker({
   name,
@@ -31,9 +32,9 @@ export function CategoryPicker({
       >
         <span className="flex items-center gap-2">
           <span className="h-2.5 w-2.5 rounded-full" style={{ background: meta.color }} />
-          {meta.icon} {t(`habits.categories.${categorySlug(value)}`)}
+          <EmojiIcon emoji={meta.icon} color={meta.color} size={16} /> {t(`habits.categories.${categorySlug(value)}`)}
         </span>
-        <span className={`text-xs text-foreground-muted transition-transform ${open ? "rotate-180" : ""}`}>▾</span>
+        <Icon name="caret-down" size={14} className={`text-foreground-muted transition-transform ${open ? "rotate-180" : ""}`} />
       </button>
 
       <AnimatePresence>
@@ -61,7 +62,7 @@ export function CategoryPicker({
                   }`}
                 >
                   <span className="h-2.5 w-2.5 rounded-full" style={{ background: catMeta.color }} />
-                  {catMeta.icon} {t(`habits.categories.${categorySlug(cat)}`)}
+                  <EmojiIcon emoji={catMeta.icon} color={catMeta.color} size={16} /> {t(`habits.categories.${categorySlug(cat)}`)}
                 </button>
               );
             })}

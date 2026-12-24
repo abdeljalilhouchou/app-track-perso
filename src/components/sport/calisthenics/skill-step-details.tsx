@@ -7,6 +7,7 @@ import { stepGuide } from "@/lib/calisthenics/skill-presets";
 import { dailyBest, type DayBest } from "@/lib/calisthenics/skills";
 import { formatLocalizedDate } from "@/lib/format-date";
 import type { CalisthenicsData } from "@/lib/calisthenics/data";
+import { Icon } from "@/components/ui/icon";
 
 type Skill = CalisthenicsData["skills"][number];
 const SHOWN = 5;
@@ -45,9 +46,9 @@ export function SkillStepDetails({ skill, index, goal, unit, busy, onDeleteLog }
           const value = log.hold_seconds ?? log.reps ?? 0;
           return <li key={log.id} className="flex min-h-11 items-center gap-3">
             <span className="min-w-0 flex-1 text-[13px]"><span className="text-foreground-muted">{day(log.logged_on)}</span>{log.notes && <span className="block truncate text-xs text-foreground-muted">{log.notes}</span>}</span>
-            <span className="text-sm font-bold tabular-nums">{value >= goal && <span aria-label={w("reached")} role="img" className="me-1.5" style={{ color: "color-mix(in srgb, var(--sport) 70%, var(--foreground))" }}>✓</span>}{unit(value)}</span>
+            <span className="text-sm font-bold tabular-nums">{value >= goal && <span aria-label={w("reached")} role="img" className="me-1.5" style={{ color: "color-mix(in srgb, var(--sport) 70%, var(--foreground))" }}><Icon name="check" inline /></span>}{unit(value)}</span>
             <ConfirmDeleteButton disabled={busy} title={w("removeTitle")} message={w("removeMessage", { value: unit(value), date: day(log.logged_on) })} onConfirm={() => onDeleteLog(log.id)} className="grid h-11 w-9 shrink-0 place-items-center rounded-xl text-foreground-muted hover:text-danger disabled:opacity-50">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" /></svg>
+              <Icon name="trash" size={18} />
               <span className="sr-only">{w("remove", { value: unit(value), date: day(log.logged_on) })}</span>
             </ConfirmDeleteButton>
           </li>;

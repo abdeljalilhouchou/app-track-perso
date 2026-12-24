@@ -14,6 +14,7 @@ import { savedInMonth } from "@/lib/budget-plan";
 import { EMPTY_FILTER, highlightParts, movementsCsv, parseSavedFilters, SEARCH_PERIODS, searchMovements, searchTotals, type SearchFilter, type SearchPeriod } from "@/lib/budget-more";
 import { pdfPages, saveFile, statementPdf } from "@/lib/budget-export";
 import type { PlanData } from "@/lib/budget-data";
+import { Icon } from "@/components/ui/icon";
 
 const SAVED_KEY = "budget-saved-filters";
 const listeners = new Set<() => void>();
@@ -99,10 +100,10 @@ function ExportSheet({ movements, accounts, settings, filter, onClose }: { movem
       {filtered && <p className="mt-0.5 text-xs text-[var(--bk-indigo)]">{e("filtered")}</p>}
     </div>
     <p className="flex items-start gap-2 text-xs text-[var(--sh-mut)]">
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden className="mt-px shrink-0"><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></svg>{e("local")}
+      <Icon name="lock-simple" size={16} className="mt-px shrink-0" />{e("local")}
     </p>
     <button type="button" onClick={run} disabled={working || !rows.length} className="bk-press flex min-h-14 items-center justify-center gap-2 rounded-[18px] text-base font-extrabold text-white disabled:opacity-50" style={{ background: "linear-gradient(135deg, #818cf8, #4338ca)" }} data-budget-export-go>
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M12 4v11M7 10l5 5 5-5M5 20h14" /></svg>
+      <Icon name="download-simple" size={20} />
       {working ? e("working") : format === "csv" ? e("goCsv") : pages === 1 ? e("goPdfOne") : e("goPdf", { pages })}
     </button>
   </Sheet>;
@@ -158,11 +159,11 @@ export function SearchView({ settings, accounts, movements, plan }: { settings: 
 
     <label className="bk-in relative block" style={{ ["--i" as string]: 1 } as CSSProperties}>
       <span className="sr-only">{s("title")}</span>
-      <svg className="pointer-events-none absolute start-4 top-1/2 -translate-y-1/2 text-foreground-muted" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" aria-hidden><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
+      <Icon name="magnifying-glass" size={18} className="pointer-events-none absolute start-4 top-1/2 -translate-y-1/2 text-foreground-muted" />
       <input type="search" enterKeyHint="search" value={filter.query} onChange={(event) => set({ query: event.target.value })} placeholder={s("placeholder")} maxLength={60}
         className="min-h-[54px] w-full rounded-[20px] border border-[#818cf8]/40 bg-surface ps-11 pe-12 text-[16px] font-medium text-foreground shadow-[0_0_0_4px_rgba(129,140,248,.1)] outline-none transition focus:border-[#818cf8] focus:shadow-[0_0_0_4px_rgba(129,140,248,.22)]" data-budget-search-input />
       {filter.query && <button type="button" onClick={() => set({ query: "" })} aria-label={s("clear")} className="absolute end-2.5 top-1/2 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-full bg-surface-muted text-foreground-muted" data-budget-search-clear>
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.8} strokeLinecap="round" aria-hidden><path d="M6 6l12 12M18 6L6 18" /></svg>
+        <Icon name="x" size={14} />
       </button>}
     </label>
 
@@ -188,7 +189,7 @@ export function SearchView({ settings, accounts, movements, plan }: { settings: 
         <span className="shrink-0 text-[11px] font-bold uppercase tracking-[.08em] text-foreground-muted">{s("mine")}</span>
         {saved.map((item) => <span key={item.name} className="flex shrink-0 items-center overflow-hidden rounded-full border border-[#a78bfa]/40 bg-[#a78bfa]/10">
           <button type="button" onClick={() => setFilter({ query: item.query, category: item.category, kind: item.kind, period: item.period, accountId: item.accountId && byId.has(item.accountId) ? item.accountId : null })} className="min-h-8 ps-3 pe-1.5 text-[12.5px] font-semibold" data-budget-saved-filter={item.name}>{item.name}</button>
-          <button type="button" onClick={() => writeSaved(saved.filter((other) => other.name !== item.name))} aria-label={s("removeSaved", { name: item.name })} className="grid h-8 w-7 place-items-center text-foreground-muted">×</button>
+          <button type="button" onClick={() => writeSaved(saved.filter((other) => other.name !== item.name))} aria-label={s("removeSaved", { name: item.name })} className="grid h-8 w-7 place-items-center text-foreground-muted"><Icon name="x" inline /></button>
         </span>)}
       </div>}
     </div>
@@ -223,7 +224,7 @@ export function SearchView({ settings, accounts, movements, plan }: { settings: 
     <div className="fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+76px)] z-30 mx-auto flex max-w-xl gap-2 px-4 md:bottom-6">
       <button type="button" onClick={saveFilter} disabled={!searching} className="bk-press min-h-[52px] flex-1 rounded-[18px] border border-border bg-surface text-sm font-extrabold shadow-lg disabled:opacity-40" data-budget-search-save>{s("save")}</button>
       <button type="button" onClick={() => setExporting(true)} disabled={!movements.length} className="bk-press flex min-h-[52px] flex-1 items-center justify-center gap-2 rounded-[18px] bg-foreground text-sm font-extrabold text-background shadow-lg disabled:opacity-40" data-budget-search-export>
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M12 4v11M7 10l5 5 5-5M5 20h14" /></svg>{s("export")}
+        <Icon name="download-simple" size={18} />{s("export")}
       </button>
     </div>
     {exporting && <ExportSheet movements={movements} accounts={accounts} settings={settings} filter={{ ...filter, query }} onClose={() => setExporting(false)} />}

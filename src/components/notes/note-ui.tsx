@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
 import { useLanguage } from "@/components/language-provider";
 import { checklistProgress, noteHeading, SUGGESTED_TAGS, type Note } from "@/lib/notes";
+import { Icon } from "@/components/ui/icon";
 
 /** A tag as shown: the suggested ones translated ("idee" → "idée"), the person's own as typed. */
 export function useTagLabel() {
@@ -27,16 +28,16 @@ export function useDayLabel(today: string) {
 }
 
 export function PinGlyph({ className = "" }: { className?: string }) {
-  return <svg className={className} width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden><path d="M15 3l6 6-3 1-4 4 1 5-2 2-4-4-5 5-1-1 5-5-4-4 2-2 5 1 4-4z" /></svg>;
+  return <Icon name="push-pin-fill" size={14} className={className} />;
 }
 
 export function SearchGlyph() {
-  return <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" aria-hidden><circle cx="11" cy="11" r="7" /><path d="M21 21l-4.3-4.3" /></svg>;
+  return <Icon name="magnifying-glass" size={18} />;
 }
 
 export function BackLink({ href, label }: { href: string; label: string }) {
   return <Link href={href} aria-label={label} className="grid h-11 w-11 shrink-0 place-items-center rounded-full border border-border bg-surface transition hover:bg-surface-muted" data-notes-back>
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" aria-hidden className="rtl:rotate-180"><path d="M15 5l-7 7 7 7" /></svg>
+    <Icon name="caret-left" size={16} className="rtl:rotate-180" />
   </Link>;
 }
 
@@ -62,7 +63,7 @@ export function NoteCard({ note, index = 0, pending = false, renderText, meta }:
     {note.title.trim() && note.body.trim() && <p className="mt-1 line-clamp-4 whitespace-pre-line text-[13px] leading-snug text-foreground-muted">{show(note.body.trim())}</p>}
     {progress && <div className="mt-1.5 space-y-1">
       {note.items.slice(0, 4).map((item) => <span key={item.id} className={`flex items-center gap-1.5 text-[12.5px] ${item.done ? "is-done" : ""}`}>
-        <span className={`nt-box !h-[14px] !w-[14px] !rounded-[4px] !border-[1.5px] text-[9px] ${item.done ? "is-done" : ""}`} aria-hidden>{item.done ? "✓" : ""}</span>
+        <span className={`nt-box !h-[14px] !w-[14px] !rounded-[4px] !border-[1.5px] text-[9px] ${item.done ? "is-done" : ""}`} aria-hidden>{item.done && <Icon name="check" />}</span>
         <span className="min-w-0 truncate"><span className="nt-strike">{show(item.text)}</span></span>
       </span>)}
       {note.items.length > 4 && <span className="block text-[11.5px] text-foreground-muted">+{note.items.length - 4}</span>}

@@ -17,6 +17,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { useLanguage } from "@/components/language-provider";
 import { parseMoodNote } from "@/lib/mood-tags";
 import { formatDay, localeOf, MOOD_COLOR, MOOD_EMOJI } from "./mood-scale";
+import { EmojiIcon, Icon } from "@/components/ui/icon";
 
 export type MoodDay = { date: string; mood: number; energy: number; notes: string | null };
 
@@ -57,7 +58,7 @@ export function MoodCalendar({ days, today }: { days: MoodDay[]; today: string }
             aria-label={t("mood.calendar.prevMonth")}
             className="grid h-11 w-11 place-items-center rounded-lg text-foreground-muted transition hover:bg-surface-muted rtl:rotate-180"
           >
-            ←
+            <Icon name="arrow-left" inline />
           </button>
           <p className="min-w-32 text-center text-sm font-medium first-letter:uppercase">{new Intl.DateTimeFormat(localeOf(language), { month: "long", year: "numeric" }).format(month)}</p>
           <button
@@ -67,7 +68,7 @@ export function MoodCalendar({ days, today }: { days: MoodDay[]; today: string }
             aria-label={t("mood.calendar.nextMonth")}
             className="grid h-11 w-11 place-items-center rounded-lg text-foreground-muted transition hover:bg-surface-muted disabled:opacity-30 rtl:rotate-180"
           >
-            →
+            <Icon name="arrow-right" inline />
           </button>
         </div>
       </div>
@@ -103,7 +104,7 @@ export function MoodCalendar({ days, today }: { days: MoodDay[]; today: string }
               }}
             >
               <span className="text-foreground-muted">{format(day, "d")}</span>
-              {entry && <span className="text-base leading-none">{EMOJI[entry.mood]}</span>}
+              {entry && <EmojiIcon emoji={EMOJI[entry.mood]} color={SCORE_COLOR[entry.mood]} size={18} />}
             </button>
           );
         })}
@@ -113,7 +114,7 @@ export function MoodCalendar({ days, today }: { days: MoodDay[]; today: string }
         {[1, 2, 3, 4, 5].map((s) => (
           <span key={s} className="flex items-center gap-1">
             <span className="h-2 w-2 rounded-full" style={{ background: SCORE_COLOR[s] }} />
-            {EMOJI[s]} {s}
+            <EmojiIcon emoji={EMOJI[s]} color={SCORE_COLOR[s]} size={14} /> {s}
           </span>
         ))}
       </div>
@@ -132,7 +133,7 @@ export function MoodCalendar({ days, today }: { days: MoodDay[]; today: string }
           </p>
           {detail ? (
             <p className="mt-1">
-              <span className="mr-1.5 text-lg">{EMOJI[detail.mood]}</span>
+              <EmojiIcon emoji={EMOJI[detail.mood]} color={SCORE_COLOR[detail.mood]} size={20} inline className="me-1.5" />
               {t("mood.calendar.moodLabel")} <strong>{detail.mood}/5</strong> · {t("mood.calendar.energyLabel")}{" "}
               <strong>{detail.energy}/5</strong>
               {detail.notes && (

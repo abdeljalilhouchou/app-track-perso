@@ -9,6 +9,7 @@ import { SportIcon } from "@/components/sport/ui/sport-icons";
 import { categoryColor, currentSetIndex, nextOpenItem, sessionTotals, setLabel } from "@/lib/calisthenics/focus";
 import type { CalisthenicsExercise } from "@/types/database";
 import type { DraftItem, DraftSet } from "./cali-types";
+import { Icon } from "@/components/ui/icon";
 
 const REST_OPTIONS = [60, 90, 120, 180];
 const VIOLET_INK = "#1a1033";
@@ -159,7 +160,7 @@ export function CaliFocus({ items, setItems, exercisesById, name, startedAt, las
         <ol aria-label={v("sets")} className="grid gap-1.5 px-4 pt-3" style={{ gridTemplateColumns: `repeat(${Math.min(4, Math.max(1, item.sets.length))}, minmax(0, 1fr))` }} data-focus-sets>
           {item.sets.map((value, i) => {
             if (value.done) return <li key={value.key}><button type="button" onClick={() => setItems((rows) => rows.map((row) => (row.key !== item.key ? row : { ...row, sets: row.sets.map((s, j) => (j === i ? { ...s, done: false } : s)) })))} aria-label={v("setDone", { n: i + 1, value: setLabel(value, units) })} className="flex min-h-12 w-full flex-col items-center justify-center rounded-2xl px-1" style={{ background: "color-mix(in srgb, var(--habit) 18%, var(--surface))" }} data-set-state="done">
-              <span className="text-[10px] font-bold uppercase" style={{ color: "color-mix(in srgb, var(--habit) 70%, var(--foreground))" }}>✓ {v("setLabel", { n: i + 1 })}</span>
+              <span className="text-[10px] font-bold uppercase" style={{ color: "color-mix(in srgb, var(--habit) 70%, var(--foreground))" }}><Icon name="check" inline /> {v("setLabel", { n: i + 1 })}</span>
               <bdi className="text-[13px] font-extrabold tabular-nums">{value.mode === "hold" ? `${value.holdSeconds ?? 0} ${units.seconds}` : `${value.reps ?? 0} ${units.reps}`}</bdi>
             </button></li>;
             const current = i === setIndex;
@@ -206,9 +207,9 @@ export function CaliFocus({ items, setItems, exercisesById, name, startedAt, las
               {(["bodyweight", "weighted", "assisted"] as const).map((mode) => <button key={mode} type="button" role="radio" aria-checked={loadMode(set) === mode} onClick={() => setLoad(mode)} className="min-h-10 rounded-xl px-1 text-[13px] font-semibold" style={loadMode(set) === mode ? { background: "var(--surface)", color: "var(--foreground)" } : { color: "var(--foreground-muted)" }}>{v(mode)}</button>)}
             </div>
             {loadMode(set) !== "bodyweight" && <div className="flex items-center justify-between gap-2">
-              <button type="button" onClick={() => stepLoad(-2.5)} aria-label={v("removeKg")} className="h-11 w-12 rounded-xl bg-surface text-base font-bold">−</button>
+              <button type="button" onClick={() => stepLoad(-2.5)} aria-label={v("removeKg")} className="h-11 w-12 rounded-xl bg-surface text-base font-bold"><Icon name="minus" inline /></button>
               <bdi className="text-[22px] font-extrabold tabular-nums">{loadMode(set) === "weighted" ? `+${n.format(set.addedWeightKg ?? 0)} kg` : `−${n.format(set.assistanceKg ?? 0)} kg`}</bdi>
-              <button type="button" onClick={() => stepLoad(2.5)} aria-label={v("addKg")} className="h-11 w-12 rounded-xl bg-surface text-base font-bold">+</button>
+              <button type="button" onClick={() => stepLoad(2.5)} aria-label={v("addKg")} className="h-11 w-12 rounded-xl bg-surface text-base font-bold"><Icon name="plus" inline /></button>
             </div>}
             <label className="block"><span className="sr-only">{v("variation")}</span><input value={set.variation} maxLength={80} onChange={(event) => patchSet({ variation: event.target.value })} placeholder={`${v("variation")} · ${v("variationPlaceholder")}`} className="h-10 w-full rounded-xl border border-border bg-surface px-3 text-[13px] outline-none focus:border-sport" /></label>
           </div>

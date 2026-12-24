@@ -18,6 +18,7 @@ import { mediaExperienceId } from "@/lib/exercises/media-experience";
 import { EXERCISE_MEDIA_EQUIPMENT } from "@/lib/exercises/media-thumbnails";
 import { detectRecords, type ExerciseSummary } from "@/lib/strength-stats";
 import { currentSetIndex, musclesWorked, nextOpenExercise, nextTarget, platesPerSide, stepValue, toNumber, usesBarbell } from "@/lib/strength-focus";
+import { Icon } from "@/components/ui/icon";
 
 export const DRAFT_KEY = "strength-draft-v1";
 export const DRAFT_EVENT = "strength-draft-change";
@@ -395,7 +396,7 @@ export function SessionLogger({
               const isRecord = set.done && priorMax !== null && weight > priorMax;
               if (set.done) {
                 return <li key={i}><button type="button" onClick={() => reopenSet(i)} aria-label={f("setDone", { n: i + 1, value: formatSet(weight, toNumber(set.reps)) })} className="flex min-h-12 w-full flex-col items-center justify-center rounded-2xl bg-sport-soft px-1" data-set-state="done">
-                  <span className="text-[10px] font-bold uppercase" style={{ color: isRecord ? "var(--mood)" : "color-mix(in srgb, var(--sport) 62%, var(--foreground))" }}>{isRecord ? `★ ${f("record")}` : `✓ ${f("setLabel", { n: i + 1 })}`}</span>
+                  <span className="text-[10px] font-bold uppercase" style={{ color: isRecord ? "var(--mood)" : "color-mix(in srgb, var(--sport) 62%, var(--foreground))" }}><Icon name={isRecord ? "star-fill" : "check"} inline /> {isRecord ? f("record") : f("setLabel", { n: i + 1 })}</span>
                   <bdi className="text-[13px] font-extrabold tabular-nums">{formatSet(weight, toNumber(set.reps))}</bdi>
                 </button></li>;
               }
@@ -604,7 +605,7 @@ function FinishView({ draft, f, n, muscleLabel, duration, durationInput, suggest
       ))}
     </dl>
     {records.length > 0 && <section className="space-y-2.5 rounded-[22px] border-[1.5px] p-4" style={{ borderColor: "color-mix(in srgb, var(--mood) 40%, var(--border))", background: "color-mix(in srgb, var(--mood) 8%, var(--surface))" }} data-focus-records>
-      <h3 className="text-[15px] font-bold" style={{ color: "color-mix(in srgb, var(--mood) 70%, var(--foreground))" }}>★ {f("records", { count: n.format(records.length) })}</h3>
+      <h3 className="text-[15px] font-bold" style={{ color: "color-mix(in srgb, var(--mood) 70%, var(--foreground))" }}><Icon name="star-fill" inline /> {f("records", { count: n.format(records.length) })}</h3>
       {records.map((record) => <p key={`${record.name}-${record.kind}`} className="flex justify-between gap-3 text-sm"><span className="min-w-0 truncate">{record.name}</span><bdi className="shrink-0 font-bold">{record.kind === "1RM" ? `1RM ${record.value}` : record.value}</bdi></p>)}
     </section>}
     {worked.length > 0 && <section className="space-y-2.5">

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
+import { Icon } from "@/components/ui/icon";
 
 const HINT_KEY = "track-perso:pwa-hint-dismissed";
 const TEXT = {
@@ -54,10 +55,10 @@ export function PwaRegister() {
       <p className="text-sm font-bold">{text.title}</p>
       <p className="mt-0.5 text-[13px] leading-snug text-foreground-muted">
         {text.before}{" "}
-        <svg aria-hidden viewBox="0 0 24 24" className="inline h-4 w-4 align-[-3px]" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ color: "var(--accent)" }}><path d="M12 15V3M8 7l4-4 4 4" /><path d="M7 10H5v11h14V10h-2" /></svg>{" "}
+        <Icon name="export" className="inline h-4 w-4 align-[-3px]" style={{ color: "var(--accent)" }} />{" "}
         <strong className="font-semibold text-foreground">{text.share}</strong>, {text.after}
       </p>
     </div>
-    <button type="button" onClick={dismiss} aria-label={text.close} className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-foreground-muted hover:bg-surface-muted">✕</button>
+    <button type="button" onClick={dismiss} aria-label={text.close} className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-foreground-muted hover:bg-surface-muted"><Icon name="x" inline /></button>
   </div>;
 }

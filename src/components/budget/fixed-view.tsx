@@ -14,6 +14,7 @@ import { balances as computeBalances, EXPENSE_CATEGORIES, formatMoney, parseAmou
 import { fixedOfMonth, fixedPerYear, freeToSpend, type FixedItem, type FixedStatus } from "@/lib/budget-more";
 import type { IncomeTemplate } from "@/lib/budget-plan";
 import type { PlanData } from "@/lib/budget-data";
+import { Icon } from "@/components/ui/icon";
 
 export const FIXED_STATUS_COLOR: Record<FixedStatus, string> = { paid: "#34d399", late: "#fb7185", due: "#facc15", upcoming: "#818cf8", nodate: "#94a3b8" };
 /** The same status as text: darker in light mode so it stays readable on white. */
@@ -153,14 +154,14 @@ export function FixedView({ settings, accounts, movements, plan, serverToday }: 
     <MoreHeader title={f("title")} subtitle={f("subtitle")} right={<span className="flex items-center gap-2">
       <EyeButton hidden={hidden} onToggle={toggleHidden} />
       <button type="button" disabled={!accounts.length} onClick={() => setSheet("new")} aria-label={f("sheet.newTitle")} className="bk-press grid h-11 w-11 place-items-center rounded-full bg-foreground text-background disabled:opacity-50" data-budget-fixed-new>
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.6} strokeLinecap="round" aria-hidden><path d="M12 5v14M5 12h14" /></svg>
+        <Icon name="plus" size={20} />
       </button>
     </span>} />
 
     {data.count === 0
       ? <section className="bk-in rounded-[24px] border border-dashed border-border bg-surface p-6 text-center" style={{ ["--i" as string]: 1 } as CSSProperties} data-budget-fixed-empty>
           <span className="bk-pop-in mx-auto mb-3 grid h-16 w-16 place-items-center rounded-[22px] bg-[#facc15]/15 text-[var(--bk-warn)]" aria-hidden>
-            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><path d="M6 2h12v20l-3-2-3 2-3-2-3 2z" /><path d="M9 7h6M9 11h6M9 15h3" /></svg>
+            <Icon name="receipt" size={30} />
           </span>
           <h2 className="text-lg font-bold">{f("none")}</h2>
           <p className="mx-auto mt-1.5 max-w-sm text-sm text-foreground-muted">{f("noneHint")}</p>
@@ -211,7 +212,7 @@ export function FixedView({ settings, accounts, movements, plan, serverToday }: 
               return <li key={item.template.id} className="bk-in relative flex items-center gap-3 py-1.5" style={{ ["--i" as string]: index + 4 } as CSSProperties} data-budget-fixed-row={item.template.id} data-status={item.status}>
                 <span className={`bk-tl-dot relative z-[1] grid h-10 w-10 shrink-0 place-items-center rounded-full border-2 bg-surface ${item.status === "late" ? "bk-late" : ""}`} style={{ ["--i" as string]: index, borderColor: color } as CSSProperties} aria-hidden>
                   {item.status === "paid"
-                    ? <svg className="bk-paid-in" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={3} strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+                    ? <Icon name="check" size={18} color={color} className="bk-paid-in" />
                     : <span className="text-[13px] font-black tabular-nums" style={{ color: FIXED_STATUS_TEXT[item.status] }}>{item.date ? Number(item.date.slice(8, 10)) : "·"}</span>}
                 </span>
                 <button type="button" onClick={() => setSheet(item.template)} className={`flex min-w-0 flex-1 items-center gap-3 rounded-2xl px-2 py-2 text-start transition hover:bg-surface-muted ${item.status === "due" ? "bk-due-glow" : ""}`} data-budget-fixed-edit={item.template.id}>
@@ -229,7 +230,7 @@ export function FixedView({ settings, accounts, movements, plan, serverToday }: 
                 </button>
                 {canPay && (item.status === "due" || item.status === "late") && <button type="button" onClick={() => setPaying(item.template)} className="bk-press min-h-10 shrink-0 rounded-xl px-3 text-[13px] font-extrabold text-[#1a1405]" style={{ background: "linear-gradient(135deg, #fde047, #f59e0b)" }} data-budget-fixed-pay={item.template.id}>{f("pay")}</button>}
                 {canPay && item.status !== "due" && item.status !== "late" && <button type="button" onClick={() => setPaying(item.template)} aria-label={`${f("pay")} · ${item.template.name}`} className="bk-press grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-border text-foreground-muted" data-budget-fixed-pay={item.template.id}>
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+                  <Icon name="check" size={16} />
                 </button>}
                 {item.status === "paid" && <span className="w-10 shrink-0" aria-hidden />}
               </li>;
@@ -239,7 +240,7 @@ export function FixedView({ settings, accounts, movements, plan, serverToday }: 
 
         {perYear > 0 && <section className="bk-in flex gap-3 rounded-[20px] border border-[#a78bfa]/30 bg-[#a78bfa]/10 p-3.5" style={{ ["--i" as string]: 5 } as CSSProperties} data-budget-fixed-year>
           <span className="bk-shake grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[#a78bfa]/20 text-[#8b5cf6]" aria-hidden>
-            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1" /></svg>
+            <Icon name="sparkle" size={19} />
           </span>
           <p className="text-[13.5px] leading-snug"><Amount hidden={hidden}>{f("perYear", { value: money(perYear) })}</Amount> <span className="text-foreground-muted">{f("perYearHint")}</span></p>
         </section>}

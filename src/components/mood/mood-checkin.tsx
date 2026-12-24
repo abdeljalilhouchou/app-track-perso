@@ -11,6 +11,7 @@ import { composeMoodNote, MOOD_TAGS, parseMoodNote, type MoodTag } from "@/lib/m
 import { formatDay } from "./mood-scale";
 import { ParticleMood, particleColor } from "./particle-mood";
 import { HOLO_MOODS } from "@/lib/holo-face";
+import { Icon } from "@/components/ui/icon";
 
 export type CheckinEntry = { mood_score: number; energy_level: number; notes: string | null } | null;
 
@@ -184,7 +185,7 @@ function CheckinForm({ date, existing, onSaved }: { date: string; existing: Chec
                 className={`min-h-10 rounded-full border px-3.5 text-sm transition-colors ${on ? "border-mood bg-mood-soft font-semibold" : "border-border text-foreground-muted hover:text-foreground"}`}
                 data-mood-tag={tag}
               >
-                {on && <span aria-hidden>✓ </span>}{t(`mood.v2.tags.${tag}`)}
+                {on && <><Icon name="check" inline /> </>}{t(`mood.v2.tags.${tag}`)}
               </button>
             );
           })}

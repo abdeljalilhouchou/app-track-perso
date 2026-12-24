@@ -35,11 +35,11 @@ export async function checkMusculation({ send, evaluate, navigatePage, ready, un
   await size(390); await go();
   await until(() => evaluate("!!document.querySelector('[data-session-hero]')"), "session hero");
   assert.equal(await evaluate("document.querySelectorAll('[data-program-strip] li').length"), 3, "three program sessions");
-  assert.ok(await evaluate("document.querySelector('[data-session-hero]').innerText.includes('Dos & Biceps') && /Séance du jour/i.test(document.querySelector('[data-session-hero]').innerText)"), "the program's next session is shown");
+  assert.ok(await evaluate("document.querySelector('[data-session-hero]').innerText.includes('Jambes') && /Séance du jour/i.test(document.querySelector('[data-session-hero]').innerText)"), "the program's next session is shown (the back was worked today)");
   await evaluate("document.querySelectorAll('[data-program-strip] button')[0].click()");
   await until(() => evaluate("document.querySelector('#session-of-day').textContent.includes('Pectoraux')"), "pick the session done last week");
   const firstRow = await evaluate("document.querySelector('[data-hero-exercise]').innerText.replace(/\\s+/g, ' ')");
-  assert.ok(firstRow.includes("60 kg") && firstRow.includes("↑ 62,5 kg"), `last load and today's aim (${firstRow})`);
+  assert.ok(firstRow.includes("60 kg") && firstRow.includes("62,5 kg"), `last load and today's aim (${firstRow})`);
   assert.ok(await evaluate("/Dernière fois/.test(document.querySelector('[data-session-hero]').innerText)"), "last time line");
 
 
@@ -160,7 +160,7 @@ export async function checkMusculation({ send, evaluate, navigatePage, ready, un
   await evaluate("document.getElementById('sport-tab-program').click()");
   await until(() => evaluate("!!document.querySelector('[data-program-manager]')"), "program view");
   assert.equal(await evaluate("document.querySelectorAll('[data-template-card]').length"), 3);
-  assert.ok(await evaluate("document.querySelector('[data-program-manager]').innerText.includes('Suivant : Dos & Biceps')"), "next session named");
+  assert.ok(await evaluate("document.querySelector('[data-program-manager]').innerText.includes('Suivant : Jambes')"), "next session named");
   assert.ok(await evaluate("document.querySelectorAll('[data-program-balance] li').length >= 5"), "balance per muscle");
   assert.ok(await evaluate("!document.querySelector('[data-program-manager] [data-exercise-thumbnail], [data-program-manager] .exercise-guide-button')"), "plain exercise rows");
   await noOverflow("program 390");

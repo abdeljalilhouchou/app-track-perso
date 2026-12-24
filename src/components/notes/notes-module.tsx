@@ -7,6 +7,7 @@ import { useLanguage } from "@/components/language-provider";
 import { useToast } from "@/components/toast/toast-provider";
 import { setNotesEnabled } from "@/lib/actions/notes";
 import { useOnline } from "@/lib/offline/outbox";
+import { Icon } from "@/components/ui/icon";
 
 /** Profile > My modules: Notes on or off. Off hides it; the notes are kept. */
 export function NotesModule({ enabled, available }: { enabled: boolean; available: boolean }) {
@@ -34,7 +35,7 @@ export function NotesModule({ enabled, available }: { enabled: boolean; availabl
   return <section className="overflow-hidden rounded-[24px] border border-border bg-surface" data-notes-module>
     <div className="flex items-center gap-3 p-4">
       <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl text-white" style={{ background: "linear-gradient(135deg, #38bdf8, #0284c7)" }} aria-hidden>
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z" /><path d="M13.5 6.5l4 4" /></svg>
+        <Icon name="note-pencil" size={24} />
       </span>
       <div className="min-w-0 flex-1">
         <p className="font-semibold">{m("name")}</p>

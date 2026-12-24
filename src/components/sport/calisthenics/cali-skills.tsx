@@ -8,6 +8,7 @@ import { SkillRing } from "./cali-before";
 import { HoldTimer } from "./hold-timer";
 import { SkillStepDetails } from "./skill-step-details";
 import { ConfettiBurst } from "@/components/ui/confetti-burst";
+import { Icon } from "@/components/ui/icon";
 
 type Skill = CalisthenicsData["skills"][number];
 const VIOLET_INK = "#1a1033";
@@ -83,7 +84,7 @@ export function CaliSkills({ skills, busy, onEdit, onDelete, onAdvance, onHold, 
         </div>
         <span role="progressbar" aria-label={w("goal.title")} aria-valuemin={0} aria-valuemax={progress.goal} aria-valuenow={Math.min(progress.best, progress.goal)} className="block h-2.5 overflow-hidden rounded-full bg-surface-muted"><span className="block h-full rounded-full" style={{ width: `${Math.min(100, (progress.best / progress.goal) * 100)}%`, background: progress.best >= progress.goal ? "var(--sport)" : "var(--habit)" }} /></span>
         <div className="flex items-center gap-2.5" data-cali-goal-days={progress.days}>
-          <span aria-hidden className="flex gap-1">{Array.from({ length: GOAL_DAYS }, (_, day) => <span key={day} className="grid h-5 w-5 place-items-center rounded-full text-[11px] font-extrabold" style={day < progress.days ? { background: "var(--sport)", color: "#062016" } : { border: "1.5px solid var(--border)" }}>{day < progress.days ? "✓" : ""}</span>)}</span>
+          <span aria-hidden className="flex gap-1">{Array.from({ length: GOAL_DAYS }, (_, day) => <span key={day} className="grid h-5 w-5 place-items-center rounded-full text-[11px] font-extrabold" style={day < progress.days ? { background: "var(--sport)", color: "#062016" } : { border: "1.5px solid var(--border)" }}>{day < progress.days && <Icon name="check" />}</span>)}</span>
           <span className="text-xs text-foreground-muted">{progress.mastered ? w("goal.mastered") : w("goal.days", { done: progress.days, total: GOAL_DAYS })}</span>
         </div>
       </div>
@@ -110,7 +111,7 @@ export function CaliSkills({ skills, busy, onEdit, onDelete, onAdvance, onHold, 
           const open = openStep === undefined ? index === current - 1 : openStep === index;
           return <li key={`${step}-${index}`} data-state={state} aria-current={index === current - 1 ? "step" : undefined} className="flex gap-3">
             <span className="flex flex-col items-center">
-              <span aria-hidden className="grid h-7 w-7 shrink-0 place-items-center rounded-full text-xs font-extrabold" style={state === "done" ? { background: "var(--habit)", color: VIOLET_INK } : state === "current" ? { background: "var(--sport)", color: "#062016", boxShadow: "0 0 0 4px color-mix(in srgb, var(--sport) 22%, transparent)" } : { border: "1.5px solid var(--border)", color: "var(--foreground-muted)" }}>{state === "done" ? "✓" : index + 1}</span>
+              <span aria-hidden className="grid h-7 w-7 shrink-0 place-items-center rounded-full text-xs font-extrabold" style={state === "done" ? { background: "var(--habit)", color: VIOLET_INK } : state === "current" ? { background: "var(--sport)", color: "#062016", boxShadow: "0 0 0 4px color-mix(in srgb, var(--sport) 22%, transparent)" } : { border: "1.5px solid var(--border)", color: "var(--foreground-muted)" }}>{state === "done" ? <Icon name="check" /> : index + 1}</span>
               {!last && <span aria-hidden className="my-0.5 w-0.5 flex-1" style={{ minHeight: 14, background: state === "done" ? "var(--habit)" : "var(--border)" }} />}
             </span>
             <div className="min-w-0 flex-1 pb-3.5">
@@ -121,7 +122,7 @@ export function CaliSkills({ skills, busy, onEdit, onDelete, onAdvance, onHold, 
                 {[w("goal.step", { value: unit(own.goal) }), own.best > 0 ? v("bestResult", { value: unit(own.best) }) : null].filter(Boolean).join(" · ")}
               </span>
               </span>
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden className={`shrink-0 text-foreground-muted transition-transform motion-reduce:transition-none ${open ? "rotate-180" : ""}`}><path d="M6 9l6 6 6-6" /></svg>
+              <Icon name="caret-down" size={16} className={`shrink-0 text-foreground-muted transition-transform motion-reduce:transition-none ${open ? "rotate-180" : ""}`} />
               </button>
               {open && <SkillStepDetails key={`${skill.id}-${index}`} skill={skill} index={index} goal={own.goal} unit={unit} busy={busy} onDeleteLog={onDeleteLog} />}
             </div>

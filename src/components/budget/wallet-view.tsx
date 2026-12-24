@@ -21,6 +21,7 @@ import {
   applyOrder, balances as computeBalances, CURRENCIES, moveItem, formatMoney, monthFlows, monthOf, movementsOf, sortMovements, totalIn,
   type Account, type BudgetSettings, type Currency, type Movement, type MovementKind,
 } from "@/lib/budget";
+import { Icon, type IconName } from "@/components/ui/icon";
 
 const CARD = 216;
 const STEP = 40;
@@ -28,10 +29,10 @@ const TUCK = 16;
 
 /** The Budget tools under the month: fixed expenses, loans, links with the other modules, the monthly recap. */
 const TOOLS = [
-  { key: "fixed", href: "/budget/fixes", color: "#facc15", path: "M6 2h12v20l-3-2-3 2-3-2-3 2zM9 7h6M9 11h6" },
-  { key: "loans", href: "/budget/prets", color: "#34d399", path: "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" },
-  { key: "links", href: "/budget/liens", color: "#f472b6", path: "M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" },
-  { key: "recap", href: "/budget/bilan", color: "#a78bfa", path: "M12 3l1.9 5.8H20l-4.9 3.6 1.9 5.8-5-3.6-5 3.6 1.9-5.8L4 8.8h6.1z" },
+  { key: "fixed", href: "/budget/fixes", color: "#facc15", icon: "receipt" },
+  { key: "loans", href: "/budget/prets", color: "#34d399", icon: "hand-coins" },
+  { key: "links", href: "/budget/liens", color: "#f472b6", icon: "link" },
+  { key: "recap", href: "/budget/bilan", color: "#a78bfa", icon: "sparkle" },
 ] as const;
 
 /** Digits that roll into place, like a counter. Anything that is not a digit stays as it is. */
@@ -54,17 +55,14 @@ export function EyeButton({ hidden, onToggle }: { hidden: boolean; onToggle: () 
   const { t } = useLanguage();
   return <button type="button" onClick={onToggle} aria-pressed={hidden} aria-label={t(hidden ? "budget.home.show" : "budget.home.hide")}
     className="grid h-11 w-11 place-items-center rounded-full border border-border bg-surface text-foreground-muted transition hover:text-foreground" data-budget-eye>
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-      {hidden ? <><path d="M3 3l18 18M10.6 6.1A9.8 9.8 0 0 1 12 6c5.5 0 9 6 9 6a16 16 0 0 1-3 3.6M6.6 6.6C4.3 8.1 3 12 3 12s3.5 6 9 6a9 9 0 0 0 4.4-1.1" /><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2" /></>
-        : <><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></>}
-    </svg>
+    <Icon name={hidden ? "eye-slash" : "eye"} size={22} />
   </button>;
 }
 
-const ACTIONS: { kind: MovementKind; color: string; path: string }[] = [
-  { kind: "expense", color: "#fb7185", path: "M12 5v14M6 13l6 6 6-6" },
-  { kind: "income", color: "#34d399", path: "M12 19V5M6 11l6-6 6 6" },
-  { kind: "transfer", color: "#60a5fa", path: "M4 8h14l-3-3M20 16H6l3 3" },
+const ACTIONS: { kind: MovementKind; color: string; icon: IconName }[] = [
+  { kind: "expense", color: "#fb7185", icon: "arrow-down" },
+  { kind: "income", color: "#34d399", icon: "arrow-up" },
+  { kind: "transfer", color: "#60a5fa", icon: "arrows-left-right" },
 ];
 
 /** The Budget home: the total, the pile of cards (one opens with an animation), quick actions and the latest movements. */
@@ -213,13 +211,13 @@ export function WalletView({ settings, accounts: serverAccounts, movements, plan
     <div className="flex items-center justify-between gap-3">
       {open
         ? <button type="button" onClick={() => setOpenId(null)} className="-ms-2 inline-flex min-h-11 items-center gap-1.5 rounded-xl px-2 text-[15px] font-semibold text-accent" data-budget-close-card>
-            <span aria-hidden className="rtl:rotate-180">‹</span>{t("budget.wallet")}
+            <Icon name="caret-left" inline className="rtl:rotate-180" />{t("budget.wallet")}
           </button>
         : <h1 className="text-2xl font-semibold tracking-tight">{t("budget.title")}</h1>}
       {open && <h1 className="sr-only">{t("budget.title")}</h1>}
       <span className="flex items-center gap-2">
         {!open && accounts.length > 0 && <Link href="/budget/recherche" aria-label={t("budgetMore.tools.search")} className="grid h-11 w-11 place-items-center rounded-full border border-border bg-surface text-foreground-muted transition hover:text-foreground" data-budget-search-entry>
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" aria-hidden><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
+          <Icon name="magnifying-glass" size={18} />
         </Link>}
         {!open && accounts.length > 1 && <button type="button" onClick={() => setReordering(true)} className="min-h-9 rounded-full border border-border bg-surface px-3 text-[12.5px] font-semibold text-foreground transition hover:bg-surface-muted" data-budget-reorder>{t("budget.order.reorder")}</button>}
         <EyeButton hidden={hidden} onToggle={toggleHidden} />
@@ -252,22 +250,22 @@ export function WalletView({ settings, accounts: serverAccounts, movements, plan
         </section>
 
         <nav aria-label={t("budget.title")} className="grid grid-cols-4 gap-2" data-budget-actions>
-          {ACTIONS.map(({ kind, color, path }, index) => <button key={kind} type="button" tabIndex={open ? -1 : 0} disabled={!accounts.length || (kind === "transfer" && accounts.length < 2)}
+          {ACTIONS.map(({ kind, color, icon }, index) => <button key={kind} type="button" tabIndex={open ? -1 : 0} disabled={!accounts.length || (kind === "transfer" && accounts.length < 2)}
             onClick={() => setSheet({ kind })} className="bk-press flex flex-col items-center gap-1.5 text-xs font-medium text-foreground disabled:opacity-40" data-budget-action={kind}>
             <span className="bk-pop-in grid h-[52px] w-[52px] place-items-center rounded-[18px]" style={{ ["--i" as string]: index, background: `color-mix(in srgb, ${color} 14%, transparent)`, border: `1px solid color-mix(in srgb, ${color} 32%, transparent)` } as CSSProperties}>
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={path} /></svg>
+              <Icon name={icon} size={22} color={color} />
             </span>{t(`budget.quick.${kind}`)}
           </button>)}
           <Link href="/budget/nouveau-compte" tabIndex={open ? -1 : 0} className="bk-press flex flex-col items-center gap-1.5 text-xs font-medium text-foreground" data-budget-action="account">
             <span className="bk-pop-in grid h-[52px] w-[52px] place-items-center rounded-[18px] border border-border bg-surface" style={{ ["--i" as string]: 3 } as CSSProperties}>
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" aria-hidden><rect x="3" y="6" width="18" height="12" rx="2.5" /><path d="M12 9v6M9 12h6" /></svg>
+              <Icon name="credit-card" size={22} />
             </span>{t("budget.home.addAccount")}
           </Link>
         </nav>
 
         {expected.map((template) => <div key={template.id} className="bk-in flex items-center gap-3 rounded-2xl border border-[#fbbf24]/35 bg-[#fbbf24]/10 p-3" data-budget-expected={template.id}>
           <span className="bk-shake grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#fbbf24]/20 text-[#d97706]" aria-hidden>
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>
+            <Icon name="clock" size={20} />
           </span>
           <span className="min-w-0 flex-1"><span className="block truncate text-sm font-bold">{t("budgetPlan.template.expectedBanner", { name: template.name })}</span>
             {template.amount !== null && <Amount hidden={hidden} className="block text-xs text-foreground-muted">{formatMoney(template.amount, accounts.find((account) => account.id === template.account_id)?.currency ?? settings.currency, language)}</Amount>}</span>
@@ -276,7 +274,7 @@ export function WalletView({ settings, accounts: serverAccounts, movements, plan
 
         {fixedDue.filter((item) => !laterIds.includes(item.template.id)).slice(0, 2).map((item) => <div key={item.template.id} className="bk-in bk-due-glow flex items-center gap-3 rounded-2xl border border-[#facc15]/35 bg-[#facc15]/10 p-3" data-budget-fixed-due={item.template.id}>
           <span className="bk-shake grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#facc15]/20 text-[#ca8a04]" aria-hidden>
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round"><path d="M6 2h12v20l-3-2-3 2-3-2-3 2z" /><path d="M9 7h6M9 11h6" /></svg>
+            <Icon name="receipt" size={20} />
           </span>
           <span className="min-w-0 flex-1"><span className="block truncate text-sm font-bold">{item.template.name}</span>
             <span className="block truncate text-xs text-foreground-muted"><span className={`font-semibold ${item.status === "late" ? "bk-out-text" : "bk-warn-text"}`}>{t(`budgetMore.fixed.status.${item.status === "late" ? "late" : "due"}`)}</span>
@@ -295,13 +293,13 @@ export function WalletView({ settings, accounts: serverAccounts, movements, plan
             <span className="block truncate text-xs text-foreground-muted">{rows.length > 0 ? t("budgetPlan.month.entryText", { share: `${Math.round(totals.share * 100)} %` }) : t("budgetPlan.month.entryNone")}</span>
           </span>
           {rows.length > 0 && <Amount hidden={hidden} className="shrink-0 text-end text-sm font-bold">{formatMoney(totals.left, settings.currency, language, { decimals: false })}</Amount>}
-          <span aria-hidden className="text-foreground-muted rtl:rotate-180">›</span>
+          <Icon name="caret-right" inline className="text-foreground-muted rtl:rotate-180" />
         </Link>}
         <Link href="/budget/statistiques" tabIndex={open ? -1 : 0} aria-label={`${t("budget.stats.entry")} · ${t("budget.stats.entryHint")}`}
           className={`bk-in flex shrink-0 items-center rounded-[22px] border border-border bg-surface transition hover:bg-surface-muted ${plan ? "w-[86px] flex-col justify-center gap-1.5 p-2.5" : "flex-1 gap-3.5 p-3.5"}`} style={{ ["--i" as string]: 3 } as CSSProperties} data-budget-stats-entry>
           <span className="grid h-[38px] w-[38px] shrink-0 place-items-center rounded-full" style={{ background: "conic-gradient(#a78bfa 0 34%, #f59e0b 34% 55%, #f87171 55% 70%, #38bdf8 70% 82%, #e879f9 82% 100%)" }} aria-hidden>
             <span className="grid h-[27px] w-[27px] place-items-center rounded-full bg-surface">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2" /></svg>
+              <Icon name="chart-bar" size={16} />
             </span>
           </span>
           {plan ? <span className="text-[11.5px] font-bold" aria-hidden>{t("budget.stats.short")}</span>
@@ -310,9 +308,9 @@ export function WalletView({ settings, accounts: serverAccounts, movements, plan
         </div>}
         {alerts[0] && <Link href="/budget/mois" tabIndex={open ? -1 : 0} className="block" data-budget-wallet-alert><AlertCard alert={alerts[0]} currency={settings.currency} hidden={hidden} /></Link>}
         {accounts.length > 0 && <nav aria-label={t("budgetMore.tools.title")} className="grid grid-cols-4 gap-2" data-budget-tools>
-          {TOOLS.map(({ key, href, color, path }, index) => <Link key={key} href={href} tabIndex={open ? -1 : 0} className="bk-in bk-press flex flex-col items-center gap-1.5 rounded-[20px] border border-border bg-surface px-1 py-3 text-[12px] font-semibold transition hover:bg-surface-muted" style={{ ["--i" as string]: index + 3 } as CSSProperties} data-budget-tool={key}>
+          {TOOLS.map(({ key, href, color, icon }, index) => <Link key={key} href={href} tabIndex={open ? -1 : 0} className="bk-in bk-press flex flex-col items-center gap-1.5 rounded-[20px] border border-border bg-surface px-1 py-3 text-[12px] font-semibold transition hover:bg-surface-muted" style={{ ["--i" as string]: index + 3 } as CSSProperties} data-budget-tool={key}>
             <span className="bk-pop-in grid h-10 w-10 place-items-center rounded-[14px]" style={{ ["--i" as string]: index + 4, background: `color-mix(in srgb, ${color} 15%, transparent)` } as CSSProperties} aria-hidden>
-              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round"><path d={path} /></svg>
+              <Icon name={icon} size={21} color={color} />
             </span>{t(`budgetMore.tools.${key}`)}
           </Link>)}
         </nav>}
@@ -350,10 +348,10 @@ export function WalletView({ settings, accounts: serverAccounts, movements, plan
                 ? <Link href={`/budget/compte/${open.id}`} className="bk-press grid min-h-12 place-items-center rounded-2xl border border-border bg-surface text-sm font-bold" data-budget-panel-details>{t("budget.open.details")}</Link>
                 : <button type="button" onClick={() => saveOrder(moveItem(accounts.map((account) => account.id), accounts.findIndex((account) => account.id === open.id), accounts.length - 1), t("budget.order.nowFront", { name: open.name }))}
                     className="bk-press flex min-h-12 items-center justify-center gap-1.5 rounded-2xl border border-[#a5b4fc]/45 bg-[#818cf8]/15 text-sm font-bold bk-indigo-text" data-budget-panel-front>
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M12 4v11M7 10l5 5 5-5M5 20h14" /></svg>{t("budget.order.toFront")}
+                    <Icon name="arrow-line-down" size={15} />{t("budget.order.toFront")}
                   </button>}
             </div>
-            {accounts[accounts.length - 1]?.id !== open.id && <Link href={`/budget/compte/${open.id}`} className="-mt-1 flex min-h-10 items-center justify-center text-sm font-semibold text-accent" data-budget-panel-details>{t("budget.open.details")} ›</Link>}
+            {accounts[accounts.length - 1]?.id !== open.id && <Link href={`/budget/compte/${open.id}`} className="-mt-1 flex min-h-10 items-center justify-center text-sm font-semibold text-accent" data-budget-panel-details>{t("budget.open.details")} <Icon name="caret-right" inline className="rtl:rotate-180" /></Link>}
             <div className="grid grid-cols-2 gap-2.5">
               <div className="rounded-2xl border border-border bg-surface px-3.5 py-3"><p className="text-xs text-foreground-muted">{t("budget.home.monthIn")}</p>
                 <Amount hidden={hidden} className="bk-in-text block text-base font-bold">{formatMoney(openFlows.income, open.currency, language, { sign: true })}</Amount></div>
@@ -379,7 +377,7 @@ export function WalletView({ settings, accounts: serverAccounts, movements, plan
     </section>}
 
     <p className="flex items-start gap-2 px-1 text-xs text-foreground-muted">
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden className="mt-px shrink-0"><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></svg>
+      <Icon name="lock-simple" size={16} className="mt-px shrink-0" />
       {t("budget.privacy")}
     </p>
 

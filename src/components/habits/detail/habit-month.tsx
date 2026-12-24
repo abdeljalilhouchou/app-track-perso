@@ -8,8 +8,9 @@ import { formatLocalizedDate } from "@/lib/format-date";
 import { weekdaySlug } from "@/lib/habit-categories";
 import { canOpenDay, habitMonth } from "@/lib/habit-detail";
 import { addDays, isFlexible, type HabitLite } from "@/lib/habits-v2";
+import { Icon } from "@/components/ui/icon";
 
-const Arrow = () => <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M15 5l-7 7 7 7" /></svg>;
+const Arrow = () => <Icon name="caret-left" size={20} />;
 
 /** The habit's calendar: days kept in a row form a band; a tap opens a day, drawn by `renderDay`. */
 export function HabitMonth({ habit, logs, today, renderDay }: {

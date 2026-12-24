@@ -447,9 +447,9 @@ try {
   await new Promise((resolve, reject) => { socket.onopen = resolve; socket.onerror = reject; });
   let serial = 0;
   const pending = new Map();
-  const send = (method, params = {}) => new Promise((resolve, reject) => {
+  const send = (method, params = {}, limit = 15000) => new Promise((resolve, reject) => {
     const id = ++serial;
-    const timer = setTimeout(() => { pending.delete(id); reject(new Error(`CDP timeout: ${method}`)); }, 15000);
+    const timer = setTimeout(() => { pending.delete(id); reject(new Error(`CDP timeout: ${method}`)); }, limit);
     pending.set(id, { resolve: (value) => { clearTimeout(timer); resolve(value); }, reject: (error) => { clearTimeout(timer); reject(error); } });
     socket.send(JSON.stringify({ id, method, params }));
   });
@@ -481,7 +481,7 @@ try {
   const ready = (route) => until(() => evaluate(`location.pathname === ${JSON.stringify(route)} && !!document.querySelector('main h1') && !document.querySelector('[data-route-loading]')`), route, 45000);
   const navigatePage = async (url) => {
     const previousDocument = await evaluate("performance.timeOrigin");
-    await send("Page.navigate", { url });
+    await send("Page.navigate", { url }, 45000); // the dev server can take this long on a busy computer, like the wait below
     await until(() => evaluate(`performance.timeOrigin !== ${previousDocument} && document.readyState === 'complete'`), "new page loaded", 45000);
   };
   const navigateLink = async (href) => evaluate(`(() => {

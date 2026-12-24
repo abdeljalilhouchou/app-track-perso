@@ -9,6 +9,7 @@ import { addFix, bestEffort, currentPace, emptyTracker, privacyTrim, READY_ACCUR
 import { formatPace, RUN_TYPES, type RunType } from "@/lib/running/stats";
 import { formatClock, formatKm, localeOf } from "./format";
 import { RunRoute, SplitBars } from "./run-route";
+import { Icon } from "@/components/ui/icon";
 
 const BLUE_INK = "#04202f";
 const BLUE_TEXT = "color-mix(in srgb, var(--water) 70%, var(--foreground))";
@@ -208,8 +209,8 @@ function Switch({ on, label, hint, icon, onToggle }: { on: boolean; label: strin
   return <button type="button" role="switch" aria-checked={on} onClick={onToggle} className="flex w-full items-center gap-3 p-3.5 text-start">
     <span aria-hidden className="grid h-9 w-9 shrink-0 place-items-center rounded-[11px]" style={{ background: "color-mix(in srgb, var(--water) 14%, transparent)", color: BLUE_TEXT }}>
       {icon === "volume"
-        ? <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M4 9v6h4l5 4V5L8 9z" /><path d="M16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12" /></svg>
-        : <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1" /><rect x="14" y="5" width="4" height="14" rx="1" /></svg>}
+        ? <Icon name="speaker-high" size={20} />
+        : <Icon name="pause-fill" size={18} />}
     </span>
     <span className="min-w-0 flex-1"><span className="block text-sm font-bold">{label}</span><span className="block text-xs text-foreground-muted">{hint}</span></span>
     <span aria-hidden className="relative h-7 w-12 shrink-0 rounded-full transition-colors" style={{ background: on ? "var(--water)" : "var(--surface-muted)" }}>
@@ -266,7 +267,7 @@ function GpsStart({ signal, settings, runType, onRunType, onSettings, onStart, o
       ? <button type="button" onClick={onNoGps} className="flex min-h-16 items-center justify-center gap-2.5 rounded-[22px] text-lg font-black" style={{ background: "var(--water)", color: BLUE_INK }} data-run-gps-nogps-main>{g("noGps")}</button>
       : <>
         <button type="button" onClick={onStart} disabled={signal.phase === "locating"} className="flex min-h-16 items-center justify-center gap-2.5 rounded-[22px] text-lg font-black transition disabled:opacity-45" style={{ background: "var(--water)", color: BLUE_INK, boxShadow: "0 10px 30px color-mix(in srgb, var(--water) 30%, transparent)" }} data-run-gps-go>
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden><path d="M7 4.5v15l13-7.5z" /></svg>{g("start")}
+          <Icon name="play-fill" size={18} />{g("start")}
         </button>
         <button type="button" onClick={onNoGps} className="-mt-1.5 min-h-10 text-[13px] font-semibold text-foreground-muted" data-run-gps-nogps>{g("noGps")}</button>
       </>}
@@ -316,24 +317,24 @@ function GpsLive({ view, language, runType, onLock, onPause, onFinish }: { view:
       </div>
       <ol className="flex flex-col gap-0.5 text-[13px]" data-run-gps-splits>
         <li className="flex justify-between rounded-[10px] bg-surface px-2.5 py-2 text-foreground-muted"><span>{g("kmNow", { n: view.kmMarks.length + 1 })}</span><span className="font-bold text-foreground tabular-nums">{formatKm(Math.max(0, partial), language, 2)}</span></li>
-        {recent.map((split) => <li key={split.n} className="flex justify-between px-2.5 py-2"><span className="text-foreground-muted">{g("kmN", { n: split.n })}</span><span className="font-semibold tabular-nums" style={split.value === fastest && splits.length > 1 ? { color: "var(--success)", fontWeight: 700 } : undefined}>{formatClock(split.value)}{split.value === fastest && splits.length > 1 ? " ▲" : ""}</span></li>)}
+        {recent.map((split) => <li key={split.n} className="flex justify-between px-2.5 py-2"><span className="text-foreground-muted">{g("kmN", { n: split.n })}</span><span className="font-semibold tabular-nums" style={split.value === fastest && splits.length > 1 ? { color: "var(--success)", fontWeight: 700 } : undefined}>{formatClock(split.value)}{split.value === fastest && splits.length > 1 && <> <Icon name="caret-up-fill" inline /></>}</span></li>)}
       </ol>
     </div>
 
     {view.toast && <div role="status" className="flex items-center gap-2 self-center rounded-full px-3.5 py-2 text-[13px] font-bold" style={{ background: "var(--foreground)", color: "var(--background)" }}>
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden><path d="M4 9v6h4l5 4V5L8 9z" /><path d="M16 9a4 4 0 0 1 0 6" /></svg>
+      <Icon name="speaker-high" size={18} />
       {g("kmN", { n: view.toast.n })} · {formatClock(view.toast.seconds)}
     </div>}
 
     <div className="flex-1" />
     <div className="grid grid-cols-[1fr_1.4fr_1fr] items-center gap-2.5">
       <button type="button" onClick={onLock} className="flex min-h-16 flex-col items-center justify-center gap-0.5 rounded-[20px] border border-border bg-surface text-xs font-bold" data-run-gps-lock>
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></svg>{g("lock")}
+        <Icon name="lock-simple" size={22} />{g("lock")}
       </button>
       <button type="button" onClick={onPause} className="flex min-h-20 items-center justify-center gap-2 rounded-[26px] text-base font-extrabold" style={{ background: "var(--foreground)", color: "var(--background)" }} data-run-gps-pause>
         {view.paused
-          ? <><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden><path d="M7 4.5v15l13-7.5z" /></svg>{w("resume")}</>
-          : <><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden><rect x="6" y="5" width="4" height="14" rx="1" /><rect x="14" y="5" width="4" height="14" rx="1" /></svg>{w("pause")}</>}
+          ? <><Icon name="play-fill" size={20} />{w("resume")}</>
+          : <><Icon name="pause-fill" size={20} />{w("pause")}</>}
       </button>
       <button type="button" onClick={onFinish} className="min-h-16 rounded-[20px] text-sm font-extrabold" style={{ background: "var(--water)", color: BLUE_INK }} data-run-gps-finish>{w("finish")}</button>
     </div>
@@ -346,7 +347,7 @@ function GpsLock({ view, language, onUnlock }: { view: View; language: Language;
   const [slide, setSlide] = useState(0);
   const release = () => { if (slide >= 90) onUnlock(); else setSlide(0); };
   return <div role="dialog" aria-modal="true" aria-label={g("locked")} className="fixed inset-0 z-[90] flex flex-col items-center gap-2.5 bg-black px-5 text-[#cfd2dc]" style={{ paddingTop: "calc(env(safe-area-inset-top) + 24px)", paddingBottom: "calc(env(safe-area-inset-bottom) + 28px)", touchAction: "none" } as CSSProperties} data-run-gps-locked>
-    <p className="flex items-center gap-2 text-[13px] font-bold text-[#6b6b80]"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></svg>{g("locked")}</p>
+    <p className="flex items-center gap-2 text-[13px] font-bold text-[#6b6b80]"><Icon name="lock-simple" size={18} />{g("locked")}</p>
     <div className="flex w-full flex-1 flex-col items-center justify-center gap-7">
       <div className="text-center"><p className="text-[110px] font-black leading-none tracking-tight tabular-nums">{formatKm(view.distanceM / 1000, language, 2)}</p><p className="mt-1.5 text-[15px] text-[#6b6b80]">km</p></div>
       <div className="grid w-full max-w-sm grid-cols-2 gap-3 text-center">
@@ -357,9 +358,9 @@ function GpsLock({ view, language, onUnlock }: { view: View; language: Language;
     <p className="text-center text-xs text-[#6b6b80]">{g("lockedHint")}</p>
     <label className="relative block h-16 w-full max-w-sm">
       <span className="sr-only">{g("unlock")}</span>
-      <span aria-hidden className="pointer-events-none absolute inset-0 grid place-items-center rounded-full border border-[#23232e] bg-[#121218] text-sm font-semibold text-[#6b6b80]">{g("unlock")} →</span>
+      <span aria-hidden className="pointer-events-none absolute inset-0 grid place-items-center rounded-full border border-[#23232e] bg-[#121218] text-sm font-semibold text-[#6b6b80]"><span>{g("unlock")} <Icon name="arrow-right" inline className="rtl:rotate-180" /></span></span>
       <span aria-hidden className="pointer-events-none absolute top-1.5 grid h-[52px] w-[52px] place-items-center rounded-full" style={{ insetInlineStart: `calc(6px + (100% - 64px) * ${slide / 100})`, background: "var(--water)", color: BLUE_INK }}>
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 7.5-2" /></svg>
+        <Icon name="lock-simple-open" size={22} />
       </span>
       <input type="range" min="0" max="100" value={slide} onChange={(event) => setSlide(Number(event.target.value))} onPointerUp={release} onKeyUp={release} onTouchEnd={release} className="absolute inset-0 h-full w-full cursor-pointer opacity-0" data-run-gps-unlock />
     </label>
@@ -404,7 +405,7 @@ function GpsFinish({ result, runType, language, previousBest1k, onDiscard, onSav
       </div>
 
       {record && result.best1k !== null && <div className="flex items-center gap-2.5 rounded-2xl border px-3.5 py-3" style={{ background: "color-mix(in srgb, var(--nutrition) 12%, transparent)", borderColor: "color-mix(in srgb, var(--nutrition) 35%, transparent)" }} data-run-gps-record>
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="var(--nutrition)" aria-hidden><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z" /></svg>
+        <Icon name="star-fill" size={20} color="var(--nutrition)" />
         <span className="text-sm font-bold" style={{ color: "color-mix(in srgb, var(--nutrition) 80%, var(--foreground))" }}>{g("newRecord", { time: formatClock(result.best1k) })}</span>
       </div>}
 

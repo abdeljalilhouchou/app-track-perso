@@ -4,6 +4,7 @@ import { useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { useLanguage } from "@/components/language-provider";
 import type { BadgeCategory } from "@/lib/gamification";
+import { EmojiIcon, Icon } from "@/components/ui/icon";
 
 export type BadgeView = { id: string; icon: string; category: BadgeCategory; goal: number; value: number; unit?: "km"; unlocked: boolean };
 
@@ -56,7 +57,7 @@ export function BadgeBoard({ badges, categories, level, pointsToNext }: { badges
         <div className="rounded-2xl border border-border bg-surface p-4" data-badge-closest>
           <p className="text-xs font-semibold uppercase tracking-wide text-accent">{t("profile.badgesPage.closest")}</p>
           <div className="mt-2 flex items-center gap-3">
-            <span aria-hidden className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-surface-muted text-2xl">{closest.icon}</span>
+            <span aria-hidden className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-surface-muted text-2xl"><EmojiIcon emoji={closest.icon} color="var(--accent)" /></span>
             <div className="min-w-0 flex-1">
               <p className="font-semibold">{t(`profile.badges.${closest.id}.title`)}</p>
               <p className="text-xs text-foreground-muted">{t(`profile.badges.${closest.id}.description`)}</p>
@@ -100,8 +101,8 @@ export function BadgeBoard({ badges, categories, level, pointsToNext }: { badges
             data-unlocked={badge.unlocked || undefined}
           >
             <div className="flex items-start justify-between gap-2">
-              <span aria-hidden className={`grid h-11 w-11 place-items-center rounded-xl text-2xl ${badge.unlocked ? "bg-surface" : "bg-surface-muted grayscale opacity-60"}`}>{badge.icon}</span>
-              {badge.unlocked && <span className="rounded-full bg-accent px-2 py-0.5 text-[11px] font-semibold text-on-accent">✓ {t("profile.badgesPage.earned")}</span>}
+              <span aria-hidden className={`grid h-11 w-11 place-items-center rounded-xl text-2xl ${badge.unlocked ? "bg-surface" : "bg-surface-muted grayscale opacity-60"}`}><EmojiIcon emoji={badge.icon} color={badge.unlocked ? undefined : "var(--foreground-muted)"} /></span>
+              {badge.unlocked && <span className="rounded-full bg-accent px-2 py-0.5 text-[11px] font-semibold text-on-accent"><Icon name="check" inline /> {t("profile.badgesPage.earned")}</span>}
             </div>
             <p className="mt-2.5 text-sm font-semibold leading-tight">{t(`profile.badges.${badge.id}.title`)}</p>
             <p className="mt-1 text-xs text-foreground-muted">{t(`profile.badges.${badge.id}.description`)}</p>

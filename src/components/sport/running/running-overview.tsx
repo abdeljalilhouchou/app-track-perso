@@ -7,6 +7,7 @@ import type { Language } from "@/lib/language";
 import { RUN_TYPE_COLORS } from "@/lib/running/colors";
 import { calculateRunningMetrics, formatPace, type computeRunningStats, type RunningGoals, type RunningRun } from "@/lib/running/stats";
 import { formatClock, formatKm, formatWhen, localeOf } from "./format";
+import { EmojiText, Icon } from "@/components/ui/icon";
 
 type Stats = ReturnType<typeof computeRunningStats>;
 const card = "rounded-3xl border border-border bg-surface";
@@ -67,14 +68,14 @@ export function RunningOverview({ stats, goals, runs, language, today, onLogRun,
       <dl className="flex min-w-0 flex-1 flex-col gap-2.5">
         <div className="flex items-baseline justify-between gap-2"><dt className="text-xs text-foreground-muted">{r("runsLabel")}</dt><dd className="text-[15px] font-extrabold tabular-nums">{goals?.weekly_runs ? w("runsOf", { done: week.runs, goal: goals.weekly_runs }) : week.runs}</dd></div>
         <div className="flex items-baseline justify-between gap-2"><dt className="text-xs text-foreground-muted">{r("timeLabel")}</dt><dd className="text-[15px] font-extrabold tabular-nums">{formatClock(week.durationSeconds)}</dd></div>
-        <div className="flex items-baseline justify-between gap-2"><dt className="text-xs text-foreground-muted">{r("paceLabel")}</dt><dd className="text-[15px] font-extrabold tabular-nums">{formatPace(weekPace)}{paceDelta !== null && paceDelta !== 0 && <span className="ms-1 text-[11px] font-semibold" style={{ color: paceDelta < 0 ? "var(--success)" : "var(--foreground-muted)" }}>{paceDelta < 0 ? "▲" : "▼"} {Math.abs(paceDelta)} s</span>}</dd></div>
+        <div className="flex items-baseline justify-between gap-2"><dt className="text-xs text-foreground-muted">{r("paceLabel")}</dt><dd className="text-[15px] font-extrabold tabular-nums">{formatPace(weekPace)}{paceDelta !== null && paceDelta !== 0 && <span className="ms-1 text-[11px] font-semibold" style={{ color: paceDelta < 0 ? "var(--success)" : "var(--foreground-muted)" }}><Icon name={paceDelta < 0 ? "caret-up-fill" : "caret-down-fill"} inline /> {Math.abs(paceDelta)} s</span>}</dd></div>
         <p className="text-[11px] text-foreground-muted">{r("vsLastWeek")}</p>
       </dl>
     </section>
 
     <section className="grid grid-cols-2 gap-2">
       <button type="button" onClick={onStartLive} className="flex min-h-16 items-center justify-center gap-2 rounded-[18px] text-[15px] font-extrabold" style={{ background: "var(--water)", color: BLUE_INK, boxShadow: "0 10px 28px -12px var(--water)" }} data-run-live-start>
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden><path d="M7 5v14l12-7z" /></svg>{w("goRun")}
+        <Icon name="play-fill" size={18} />{w("goRun")}
       </button>
       <button type="button" onClick={onLogRun} className="flex min-h-16 items-center justify-center gap-2 rounded-[18px] border-[1.5px] text-[15px] font-bold" style={{ background: "color-mix(in srgb, var(--water) 8%, var(--surface))", borderColor: "color-mix(in srgb, var(--water) 55%, var(--border))", color: "var(--foreground)", boxShadow: "none" }} data-run-log>+ {w("logRun")}</button>
     </section>
@@ -95,7 +96,7 @@ export function RunningOverview({ stats, goals, runs, language, today, onLogRun,
       </button>
       <div className="flex flex-wrap gap-1.5 px-4 pb-3.5 pt-3">
         <span className="rounded-full px-2.5 py-0.5 text-[11px] font-bold" style={{ background: `color-mix(in srgb, ${RUN_TYPE_COLORS[latest.run_type]} 18%, transparent)`, color: `color-mix(in srgb, ${RUN_TYPE_COLORS[latest.run_type]} 70%, var(--foreground))` }}>{r(`runTypes.${latest.run_type}`)}</span>
-        {latestRecord && <span className="rounded-full px-2.5 py-0.5 text-[11px] font-bold" style={{ background: "color-mix(in srgb, var(--mood) 16%, transparent)", color: "color-mix(in srgb, var(--mood) 70%, var(--foreground))" }}>{w("record", { label: latestRecord })}</span>}
+        {latestRecord && <span className="rounded-full px-2.5 py-0.5 text-[11px] font-bold" style={{ background: "color-mix(in srgb, var(--mood) 16%, transparent)", color: "color-mix(in srgb, var(--mood) 70%, var(--foreground))" }}><EmojiText plain>{w("record", { label: latestRecord })}</EmojiText></span>}
       </div>
     </section>}
 

@@ -13,6 +13,7 @@ import { useLocalToday } from "@/lib/offline/outbox";
 import { formatMoney, type Account, type BudgetSettings, type Movement } from "@/lib/budget";
 import { shiftMonth } from "@/lib/budget-plan";
 import { monthRecap, recapShareText } from "@/lib/budget-more";
+import { Icon } from "@/components/ui/icon";
 
 type Slide = "saved" | "where" | "numbers" | "end";
 const GLOW: Record<Slide, [string, string]> = { saved: ["#34d399", "#818cf8"], where: ["#a78bfa", "#f59e0b"], numbers: ["#38bdf8", "#34d399"], end: ["#818cf8", "#e879f9"] };
@@ -79,15 +80,15 @@ export function RecapView({ settings, accounts, movements, month: chosen, server
       <div className="mt-2 flex items-center justify-between">
         <span className="flex items-center gap-1">
           <Link href={`/budget/bilan?m=${shiftMonth(month, -1)}`} aria-label={r("previous")} className="-ms-2 grid h-9 w-9 place-items-center rounded-full text-white/70" data-budget-recap-prev-month>
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" aria-hidden className="rtl:rotate-180"><path d="M15 5l-7 7 7 7" /></svg>
+            <Icon name="caret-left" size={15} className="rtl:rotate-180" />
           </Link>
           <h1 className="text-[13px] font-bold text-white/85">{r("title", { month: label.long(month) })}</h1>
           {nextMonth < today.slice(0, 7) && <Link href={`/budget/bilan?m=${nextMonth}`} aria-label={r("next")} className="grid h-9 w-9 place-items-center rounded-full text-white/70">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" aria-hidden className="rtl:rotate-180"><path d="M9 5l7 7-7 7" /></svg>
+            <Icon name="caret-right" size={15} className="rtl:rotate-180" />
           </Link>}
         </span>
         <Link ref={closeRef} href="/budget" aria-label={t("budgetMore.close")} className="-me-3 grid h-11 w-11 place-items-center rounded-full text-white" data-budget-recap-close>
-          <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" aria-hidden><path d="M6 6l12 12M18 6L6 18" /></svg>
+          <Icon name="x" className="h-5 w-5" />
         </Link>
       </div>
     </div>
@@ -108,7 +109,7 @@ export function RecapView({ settings, accounts, movements, month: chosen, server
         </div>}
         <div className="story-rise3 mt-8 flex flex-wrap justify-center gap-2">
           {recap.previousSaved > 0 && recap.savedChange !== 0 && <Amount hidden={hidden} className={`rounded-full px-3 py-1.5 text-[13px] font-bold ${recap.savedChange > 0 ? "bg-[#34d399]/15 text-[#6ee7b7]" : "bg-[#fb7185]/15 text-[#fda4af]"}`}>
-            {recap.savedChange > 0 ? "↑ " : "↓ "}{r("vsPrevious", { value: formatMoney(recap.savedChange, settings.currency, language, { decimals: false, sign: true, symbol: false }), month: previousName })}</Amount>}
+            <Icon name={recap.savedChange > 0 ? "arrow-up" : "arrow-down"} inline /> {r("vsPrevious", { value: formatMoney(recap.savedChange, settings.currency, language, { decimals: false, sign: true, symbol: false }), month: previousName })}</Amount>}
           {recap.rank !== null && recap.rank <= 3 && (savedKind === "keptIntro" ? recap.kept : recap.saved) > 0 && <span className="rounded-full bg-white/10 px-3 py-1.5 text-[13px] font-bold" data-budget-recap-rank>{recap.rank === 1 ? r("rankFirst") : r("rank", { rank: recap.rank })}</span>}
         </div>
       </div>}
@@ -129,7 +130,7 @@ export function RecapView({ settings, accounts, movements, month: chosen, server
           </li>)}
         </ol>
         {recap.calmest && <p className="story-rise3 mt-7 flex items-start gap-3 rounded-2xl border border-white/10 bg-white/[.06] p-4 text-[14px] leading-snug">
-          <span className="mt-0.5 text-[#fcd34d]" aria-hidden>✺</span>
+          <Icon name="sparkle" size={18} className="mt-0.5 text-[#fcd34d]" />
           <Amount hidden={hidden}>{r("calm", { weekday: r(`weekdays.${recap.calmest.weekday}`), value: money(recap.calmest.average) })}</Amount>
         </p>}
       </div>}
@@ -162,7 +163,7 @@ export function RecapView({ settings, accounts, movements, month: chosen, server
           <h2 className="story-rise mt-2 text-[38px] font-black leading-[1.05]">{r("endTitle", { month: label.long(nextMonth) })}</h2>
           <p className="story-rise2 mt-3 text-[16px] leading-normal text-white/80">{r("endText")}</p>
           <span className="story-pop mx-auto mt-10 grid h-32 w-32 place-items-center rounded-[36px] bg-[linear-gradient(135deg,#818cf8,#4338ca)] shadow-[0_30px_60px_-20px_rgba(99,102,241,.9)]" aria-hidden>
-            <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round"><path d="M12 3l1.9 5.8H20l-4.9 3.6 1.9 5.8-5-3.6-5 3.6 1.9-5.8L4 8.8h6.1z" /></svg>
+            <Icon name="star" size={58} color="#fff" />
           </span>
         </> : <>
           <h2 className="story-rise mt-6 text-[30px] font-black leading-tight" data-budget-recap-empty>{r("empty", { month: monthName })}</h2>
@@ -171,7 +172,7 @@ export function RecapView({ settings, accounts, movements, month: chosen, server
         <div className="flex-1" />
         <div className="story-rise3 relative z-[4] grid grid-cols-2 gap-2.5">
           <button type="button" onClick={share} disabled={!recap.hasData} className="bk-press flex min-h-14 items-center justify-center gap-2 rounded-[18px] bg-white/10 px-3 text-start text-[14px] font-extrabold disabled:opacity-40" data-budget-recap-share>
-            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden className="shrink-0"><path d="M12 3v12M7 8l5-5 5 5M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5" /></svg>
+            <Icon name="export" size={19} className="shrink-0" />
             <span className="flex flex-col leading-tight">{r("share")}<small className="text-[11px] font-semibold text-white/65">{r("shareHint")}</small></span>
           </button>
           <Link href={`/budget/mois?m=${month}`} className="bk-press grid min-h-14 place-items-center rounded-[18px] bg-[#ededf2] px-2 text-center text-[14px] font-extrabold text-[#0a0a12]" data-budget-recap-month>{r("seeMonth", { month: monthName })}</Link>

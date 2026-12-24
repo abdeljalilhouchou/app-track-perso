@@ -13,6 +13,7 @@ import { reorderHabits } from "@/lib/actions/habits";
 import { currentStreak, dayState, isFlexible, jokerLeftThisWeek, weekStart, weeklyReview, addDays } from "@/lib/habits-v2";
 import type { HabitIdea } from "@/lib/habit-categories";
 import type { Habit } from "@/types/database";
+import { EmojiIcon, Icon } from "@/components/ui/icon";
 
 type Tab = "today" | "progress" | "manage";
 type Sheet = { habit?: Habit; idea?: HabitIdea; key: number } | null;
@@ -45,7 +46,7 @@ export function HabitsView({ habits, paused, logs, moods, today, todayLabel }: {
           <h1 className="mt-1 text-2xl font-semibold tracking-tight">{t("pages.habits.title")}</h1>
         </div>
         <button type="button" onClick={() => open({})} aria-label={t("habits.v2.newHabit")} className="grid h-11 w-11 place-items-center rounded-2xl text-on-accent shadow-lg" style={{ background: "var(--habit)", color: "#0b0b10" }} data-habit-new>
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" aria-hidden><path d="M12 5v14M5 12h14" /></svg>
+          <Icon name="plus" size={20} />
         </button>
       </header>
 
@@ -138,21 +139,21 @@ function TodayTab({ habits, index, today, onEdit, onOpenProgress }: {
             <h2 id="habits-review" className="text-xs font-semibold uppercase tracking-wide text-foreground-muted">
               {t("habits.v2.review.title", { range: `${Number(review.start.slice(8))}–${Number(review.end.slice(8))}/${review.end.slice(5, 7)}` })}
             </h2>
-            <button type="button" onClick={() => hideReview(review.start)} aria-label={t("habits.v2.review.hide")} className="-me-2 grid h-9 w-9 place-items-center rounded-xl text-foreground-muted hover:bg-surface-muted">×</button>
+            <button type="button" onClick={() => hideReview(review.start)} aria-label={t("habits.v2.review.hide")} className="-me-2 grid h-9 w-9 place-items-center rounded-xl text-foreground-muted hover:bg-surface-muted"><Icon name="x" inline /></button>
           </div>
           <div className="flex items-baseline gap-2.5">
             <span className="text-[44px] font-black leading-none tracking-tight tabular-nums">{review.rate}<span className="text-2xl">%</span></span>
             {review.delta !== null && review.delta !== 0 && (
               <span className="rounded-full px-2.5 py-0.5 text-xs font-extrabold" style={{ color: review.delta > 0 ? "var(--success)" : "var(--danger)", background: `color-mix(in srgb, ${review.delta > 0 ? "var(--success)" : "var(--danger)"} 16%, transparent)` }}>
-                {review.delta > 0 ? "▲" : "▼"} {t("habits.v2.review.points", { sign: "", value: Math.abs(review.delta) })}
+                <Icon name={review.delta > 0 ? "caret-up-fill" : "caret-down-fill"} inline /> {t("habits.v2.review.points", { sign: "", value: Math.abs(review.delta) })}
               </span>
             )}
           </div>
           <div className="grid grid-cols-2 gap-2">
-            {review.best && <div className="rounded-2xl border p-3" style={{ background: "color-mix(in srgb, var(--success) 10%, transparent)", borderColor: "color-mix(in srgb, var(--success) 25%, transparent)" }}><p className="flex items-center gap-1 text-[11px] font-bold" style={{ color: "var(--success)" }}><span aria-hidden>↗</span>{t("habits.v2.review.top")}</p><p className="mt-1 truncate text-[13.5px] font-bold">{review.best.name}</p><p className="text-xs text-foreground-muted tabular-nums">{review.best.done}/{review.best.expected}</p></div>}
-            {review.weakest && <div className="rounded-2xl border p-3" style={{ background: "color-mix(in srgb, var(--nutrition) 10%, transparent)", borderColor: "color-mix(in srgb, var(--nutrition) 25%, transparent)" }}><p className="flex items-center gap-1 text-[11px] font-bold" style={{ color: "var(--nutrition)" }}><span aria-hidden>↘</span>{t("habits.v2.review.weak")}</p><p className="mt-1 truncate text-[13.5px] font-bold">{review.weakest.name}</p><p className="text-xs text-foreground-muted tabular-nums">{review.weakest.done}/{review.weakest.expected}</p></div>}
+            {review.best && <div className="rounded-2xl border p-3" style={{ background: "color-mix(in srgb, var(--success) 10%, transparent)", borderColor: "color-mix(in srgb, var(--success) 25%, transparent)" }}><p className="flex items-center gap-1 text-[11px] font-bold" style={{ color: "var(--success)" }}><Icon name="arrow-up-right" inline />{t("habits.v2.review.top")}</p><p className="mt-1 truncate text-[13.5px] font-bold">{review.best.name}</p><p className="text-xs text-foreground-muted tabular-nums">{review.best.done}/{review.best.expected}</p></div>}
+            {review.weakest && <div className="rounded-2xl border p-3" style={{ background: "color-mix(in srgb, var(--nutrition) 10%, transparent)", borderColor: "color-mix(in srgb, var(--nutrition) 25%, transparent)" }}><p className="flex items-center gap-1 text-[11px] font-bold" style={{ color: "var(--nutrition)" }}><Icon name="arrow-down-right" inline />{t("habits.v2.review.weak")}</p><p className="mt-1 truncate text-[13.5px] font-bold">{review.weakest.name}</p><p className="text-xs text-foreground-muted tabular-nums">{review.weakest.done}/{review.weakest.expected}</p></div>}
           </div>
-          <button type="button" onClick={onOpenProgress} className="text-sm font-semibold" style={{ color: "var(--habit)" }}>{t("habits.v2.review.details")} ›</button>
+          <button type="button" onClick={onOpenProgress} className="text-sm font-semibold" style={{ color: "var(--habit)" }}>{t("habits.v2.review.details")} <Icon name="caret-right" inline className="rtl:rotate-180" /></button>
         </section>
       )}
 
@@ -168,7 +169,7 @@ function TodayTab({ habits, index, today, onEdit, onOpenProgress }: {
         <div className="min-w-0 space-y-1.5">
           <p className="text-[17px] font-extrabold">{!due.length ? t("habits.v2.noneToday") : remaining === 0 ? t("habits.v2.allDone") : remaining === 1 ? t("habits.v2.remainingOne") : t("habits.v2.remaining", { count: remaining })}</p>
           {streaks[0] && streaks[0].value > 0 && <p className="truncate text-xs text-foreground-muted">{t("habits.v2.bestStreak", { value: t("habits.v2.card.streakDays", { count: streaks[0].value }), name: streaks[0].name })}</p>}
-          {jokerLeft && <span className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold" style={{ background: "color-mix(in srgb, #38bdf8 14%, var(--surface))", color: "#38bdf8" }}>◆ {t("habits.v2.jokerAvailable")}</span>}
+          {jokerLeft && <span className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold" style={{ background: "color-mix(in srgb, #38bdf8 14%, var(--surface))", color: "#38bdf8" }}><Icon name="diamond-fill" inline /> {t("habits.v2.jokerAvailable")}</span>}
         </div>
       </section>
 
@@ -180,7 +181,7 @@ function TodayTab({ habits, index, today, onEdit, onOpenProgress }: {
           if (!list.length) return null;
           return (
             <section key={moment} aria-labelledby={`moment-${moment}`} className="space-y-3" data-habits-moment={moment}>
-              <h2 id={`moment-${moment}`} className="flex items-center gap-2 font-semibold"><span aria-hidden>{MOMENT_ICON[moment]}</span>{t(`habits.v2.moments.${moment}`)}<span className="text-xs font-medium text-foreground-muted">· {list.length}</span></h2>
+              <h2 id={`moment-${moment}`} className="flex items-center gap-2 font-semibold"><EmojiIcon emoji={MOMENT_ICON[moment]} size={19} />{t(`habits.v2.moments.${moment}`)}<span className="text-xs font-medium text-foreground-muted">· {list.length}</span></h2>
               <Reorder.Group as="div" axis="y" values={list.map((habit) => habit.id)} onReorder={(next) => reorderMoment(list.map((habit) => habit.id), next)} className="space-y-3">
                 {list.map((habit) => (
                   <MovableCard key={habit.id} id={habit.id} onDrop={commitOrder}>
@@ -196,7 +197,7 @@ function TodayTab({ habits, index, today, onEdit, onOpenProgress }: {
       {notToday.length > 0 && (
         <details className="rounded-2xl border border-dashed border-border px-4" data-habits-not-today>
           <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between text-sm font-semibold text-foreground-muted [&::-webkit-details-marker]:hidden">
-            {t("habits.v2.notToday", { count: notToday.length })}<span aria-hidden className="rtl:rotate-180">›</span>
+            {t("habits.v2.notToday", { count: notToday.length })}<Icon name="caret-right" inline className="rtl:rotate-180" />
           </summary>
           <div className="space-y-3 pb-4">
             {notToday.map((habit) => <HabitCardV2 key={habit.id} habit={habit} logs={index.get(habit.id) ?? new Map()} today={today} onEdit={() => onEdit(habit)} />)}

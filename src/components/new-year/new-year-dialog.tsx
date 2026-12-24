@@ -8,6 +8,7 @@ import { useToast } from "@/components/toast/toast-provider";
 import { FreshStartChoices } from "@/components/new-year/fresh-start-choices";
 import { answerNewYear } from "@/lib/actions/new-year";
 import type { FreshStartItem, YearRecap } from "@/lib/new-year";
+import { EmojiIcon, Icon } from "@/components/ui/icon";
 
 const COLORS = ["#fbbf24", "#a78bfa", "#34d399", "#f472b6", "#60a5fa"];
 // Fixed places, so nothing is random while rendering.
@@ -99,9 +100,9 @@ function Dialog({ year, recap, items, onClosed }: { year: number; recap: YearRec
       <span aria-hidden className="pointer-events-none absolute start-1/2 top-16">
         {CONFETTI.map((piece, i) => <span key={i} className="nt-confetti" style={{ background: piece.color, ["--x" as string]: `${piece.x}px`, ["--y" as string]: `${piece.y}px` } as CSSProperties} />)}
       </span>
-      <button type="button" onClick={carryOn} disabled={pending} aria-label={n("close")} className="absolute end-3 top-3 grid h-11 w-11 place-items-center rounded-full text-foreground-muted hover:bg-surface-muted" data-new-year-close>✕</button>
+      <button type="button" onClick={carryOn} disabled={pending} aria-label={n("close")} className="absolute end-3 top-3 grid h-11 w-11 place-items-center rounded-full text-foreground-muted hover:bg-surface-muted" data-new-year-close><Icon name="x" inline /></button>
       <div className="space-y-2 text-center">
-        <p className="text-5xl" aria-hidden>🎉</p>
+        <p className="text-5xl" aria-hidden><EmojiIcon emoji="🎉" inline /></p>
         <h2 id="new-year-title" className="text-2xl font-extrabold tracking-tight">{n("title", { year })}</h2>
         <p className="text-sm leading-relaxed text-foreground-muted">{n("wish")}</p>
       </div>
@@ -112,7 +113,7 @@ function Dialog({ year, recap, items, onClosed }: { year: number; recap: YearRec
             {figures.map((figure) => (
               <div key={figure.key} className="flex flex-col-reverse rounded-2xl bg-surface-muted p-3 text-center only:col-span-2" data-new-year-figure={figure.key}>
                 <dt className="text-xs text-foreground-muted">{n(`recap.${figure.key}`)}</dt>
-                <dd className="text-lg font-extrabold tabular-nums"><span aria-hidden>{figure.icon} </span><bdi>{figure.value}</bdi></dd>
+                <dd className="text-lg font-extrabold tabular-nums"><EmojiIcon emoji={figure.icon} inline /> <bdi>{figure.value}</bdi></dd>
               </div>
             ))}
           </dl>
@@ -132,16 +133,16 @@ function Dialog({ year, recap, items, onClosed }: { year: number; recap: YearRec
         <div className="space-y-2.5">
           <p className="text-center font-semibold">{n("question")}</p>
           <button type="button" onClick={carryOn} disabled={pending} className={choice} style={{ borderColor: "color-mix(in srgb, var(--habit) 50%, var(--border))", background: "color-mix(in srgb, var(--habit) 14%, var(--surface))" }} data-new-year-continue>
-            <span className="block font-bold"><span aria-hidden>🔥 </span>{n("continueTitle")}</span>
+            <span className="block font-bold"><EmojiIcon emoji="🔥" inline /> {n("continueTitle")}</span>
             <span className="mt-0.5 block text-sm text-foreground-muted">{n("continueHint")}</span>
           </button>
           <button type="button" onClick={() => save("fresh")} disabled={pending} className={`${choice} border-border bg-surface`} data-new-year-fresh>
-            <span className="block font-bold"><span aria-hidden>🌱 </span>{n("freshTitle")}</span>
+            <span className="block font-bold"><EmojiIcon emoji="🌱" inline /> {n("freshTitle")}</span>
             <span className="mt-0.5 block text-sm text-foreground-muted">{n("freshHint", { year: recap.year })}</span>
           </button>
           {items.length > 1 && (
             <button type="button" onClick={() => step(true)} disabled={pending} className={`${choice} border-border bg-surface`} data-new-year-choose>
-              <span className="block font-bold"><span aria-hidden>🎯 </span>{n("chooseTitle")}</span>
+              <span className="block font-bold"><EmojiIcon emoji="🎯" inline /> {n("chooseTitle")}</span>
               <span className="mt-0.5 block text-sm text-foreground-muted">{n("chooseHint")}</span>
             </button>
           )}

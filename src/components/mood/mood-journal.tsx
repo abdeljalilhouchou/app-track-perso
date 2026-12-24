@@ -8,6 +8,7 @@ import { ConfirmDeleteButton } from "@/components/ui/confirm-delete-button";
 import { useLanguage } from "@/components/language-provider";
 import { parseMoodNote } from "@/lib/mood-tags";
 import { formatDay, MOOD_COLOR, MOOD_EMOJI } from "./mood-scale";
+import { EmojiIcon } from "@/components/ui/icon";
 
 type Entry = { id: string; entry_date: string; mood_score: number; energy_level: number; notes: string | null };
 const PAGE = 10;
@@ -28,7 +29,7 @@ export function MoodJournal({ entries, today, yesterday }: { entries: Entry[]; t
           const { text, tags } = parseMoodNote(entry.notes);
           return (
             <li key={entry.id} className="flex gap-3 p-4" data-mood-entry={entry.entry_date}>
-              <span aria-hidden className="grid h-11 w-11 shrink-0 place-items-center rounded-xl text-2xl" style={{ background: `color-mix(in srgb, ${MOOD_COLOR[entry.mood_score]} 16%, var(--surface))` }}>{MOOD_EMOJI[entry.mood_score]}</span>
+              <span aria-hidden className="grid h-11 w-11 shrink-0 place-items-center rounded-xl text-2xl" style={{ background: `color-mix(in srgb, ${MOOD_COLOR[entry.mood_score]} 16%, var(--surface))` }}><EmojiIcon emoji={MOOD_EMOJI[entry.mood_score]} color={MOOD_COLOR[entry.mood_score]} /></span>
               <div className="min-w-0 flex-1">
                 <div>
                   <p className="truncate font-medium first-letter:uppercase">{dayName(entry.entry_date)}</p>

@@ -16,6 +16,7 @@ import { SignOutButton } from "@/components/auth/sign-out-button";
 import { LogOutIcon } from "@/components/ui/nav-icons";
 import { Callout } from "@/components/ui/callout";
 import { getDictionary, getT } from "@/lib/i18n/get-dictionary";
+import { Icon } from "@/components/ui/icon";
 
 export default async function ProfilSettingsPage() {
   const supabase = await createClient();
@@ -77,7 +78,7 @@ export default async function ProfilSettingsPage() {
               <span className="block text-sm font-semibold">{t("notify.row")}</span>
               <span className="block text-xs text-foreground-muted">{t("notify.rowHint")}</span>
             </span>
-            <span aria-hidden className="text-lg text-foreground-muted rtl:rotate-180">›</span>
+            <Icon name="caret-right" inline className="text-lg text-foreground-muted rtl:rotate-180" />
           </Link>
         </SettingsRow>
         <SettingsRow><ReminderSettings initialTime={profile?.reminder_time ?? null} email={email} /></SettingsRow>

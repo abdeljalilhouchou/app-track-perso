@@ -10,6 +10,7 @@ import { deleteLimit, saveLimit } from "@/lib/actions/budget-plan";
 import { useOnline } from "@/lib/offline/outbox";
 import { EXPENSE_CATEGORIES, formatMoney, parseAmount, type Account, type BudgetSettings, type Movement } from "@/lib/budget";
 import { ALERT_LEVELS, shiftMonth, spentByCategory, type AlertLevel, type Limit } from "@/lib/budget-plan";
+import { Icon } from "@/components/ui/icon";
 
 /** Sets (or changes) the monthly budget of one spending category, with how it should warn. */
 export function LimitForm({ limit, taken, initialCategory, settings, accounts, movements, today }: {
@@ -63,7 +64,7 @@ export function LimitForm({ limit, taken, initialCategory, settings, accounts, m
 
   return <div className="budget-page mx-auto max-w-xl space-y-6" data-budget-limit-form>
     <div>
-      <Link href={limit ? `/budget/budgets/${limit.category}` : "/budget/mois"} className="-ms-2 inline-flex min-h-11 items-center gap-1 rounded-xl px-2 text-sm font-medium text-accent"><span aria-hidden className="rtl:rotate-180">‹</span>{t("budgetPlan.month.title")}</Link>
+      <Link href={limit ? `/budget/budgets/${limit.category}` : "/budget/mois"} className="-ms-2 inline-flex min-h-11 items-center gap-1 rounded-xl px-2 text-sm font-medium text-accent"><Icon name="caret-left" inline className="rtl:rotate-180" />{t("budgetPlan.month.title")}</Link>
       <h1 className="text-2xl font-semibold tracking-tight">{limit ? l("editTitle", { name }) : l("newTitle")}</h1>
     </div>
 

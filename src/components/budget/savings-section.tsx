@@ -9,6 +9,7 @@ import { deleteGoal, deletePlan, saveGoal, savePlan } from "@/lib/actions/budget
 import { useOnline } from "@/lib/offline/outbox";
 import { formatMoney, parseAmount, type Account } from "@/lib/budget";
 import { goalState, planProgress, type Goal, type SavingsPlan } from "@/lib/budget-plan";
+import { Icon } from "@/components/ui/icon";
 
 /** A small sheet shared by the plan and goal forms. */
 function Sheet({ title, onClose, children, data }: { title: string; onClose: () => void; children: ReactNode; data: string }) {
@@ -26,7 +27,7 @@ function Sheet({ title, onClose, children, data }: { title: string; onClose: () 
       <span aria-hidden className="mx-auto block h-[5px] w-10 rounded-full bg-[var(--sh-grab)]" />
       <div className="flex items-center justify-between gap-3">
         <h2 id={`${data}-title`} className="text-[22px] font-extrabold text-[var(--sh-ink)]">{title}</h2>
-        <button type="button" onClick={onClose} aria-label={t("budgetPlan.close")} className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[var(--sh-soft)] text-[var(--sh-mut)]">✕</button>
+        <button type="button" onClick={onClose} aria-label={t("budgetPlan.close")} className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[var(--sh-soft)] text-[var(--sh-mut)]"><Icon name="x" inline /></button>
       </div>
       {children}
     </section>
@@ -142,7 +143,7 @@ export function SavingsSection({ account, balance, plan, goals, today, hidden, o
         {goals.map((goal, index) => { const state = goalState(goal, today); return <li key={goal.id}>
           <button type="button" onClick={() => setSheet(goal)} className="bk-in w-full rounded-2xl px-1 py-2.5 text-start transition hover:bg-surface-muted" style={{ ["--i" as string]: index } as CSSProperties} data-budget-goal={goal.id}>
             <span className="flex items-baseline justify-between gap-2">
-              <span className="min-w-0"><span className="flex items-center gap-1.5 truncate text-[15px] font-semibold">{goal.name}{state.left === 0 && <span className="bk-pop-in grid h-5 w-5 shrink-0 place-items-center rounded-full bg-[#34d399] text-[11px] text-white" aria-hidden data-budget-goal-reached>✓</span>}</span>
+              <span className="min-w-0"><span className="flex items-center gap-1.5 truncate text-[15px] font-semibold">{goal.name}{state.left === 0 && <span className="bk-pop-in grid h-5 w-5 shrink-0 place-items-center rounded-full bg-[#34d399] text-[11px] text-white" aria-hidden data-budget-goal-reached><Icon name="check" inline /></span>}</span>
                 <span className="block text-xs text-foreground-muted">{goal.due_on ? `${label.short(goal.due_on.slice(0, 7))} ${goal.due_on.slice(0, 4)} · ${state.left === 0 ? s("reached") : state.onTrack ? `${s("onTrack")} · ${s("perMonth", { value: money(state.perMonth ?? 0) })}` : s("late")}` : `${s("noDate")}${state.left === 0 ? ` · ${s("reached")}` : ""}`}</span></span>
               <Amount hidden={hidden} className="shrink-0 text-sm text-foreground-muted"><b className="text-foreground">{formatMoney(goal.saved, account.currency, language, { decimals: false, symbol: false })}</b> / {formatMoney(goal.target, account.currency, language, { decimals: false, symbol: false })}</Amount>
             </span>

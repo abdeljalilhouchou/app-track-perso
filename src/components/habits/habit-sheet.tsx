@@ -7,6 +7,7 @@ import { useLanguage } from "@/components/language-provider";
 import { createHabit, updateHabit } from "@/lib/actions/habits";
 import { CATEGORY_META, CATEGORY_PRESETS, SUGGESTED_HABITS, WEEKDAYS, categorySlug, weekdaySlug, type HabitIdea } from "@/lib/habit-categories";
 import type { Habit } from "@/types/database";
+import { EmojiIcon, Icon } from "@/components/ui/icon";
 
 type Kind = "check" | "count" | "avoid";
 type Moment = "morning" | "afternoon" | "evening" | "any";
@@ -14,7 +15,11 @@ type Auto = "" | "sport" | "water" | "mood" | "sleep";
 type Frequency = "daily" | "days" | "weekly";
 
 export const HABIT_PALETTE = ["#38bdf8", "#a78bfa", "#34d399", "#fb923c", "#fbbf24", "#f472b6"];
-const ICONS = ["💧", "📚", "🧘", "🏃", "🥗", "🛏️", "🏋️", "✍️", "🚭", "📵", "🙂", "🎯", "🧹", "💊", "🎸", "🌱"];
+const ICONS = [
+  "💧", "📚", "🧘", "🏃", "🥗", "🛏️", "🏋️", "✍️", "🚭", "📵", "🙂", "🎯", "🧹", "💊", "🎸", "🌱",
+  "✨", "🚶", "🚴", "🧠", "💻", "🎨", "☀️", "⚡", "☕", "🍽️", "👥", "💬", "🎧", "🌳", "📸", "🛒",
+  "🐶", "🎮", "🎬", "🎉", "🚗", "❤️", "💼", "⭐",
+];
 const MOMENTS: { value: Moment; icon: string }[] = [
   { value: "morning", icon: "🌅" }, { value: "afternoon", icon: "☀️" }, { value: "evening", icon: "🌙" }, { value: "any", icon: "🕑" },
 ];
@@ -101,13 +106,13 @@ export function HabitSheet({ open, onClose, habit, idea }: { open: boolean; onCl
       <form className="flex max-h-[92dvh] flex-col overflow-hidden rounded-3xl bg-surface" onSubmit={(event) => { event.preventDefault(); submit(); }} data-habit-sheet>
         <div className="flex items-center justify-between gap-3 border-b border-border px-5 py-3">
           <h2 className="text-lg font-semibold">{habit ? v("editTitle") : v("newTitle")}</h2>
-          <button type="button" onClick={onClose} aria-label={v("close")} className="grid h-11 w-11 place-items-center rounded-xl text-xl text-foreground-muted hover:bg-surface-muted">×</button>
+          <button type="button" onClick={onClose} aria-label={v("close")} className="grid h-11 w-11 place-items-center rounded-xl text-xl text-foreground-muted hover:bg-surface-muted"><Icon name="x" inline /></button>
         </div>
 
         <div className="min-h-0 flex-1 space-y-6 overflow-y-auto px-5 py-5">
           <div aria-label={v("preview")} className="space-y-3 rounded-3xl border-[1.5px] p-4" style={{ borderColor: `color-mix(in srgb, ${draft.color} 45%, var(--border))`, background: `color-mix(in srgb, ${draft.color} 6%, var(--surface))` }} data-habit-preview>
             <div className="flex items-center gap-3">
-              <span aria-hidden className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl text-2xl" style={{ background: tint }}>{draft.icon}</span>
+              <span aria-hidden className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl text-2xl" style={{ background: tint }}><EmojiIcon emoji={draft.icon} color={draft.color} /></span>
               <div className="min-w-0 flex-1">
                 <p className="truncate font-semibold">{draft.name || v("namePlaceholder")}</p>
                 <div className="mt-1.5 flex flex-wrap gap-1.5 text-[11px] font-semibold">
@@ -128,7 +133,7 @@ export function HabitSheet({ open, onClose, habit, idea }: { open: boolean; onCl
               <div className="-mx-5 flex gap-2 overflow-x-auto px-5 pb-1 [scrollbar-width:none]">
                 {SUGGESTED_HABITS.map((value) => (
                   <button key={value.key} type="button" aria-pressed={pickedIdea === value.key} onClick={() => pickIdea(value)} className={`${chip(pickedIdea === value.key)} shrink-0`} data-habit-idea={value.key}>
-                    <span aria-hidden>{value.icon}</span>{ideaName(value)}
+                    <EmojiIcon emoji={value.icon} color={value.color} size={17} />{ideaName(value)}
                   </button>
                 ))}
               </div>
@@ -150,12 +155,12 @@ export function HabitSheet({ open, onClose, habit, idea }: { open: boolean; onCl
           <section className="space-y-2">
             <label htmlFor="habit-name" className="text-sm font-semibold text-foreground-muted">{v("name")}</label>
             <div className="flex gap-2">
-              <span aria-hidden className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl text-2xl" style={{ background: tint }}>{draft.icon}</span>
+              <span aria-hidden className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl text-2xl" style={{ background: tint }}><EmojiIcon emoji={draft.icon} color={draft.color} /></span>
               <input id="habit-name" required maxLength={100} value={draft.name} onChange={(event) => set("name", event.target.value)} placeholder={v("namePlaceholder")} className={field} data-habit-name />
             </div>
             <div role="radiogroup" aria-label={v("icon")} className="grid grid-cols-8 gap-1.5">
               {ICONS.map((icon) => (
-                <button key={icon} type="button" role="radio" aria-checked={draft.icon === icon} aria-label={icon} onClick={() => set("icon", icon)} className={`grid h-10 place-items-center rounded-xl text-lg ${draft.icon === icon ? "ring-2 ring-accent" : "bg-surface-muted"}`}>{icon}</button>
+                <button key={icon} type="button" role="radio" aria-checked={draft.icon === icon} aria-label={icon} onClick={() => set("icon", icon)} className={`grid h-10 place-items-center rounded-xl text-lg ${draft.icon === icon ? "ring-2 ring-accent" : "bg-surface-muted"}`}><EmojiIcon emoji={icon} color={draft.icon === icon ? draft.color : "var(--foreground)"} size={21} /></button>
               ))}
             </div>
             {draft.kind === "count" && (
@@ -182,7 +187,7 @@ export function HabitSheet({ open, onClose, habit, idea }: { open: boolean; onCl
             <div role="radiogroup" aria-label={v("moment")} className="grid grid-cols-4 gap-1.5">
               {MOMENTS.map((moment) => (
                 <button key={moment.value} type="button" role="radio" aria-checked={draft.moment === moment.value} onClick={() => set("moment", moment.value)} className={`flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-2xl border text-xs ${draft.moment === moment.value ? "border-accent bg-accent-soft font-semibold" : "border-border text-foreground-muted"}`}>
-                  <span aria-hidden className="text-lg">{moment.icon}</span>{t(`habits.v2.moments.${moment.value}`)}
+                  <EmojiIcon emoji={moment.icon} size={19} />{t(`habits.v2.moments.${moment.value}`)}
                 </button>
               ))}
             </div>
@@ -200,9 +205,9 @@ export function HabitSheet({ open, onClose, habit, idea }: { open: boolean; onCl
                     <span className="flex-1"><span className="block text-sm font-semibold">{v(`${frequency}.title`)}</span><span className="block text-xs text-foreground-muted">{v(`${frequency}.hint`)}</span></span>
                     {frequency === "weekly" && draft.frequency === "weekly" && (
                       <span className="inline-flex items-center gap-1 rounded-xl border border-border bg-surface p-0.5">
-                        <button type="button" aria-label={v("less")} onClick={() => set("weekly", Math.max(1, draft.weekly - 1))} className="grid h-9 w-9 place-items-center rounded-lg text-lg">−</button>
+                        <button type="button" aria-label={v("less")} onClick={() => set("weekly", Math.max(1, draft.weekly - 1))} className="grid h-9 w-9 place-items-center rounded-lg text-lg"><Icon name="minus" inline /></button>
                         <span className="min-w-5 text-center font-bold tabular-nums" data-habit-weekly>{draft.weekly}</span>
-                        <button type="button" aria-label={v("more")} onClick={() => set("weekly", Math.min(6, draft.weekly + 1))} className="grid h-9 w-9 place-items-center rounded-lg text-lg">+</button>
+                        <button type="button" aria-label={v("more")} onClick={() => set("weekly", Math.min(6, draft.weekly + 1))} className="grid h-9 w-9 place-items-center rounded-lg text-lg"><Icon name="plus" inline /></button>
                       </span>
                     )}
                   </label>

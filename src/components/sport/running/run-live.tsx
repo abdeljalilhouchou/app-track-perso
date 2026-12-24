@@ -2,6 +2,7 @@
 
 import { useT } from "@/components/language-provider";
 import { formatClock } from "./format";
+import { Icon } from "@/components/ui/icon";
 
 const BLUE_INK = "#04202f";
 
@@ -40,7 +41,7 @@ export function RunLive({ elapsedMs, running, laps, runType, onPause, onResume, 
           <div className="rounded-[18px] border border-border bg-surface p-3.5 text-center"><p className="text-[11px] text-foreground-muted">{w("lastLap")}</p><p className="mt-1 text-[22px] font-extrabold tabular-nums">{formatClock(splits[splits.length - 1])}</p></div>
         </div>
         <ol className="mt-2 w-full text-[13px] text-foreground-muted">
-          {recent.map((lap) => <li key={lap.n} className="flex justify-between border-b border-border px-1 py-1.5 last:border-0"><span>{w("lapN", { n: lap.n })}</span><span className="tabular-nums" style={lap.faster ? { color: "var(--success)", fontWeight: 700 } : undefined}>{formatClock(lap.value)}{lap.faster ? " ▲" : ""}</span></li>)}
+          {recent.map((lap) => <li key={lap.n} className="flex justify-between border-b border-border px-1 py-1.5 last:border-0"><span>{w("lapN", { n: lap.n })}</span><span className="tabular-nums" style={lap.faster ? { color: "var(--success)", fontWeight: 700 } : undefined}>{formatClock(lap.value)}{lap.faster && <> <Icon name="caret-up-fill" inline /></>}</span></li>)}
         </ol>
       </>}
     </div>

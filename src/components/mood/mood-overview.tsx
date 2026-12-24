@@ -4,6 +4,7 @@ import type { Insight } from "@/lib/dashboard";
 import type { Vars } from "@/lib/i18n/translate";
 import type { Language } from "@/lib/language";
 import { formatLocalizedNumber } from "@/lib/format-date";
+import { EmojiIcon, EmojiText } from "@/components/ui/icon";
 
 type Translator = (path: string, vars?: Vars) => string;
 
@@ -18,7 +19,7 @@ function Stat({ label, value, unit, delta, tone = "neutral", hint }: { label: st
         {value}
         {unit && <span className="ms-1 text-sm font-normal text-foreground-muted">{unit}</span>}
       </p>
-      {delta && <p className="mt-1 text-xs font-medium" style={{ color }}>{delta}</p>}
+      {delta && <p className="mt-1 text-xs font-medium" style={{ color }}><EmojiText plain>{delta}</EmojiText></p>}
       {hint && <p className="mt-1 text-xs text-foreground-muted">{hint}</p>}
     </div>
   );
@@ -123,7 +124,7 @@ export function MoodInsights({ insights, t }: { insights: Insight[]; t: Translat
         <ul className="mt-3 divide-y divide-border">
           {insights.map((i) => (
             <li key={i.title} className="flex gap-3 py-3 text-sm">
-              <span aria-hidden className="grid h-9 w-9 shrink-0 place-items-center rounded-xl text-lg" style={{ background: `color-mix(in srgb, ${i.color} 14%, var(--surface))` }}>{i.icon}</span>
+              <span aria-hidden className="grid h-9 w-9 shrink-0 place-items-center rounded-xl text-lg" style={{ background: `color-mix(in srgb, ${i.color} 14%, var(--surface))` }}><EmojiIcon emoji={i.icon} color={i.color} /></span>
               <div className="min-w-0">
                 <p className="font-medium">{i.title}</p>
                 <p className="mt-0.5 text-foreground-muted">{i.text}</p>

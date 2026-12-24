@@ -4,7 +4,8 @@ import { useState, type KeyboardEvent, type ReactNode } from "react";
 import Link from "next/link";
 import { LANGUAGES } from "@/lib/language";
 import { setAuthLanguage, useAuthLanguage, useAuthT } from "@/lib/i18n/use-auth-t";
-import { ActivityIcon, SmileIcon, SparkleIcon, UtensilsIcon } from "@/components/ui/nav-icons";
+import { Icon as PhosphorIcon } from "@/components/ui/icon";
+import { ActivityIcon, DumbbellIcon, HabitsIcon, SmileIcon, UtensilsIcon } from "@/components/ui/nav-icons";
 
 const LANGUAGE_NAMES = { fr: "FR", en: "EN", ar: "ع" } as const;
 
@@ -26,8 +27,8 @@ export function AuthLayout({ title, subtitle, children }: { title: string; subti
   const t = useAuthT();
   const language = useAuthLanguage();
   const features = [
-    { key: "habits", Icon: SparkleIcon },
-    { key: "sport", Icon: ActivityIcon },
+    { key: "habits", Icon: HabitsIcon },
+    { key: "sport", Icon: DumbbellIcon },
     { key: "meals", Icon: UtensilsIcon },
     { key: "mood", Icon: SmileIcon },
   ];
@@ -93,13 +94,7 @@ export function AuthLayout({ title, subtitle, children }: { title: string; subti
 }
 
 function EyeIcon({ open }: { open: boolean }) {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5" aria-hidden>
-      <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z" />
-      <circle cx="12" cy="12" r="3" />
-      {!open && <path d="M4 4l16 16" />}
-    </svg>
-  );
+  return <PhosphorIcon name={open ? "eye" : "eye-slash"} className="h-5 w-5" />;
 }
 
 /** Password input with a show/hide button and a Caps Lock warning. */
@@ -149,7 +144,7 @@ export function PasswordInput({ id, autoComplete, minLength, placeholder = "•�
           <EyeIcon open={!show} />
         </button>
       </div>
-      {capsLock && <p id={capsId} className="text-xs font-medium" style={{ color: "var(--mood-text, #b45309)" }}>⇪ {t("auth.login.capsLock")}</p>}
+      {capsLock && <p id={capsId} className="text-xs font-medium" style={{ color: "var(--mood-text, #b45309)" }}><PhosphorIcon name="arrow-line-up" inline /> {t("auth.login.capsLock")}</p>}
     </>
   );
 }

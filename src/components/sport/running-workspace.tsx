@@ -18,6 +18,7 @@ import { formatClock, formatKm } from "@/components/sport/running/format";
 import type { Language } from "@/lib/language";
 import type { RunningGoal } from "@/types/database";
 import { computeRunningStats, parseDuration, type RunningGoals, type RunningRun } from "@/lib/running/stats";
+import { Icon } from "@/components/ui/icon";
 
 type Section = "overview" | "sessions" | "progress" | "goals" | "live" | "gps";
 
@@ -259,9 +260,9 @@ export function RunningWorkspace({ initialRuns, initialGoals, language, initialD
             <div className="flex items-center justify-between gap-2.5">
               <span className="min-w-0"><span className="block text-sm font-bold">{goal.label}</span><span className="block text-xs text-foreground-muted">{goal.now}</span></span>
               <span className="flex shrink-0 items-center gap-1.5">
-                <button type="button" aria-label={w("decrease", { label: goal.label })} onClick={() => setGoalForm((current) => ({ ...current, [goal.key]: number - goal.step > 0 ? String(number - goal.step) : "" }))} className="h-10 w-10 rounded-xl bg-surface-muted text-base font-bold">−</button>
+                <button type="button" aria-label={w("decrease", { label: goal.label })} onClick={() => setGoalForm((current) => ({ ...current, [goal.key]: number - goal.step > 0 ? String(number - goal.step) : "" }))} className="h-10 w-10 rounded-xl bg-surface-muted text-base font-bold"><Icon name="minus" inline /></button>
                 <label className="w-16"><span className="sr-only">{goal.label}</span><input type="number" inputMode="decimal" min="0" value={value} onChange={(event) => setGoalForm((current) => ({ ...current, [goal.key]: event.target.value }))} placeholder="—" className="w-full bg-transparent text-center text-lg font-extrabold tabular-nums outline-none" /></label>
-                <button type="button" aria-label={w("increase", { label: goal.label })} onClick={() => setGoalForm((current) => ({ ...current, [goal.key]: String(number + goal.step) }))} className="h-10 w-10 rounded-xl bg-surface-muted text-base font-bold">+</button>
+                <button type="button" aria-label={w("increase", { label: goal.label })} onClick={() => setGoalForm((current) => ({ ...current, [goal.key]: String(number + goal.step) }))} className="h-10 w-10 rounded-xl bg-surface-muted text-base font-bold"><Icon name="plus" inline /></button>
               </span>
             </div>
             {goal.progress !== null && <div className="h-2 overflow-hidden rounded-full bg-surface-muted"><div className="h-full rounded-full" style={{ width: `${Math.round(goal.progress * 100)}%`, background: "var(--water)" }} /></div>}

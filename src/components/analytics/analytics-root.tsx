@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useLanguage } from "@/components/language-provider";
 import { useToast } from "@/components/toast/toast-provider";
 import { ANALYTICS_KEY, setConsent, startAnalytics, trackError, trackPage, useConsent } from "@/lib/analytics";
+import { Icon } from "@/components/ui/icon";
 
 /**
  * Usage statistics, with consent. Asks once per phone (after a short delay), starts only on
@@ -57,7 +58,7 @@ function ConsentSheet({ onDone }: { onDone: () => void }) {
       <section role="dialog" aria-modal="true" aria-labelledby="consent-title" className="consent-sheet" data-consent-sheet>
         <span aria-hidden className="mx-auto block h-1 w-10 rounded bg-white/20" />
         <span aria-hidden className="grid h-[52px] w-[52px] place-items-center rounded-[17px] bg-[rgba(129,140,248,.18)] text-[#c7d2fe]">
-          <svg className="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2" /></svg>
+          <Icon name="chart-bar" className="h-6 w-6" />
         </span>
         <h2 id="consent-title" className="text-[22px] font-black leading-tight">{a("title")}</h2>
         <p className="text-[14.5px] leading-relaxed text-white/80">{a("body")}</p>

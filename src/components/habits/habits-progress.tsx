@@ -6,6 +6,7 @@ import { formatLocalizedDate, formatLocalizedNumber } from "@/lib/format-date";
 import { weekdaySlug } from "@/lib/habit-categories";
 import { countedSince, habitBadges, monthShares, moodEffects, periodStats, weekdayRates, type LogLite } from "@/lib/habits-v2";
 import type { Habit } from "@/types/database";
+import { EmojiIcon, Icon } from "@/components/ui/icon";
 
 const PERIODS = [7, 30, 365] as const;
 const BADGE_ICON: Record<string, string> = { streak7: "🔥", streak30: "🏔️", streak100: "💎", perfectWeek: "🌟", perfectMonth: "🗓️", checks100: "💯" };
@@ -85,12 +86,12 @@ export function HabitsProgress({ habits, index, moods, today }: {
 
       <section aria-labelledby="habits-month" className={`${card} space-y-3`}>
         <div className="flex items-center justify-between gap-2">
-          <button type="button" onClick={() => moveMonth(-1)} disabled={shown <= firstMonth} aria-label={t("habits.calendar.prevMonth")} className="grid h-11 w-11 shrink-0 place-items-center rounded-xl text-xl hover:bg-surface-muted disabled:opacity-30 rtl:rotate-180" data-habits-month-prev>‹</button>
+          <button type="button" onClick={() => moveMonth(-1)} disabled={shown <= firstMonth} aria-label={t("habits.calendar.prevMonth")} className="grid h-11 w-11 shrink-0 place-items-center rounded-xl text-xl hover:bg-surface-muted disabled:opacity-30 rtl:rotate-180" data-habits-month-prev><Icon name="caret-left" inline /></button>
           <div className="min-w-0 text-center">
             <h2 id="habits-month" className="font-semibold first-letter:uppercase" aria-live="polite">{monthName}</h2>
             <span className="text-xs text-foreground-muted">{p("monthHint")}</span>
           </div>
-          <button type="button" onClick={() => moveMonth(1)} disabled={shown >= thisMonth} aria-label={t("habits.calendar.nextMonth")} className="grid h-11 w-11 shrink-0 place-items-center rounded-xl text-xl hover:bg-surface-muted disabled:opacity-30 rtl:rotate-180" data-habits-month-next>›</button>
+          <button type="button" onClick={() => moveMonth(1)} disabled={shown >= thisMonth} aria-label={t("habits.calendar.nextMonth")} className="grid h-11 w-11 shrink-0 place-items-center rounded-xl text-xl hover:bg-surface-muted disabled:opacity-30 rtl:rotate-180" data-habits-month-next><Icon name="caret-right" inline /></button>
         </div>
         <div className="grid grid-cols-7 gap-1.5 text-center text-[10px] text-foreground-muted" aria-hidden>
           {[1, 2, 3, 4, 5, 6, 7].map((day) => <span key={day}>{t(`habits.weekdaysShort.${weekdaySlug(day)}`)}</span>)}
@@ -116,7 +117,7 @@ export function HabitsProgress({ habits, index, moods, today }: {
           return (
             <div key={row.id} data-habits-row={row.name}>
               <div className="flex items-baseline justify-between gap-2 text-sm">
-                <span className="truncate font-semibold"><span aria-hidden>{habit.icon} </span>{row.name}</span>
+                <span className="truncate font-semibold"><EmojiIcon emoji={habit.icon} color={habit.color} inline />{" "}{row.name}</span>
                 <span className="shrink-0 text-xs" style={{ color: weak ? "var(--mood-text)" : "var(--foreground-muted)" }}>{row.rate === null ? "—" : `${row.rate} %`}{weak ? ` · ${p("toStrengthen")}` : ""}</span>
               </div>
               <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-surface-muted"><div className="h-full rounded-full" style={{ width: `${row.rate ?? 0}%`, background: habit.color }} /></div>
@@ -133,7 +134,7 @@ export function HabitsProgress({ habits, index, moods, today }: {
         <ul className="grid grid-cols-3 gap-2">
           {badges.map((badge) => (
             <li key={badge.id} className="rounded-2xl border p-3 text-center" style={badge.earned ? { background: "color-mix(in srgb, var(--habit) 12%, var(--surface))", borderColor: "color-mix(in srgb, var(--habit) 40%, var(--border))" } : { borderStyle: "dashed", borderColor: "var(--border)" }} data-habit-badge={badge.id} data-earned={badge.earned || undefined}>
-              <p className={`text-2xl ${badge.earned ? "" : "opacity-40 grayscale"}`} aria-hidden>{BADGE_ICON[badge.id]}</p>
+              <p className={`text-2xl ${badge.earned ? "" : "opacity-40 grayscale"}`} aria-hidden><EmojiIcon emoji={BADGE_ICON[badge.id]} color="var(--habit)" inline /></p>
               <p className="mt-1.5 text-xs font-semibold">{p(`badges.${badge.id}.title`)}</p>
               {badge.earned ? (
                 <p className="mt-0.5 truncate text-[11px]" style={{ color: "var(--habit)" }}>{badge.detail ?? p(`badges.${badge.id}.hint`)}</p>

@@ -8,6 +8,7 @@ import { getReport } from "@/lib/actions/report";
 import { useToast } from "@/components/toast/toast-provider";
 import { downloadReportPdf } from "@/lib/report-pdf";
 import { useT } from "@/components/language-provider";
+import { EmojiText, Icon } from "@/components/ui/icon";
 
 const AVATAR_SIZE = 256;
 const MAX_FILE_BYTES = 8 * 1024 * 1024;
@@ -205,7 +206,7 @@ export function PasswordSetting() {
     <details className="group">
       <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 text-sm font-medium [&::-webkit-details-marker]:hidden">
         {t("profile.account.changePassword")}
-        <span aria-hidden className="text-foreground-muted transition-transform group-open:rotate-90 rtl:rotate-180 rtl:group-open:rotate-90">›</span>
+        <Icon name="caret-right" inline className="text-foreground-muted transition-transform group-open:rotate-90 rtl:rotate-180 rtl:group-open:rotate-90" />
       </summary>
       <form
         key={formKey}
@@ -302,7 +303,7 @@ export function ReportSetting({ sinceYear }: { sinceYear: number }) {
         </select>
       </div>
       <button type="button" disabled={pending} onClick={downloadPdf} className={`${primary} w-full`}>
-        {pending ? t("profile.account.preparing") : t("profile.account.downloadPdf")}
+        {pending ? t("profile.account.preparing") : <EmojiText plain>{t("profile.account.downloadPdf")}</EmojiText>}
       </button>
       <Notice feedback={feedback} />
     </div>
@@ -377,7 +378,7 @@ export function TwoFactorSetting() {
     <div className="space-y-3" data-two-factor={factorId ? "on" : "off"}>
       <div className="flex items-start gap-3">
         <span className="min-w-0 flex-1">
-          <span className="block text-sm font-semibold">{m("row")} {factorId && <span className="ms-1 rounded-full bg-[color-mix(in_srgb,var(--success,#10b981)_16%,transparent)] px-2 py-0.5 text-[11px] font-bold text-[var(--success,#10b981)]">✓</span>}</span>
+          <span className="block text-sm font-semibold">{m("row")} {factorId && <span className="ms-1 rounded-full bg-[color-mix(in_srgb,var(--success,#10b981)_16%,transparent)] px-2 py-0.5 text-[11px] font-bold text-[var(--success,#10b981)]"><Icon name="check" inline /></span>}</span>
           <span className="block text-xs text-foreground-muted">{m(factorId ? "hintOn" : "hintOff")}</span>
         </span>
         {factorId === undefined ? null : factorId

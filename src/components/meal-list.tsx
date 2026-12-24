@@ -9,6 +9,7 @@ import { ConfirmDeleteButton } from "@/components/ui/confirm-delete-button";
 import { useLanguage } from "@/components/language-provider";
 import { formatLocalizedNumber } from "@/lib/format-date";
 import type { MealEntry } from "@/types/database";
+import { EmojiText, Icon } from "@/components/ui/icon";
 
 export function MealList({ meals, emptyLabel }: { meals: MealEntry[]; emptyLabel?: string }) {
   const [pending, startTransition] = useTransition();
@@ -42,7 +43,7 @@ export function MealList({ meals, emptyLabel }: { meals: MealEntry[]; emptyLabel
     <div className="space-y-4">
       {Array.from(groups.entries()).map(([type, entries]) => (
         <div key={type}>
-          <p className="mb-1.5 text-xs font-medium text-foreground-muted">{MEAL_LABELS[type] ?? type}</p>
+          <p className="mb-1.5 text-xs font-medium text-foreground-muted"><EmojiText>{MEAL_LABELS[type] ?? type}</EmojiText></p>
           <ul className="space-y-1.5">
             {entries.map((m, i) => (
               <motion.li
@@ -66,7 +67,7 @@ export function MealList({ meals, emptyLabel }: { meals: MealEntry[]; emptyLabel
                     <p className="text-[10px] text-foreground-muted/70">
                       {num(m.fiber)}g {t("nutrition.common.fiberWord")} · {num(m.sugar)}g {t("nutrition.common.sugarWord")} ·{" "}
                       {num(m.sodium)}mg {t("nutrition.common.sodiumWord")}
-                      {m.caffeine > 0 ? ` · ☕ ${num(m.caffeine)}mg ${t("nutrition.common.caffeineWord")}` : ""}
+                      {m.caffeine > 0 && <EmojiText plain>{` · ☕ ${num(m.caffeine)}mg ${t("nutrition.common.caffeineWord")}`}</EmojiText>}
                     </p>
                   )}
                 </div>
@@ -87,7 +88,7 @@ export function MealList({ meals, emptyLabel }: { meals: MealEntry[]; emptyLabel
                   message={t("nutrition.mealList.deleteMessage", { name: m.food_name })}
                   className="shrink-0 text-foreground-muted hover:text-danger"
                 >
-                  ✕
+                  <Icon name="x" inline />
                 </ConfirmDeleteButton>
               </motion.li>
             ))}

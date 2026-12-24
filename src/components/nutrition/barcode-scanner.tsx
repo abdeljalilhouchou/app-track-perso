@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { createPortal } from "react-dom";
 import { lookupBarcode, type BarcodeResult } from "@/lib/actions/openfoodfacts";
 import { useT } from "@/components/language-provider";
+import { Icon } from "@/components/ui/icon";
 
 type DetectedBarcode = { rawValue: string };
 type BarcodeDetectorLike = { detect: (source: CanvasImageSource) => Promise<DetectedBarcode[]> };
@@ -138,7 +139,7 @@ export function BarcodeScanner({ onFound, onClose }: { onFound: (product: Barcod
       <div className="space-y-4 p-5">
         <div className="flex items-center justify-between gap-3">
           <h2 id="scan-title" className="text-lg font-semibold">{t("nutrition.v2.scanTitle")}</h2>
-          <button type="button" onClick={() => dialogRef.current?.close()} aria-label={t("nutrition.v2.close")} className="grid h-11 w-11 place-items-center rounded-xl text-xl text-foreground-muted hover:bg-surface-muted">×</button>
+          <button type="button" onClick={() => dialogRef.current?.close()} aria-label={t("nutrition.v2.close")} className="grid h-11 w-11 place-items-center rounded-xl text-xl text-foreground-muted hover:bg-surface-muted"><Icon name="x" inline /></button>
         </div>
 
         {(camera === "starting" || camera === "on") && (

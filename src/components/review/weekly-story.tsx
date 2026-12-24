@@ -5,6 +5,7 @@ import { formatSleep, fromMinutes } from "@/lib/sleep";
 import type { Goal, WeeklyReview } from "@/lib/weekly-review";
 import { useModulesOff } from "@/components/modules/modules-provider";
 import { insightColor, insightText, useReviewFormat } from "./weekly-review";
+import { Icon } from "@/components/ui/icon";
 
 type Slide = "score" | "habits" | "sport" | "rest" | "noticed" | "goal";
 const GLOW: Record<Slide, string> = { score: "#818cf8", habits: "#a78bfa", sport: "#34d399", rest: "#60a5fa", noticed: "#fbbf24", goal: "#818cf8" };
@@ -65,7 +66,7 @@ export function WeeklyStory({ review, range, goals, picked, onPick, goalThisWeek
         <div className="mt-2 flex items-center justify-between">
           <span className="text-[13px] font-bold text-white/85">{r("story.week", { range })}</span>
           <button ref={closeRef} type="button" onClick={onClose} aria-label={r("story.close")} className="-me-3 grid h-11 w-11 place-items-center rounded-full text-white" data-review-story-close>
-            <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" aria-hidden><path d="M6 6l12 12M18 6L6 18" /></svg>
+            <Icon name="x" className="h-5 w-5" />
           </button>
         </div>
       </div>

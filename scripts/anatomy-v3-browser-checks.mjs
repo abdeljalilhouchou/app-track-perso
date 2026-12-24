@@ -85,11 +85,14 @@ export async function checkAnatomyV3({ send, evaluate, go, until, click, open, c
   profile.language = "fr";profile.theme = "light";
   await send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
   const { identifier } = await send("Page.addScriptToEvaluateOnNewDocument", { source: "(() => {const get=HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext=function(kind,...args){return kind==='webgl2'?null:get.call(this,kind,...args);};})()" });
+  const errorsBefore = results.consoleErrors.length;
   await go("/sport/exercises/strength-leg-extension");await click("[data-anatomy-open]");
   await until(() => evaluate("document.querySelector('[data-anatomy-status]')?.dataset.anatomyStatus==='fallback'"), "leg fallback");
   await click('[data-anatomy-command="front"]');await click('[data-anatomy-muscle="quadriceps"]');
   assert.ok(await evaluate("!!document.querySelector('.anatomy-fallback-svg [role=button]')"));
   await screenshot("v3-leg-extension-fallback");await close();
+  // WebGL is switched off on purpose here: the 3D figure of the page reports it, and nothing else may.
+  for (const error of results.consoleErrors.splice(errorsBefore)) assert.match(error, /Error creating WebGL context/);
   await send("Page.removeScriptToEvaluateOnNewDocument", { identifier }); result.legFallback = true;
   await writeFile(path.join(output, "anatomy-v3-results.json"), JSON.stringify(result, null, 2));
   console.log(`Anatomy V3: ${result.mappings.length} real GLB configurations, ${result.locales.length} additional responsive cases, library/program/history access.`);

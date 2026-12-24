@@ -17,6 +17,7 @@ import type { ExerciseSummary } from "@/lib/strength-stats";
 import { SessionLogger, useSavedDraft, clearDraft, type Draft, type SessionResult } from "@/components/strength/session-logger";
 import type { CatalogItem, TemplateView } from "@/components/strength/types";
 import { formatLocalizedDate } from "@/lib/format-date";
+import { EmojiText, Icon } from "@/components/ui/icon";
 
 function draftFromTemplate(tpl: TemplateView): Draft {
   return {
@@ -171,9 +172,9 @@ export function TodaySession({
 
       {notice && (
         <div className="flex items-start justify-between gap-3 rounded-2xl border-[1.5px] border-sport bg-sport-soft p-4 text-sm">
-          <p>✓ {notice}</p>
+          <p><Icon name="check" inline /> {notice}</p>
           <button type="button" onClick={() => setNotice(null)} aria-label={t("sport.common.close")} className="text-foreground-muted hover:text-foreground">
-            ✕
+            <Icon name="x" inline />
           </button>
         </div>
       )}
@@ -181,7 +182,7 @@ export function TodaySession({
 
       {result && (
         <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="rounded-3xl border-[1.5px] border-sport bg-sport-soft p-5" data-session-result>
-          <p className="text-lg font-semibold">{t("sport.todaySession.sessionSavedTitle")}</p>
+          <p className="text-lg font-semibold"><EmojiText>{t("sport.todaySession.sessionSavedTitle")}</EmojiText></p>
           <p className="mt-1 text-sm text-foreground-muted">
             {t("sport.todaySession.sessionSavedSummary", { name: result.name, minutes: result.minutes, sets: result.sets, volume: n.format(result.volume) })}
           </p>
@@ -189,7 +190,7 @@ export function TodaySession({
             <ul className="mt-3 space-y-1">
               {result.records.map((r) => (
                 <li key={`${r.name}-${r.kind}`} className="text-sm">
-                  {t("sport.todaySession.newRecord", { type: t(r.kind === "1RM" ? "sport.todaySession.recordType1RM" : "sport.todaySession.recordTypeWeight"), name: r.name, value: r.value })}
+                  <EmojiText>{t("sport.todaySession.newRecord", { type: t(r.kind === "1RM" ? "sport.todaySession.recordType1RM" : "sport.todaySession.recordTypeWeight"), name: r.name, value: r.value })}</EmojiText>
                 </li>
               ))}
             </ul>
@@ -269,7 +270,7 @@ export function TodaySession({
                       className="flex min-h-14 w-full flex-col items-start justify-center rounded-2xl px-3 py-2 text-start"
                       style={selected ? { border: "2px solid var(--sport)" } : doneOn ? { background: "var(--sport-soft)" } : { border: "1px solid var(--border)", background: "var(--surface)" }}
                     >
-                      <span className="w-full truncate text-[13px] font-bold" style={doneOn && !selected ? { color: ink } : undefined}>{doneOn ? "✓ " : ""}{tpl.name}</span>
+                      <span className="w-full truncate text-[13px] font-bold" style={doneOn && !selected ? { color: ink } : undefined}>{doneOn && <><Icon name="check" inline /> </>}{tpl.name}</span>
                       <span className="text-[11px]" style={{ color: tpl.id === suggestedId && !doneOn ? ink : "var(--foreground-muted)" }}>
                         {doneOn ? f("doneOn", { day: formatLocalizedDate(doneOn, language, { weekday: "short", day: "numeric" }) }) : tpl.id === suggestedId ? f("today") : f("upNext")}
                       </span>
@@ -316,7 +317,7 @@ export function TodaySession({
                           <li key={`${exercise.name}-${i}`} className={`grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-3 px-0.5 py-2.5 ${i ? "border-t border-border" : ""}`} data-hero-exercise>
                             <span className="min-w-0"><span className="block truncate text-sm font-semibold">{exercise.name}</span><span className="block text-xs text-foreground-muted">{n.format(exercise.sets)} × {n.format(exercise.reps)}</span></span>
                             <span className="text-end text-[13px] text-foreground-muted">{last && top !== null ? fmt(top, Math.max(...last.sets.map((set) => set.reps))) : "—"}</span>
-                            <span className="min-w-16 text-end text-[13px] font-bold" style={aim?.up ? { color: ink } : undefined}>{aim ? `${aim.up ? "↑ " : ""}${fmt(aim.weight, aim.reps)}` : "—"}</span>
+                            <span className="min-w-16 text-end text-[13px] font-bold" style={aim?.up ? { color: ink } : undefined}>{aim?.up && <><Icon name="arrow-up" inline /> </>}{aim ? fmt(aim.weight, aim.reps) : "—"}</span>
                           </li>
                         );
                       })}
@@ -364,7 +365,7 @@ export function TodaySession({
               <li key={tpl.id}>
                 <button type="button" onClick={() => { setChosenId(tpl.id); setPickerOpen(false); }} className="flex min-h-12 w-full items-center gap-3 rounded-2xl border px-3 text-start" style={{ borderColor: chosen?.id === tpl.id ? "var(--sport)" : "var(--border)" }}>
                   <span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold">{tpl.name}</span><span className="block truncate text-xs text-foreground-muted">{tpl.muscleGroups.map(muscleLabel).join(", ")}</span></span>
-                  {doneThisWeek[tpl.id] && <span className="text-xs font-semibold" style={{ color: ink }}>✓</span>}
+                  {doneThisWeek[tpl.id] && <span className="text-xs font-semibold" style={{ color: ink }}><Icon name="check" inline /></span>}
                 </button>
               </li>
             ))}

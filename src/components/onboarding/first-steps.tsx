@@ -5,6 +5,7 @@ import { useLanguage } from "@/components/language-provider";
 import { orderedFirstSteps, type FirstStepKey } from "@/lib/onboarding";
 import { useModulesOff } from "@/components/modules/modules-provider";
 import { useOnboarding } from "./onboarding-root";
+import { Icon } from "@/components/ui/icon";
 
 /**
  * The first steps on the home page: a short list to tick, the chosen modules first, with a
@@ -35,7 +36,7 @@ export function FirstSteps({ done }: { done: Record<FirstStepKey, boolean> }) {
         </div>
         {onboarding && (
           <button type="button" aria-label={t("guide.steps.hide")} onClick={() => onboarding.update({ stepsHidden: true })} className="grid h-11 w-11 shrink-0 place-items-center rounded-xl text-foreground-muted hover:bg-surface-muted" data-first-steps-hide>
-            <svg className="h-[18px] w-[18px]" viewBox="0 0 18 18" aria-hidden><path d="M4 4l10 10M14 4L4 14" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>
+            <Icon name="x" className="h-[18px] w-[18px]" />
           </button>
         )}
       </div>
@@ -46,7 +47,7 @@ export function FirstSteps({ done }: { done: Record<FirstStepKey, boolean> }) {
           if (isDone) {
             return (
               <li key={step.key} className="flex min-h-12 items-center gap-3 rounded-[14px] bg-surface-muted/50 px-3" data-first-step={step.key} data-done>
-                <svg className="h-[22px] w-[22px] shrink-0" viewBox="0 0 22 22" aria-hidden><circle cx="11" cy="11" r="10" fill="var(--success, #34d399)" /><path d="M6.5 11.5l3 3 6-6" stroke="#06281c" strokeWidth="2.2" fill="none" strokeLinecap="round" /></svg>
+                <Icon name="check-circle-fill" color="var(--success, #34d399)" className="h-[22px] w-[22px] shrink-0" />
                 <span className="flex-1 text-[14.5px] text-foreground-muted line-through">{t(`guide.steps.items.${step.key}`)}</span>
               </li>
             );
@@ -56,7 +57,7 @@ export function FirstSteps({ done }: { done: Record<FirstStepKey, boolean> }) {
               <Link href={step.href} className={`flex min-h-12 items-center gap-3 rounded-[14px] px-3 transition ${isNext ? "border border-accent/50 bg-accent-soft font-bold" : "hover:bg-surface-muted"}`}>
                 <svg className="h-[22px] w-[22px] shrink-0" viewBox="0 0 22 22" aria-hidden><circle cx="11" cy="11" r="9.5" fill="none" stroke={isNext ? "var(--accent)" : "var(--border)"} strokeWidth="2" /></svg>
                 <span className="flex-1 text-[14.5px]">{t(`guide.steps.items.${step.key}`)}</span>
-                <span aria-hidden className="text-foreground-muted rtl:rotate-180">›</span>
+                <Icon name="caret-right" inline className="text-foreground-muted rtl:rotate-180" />
               </Link>
             </li>
           );

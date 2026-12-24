@@ -7,6 +7,7 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { mergeHabits, resumeHabit } from "@/lib/actions/habits";
 import { SUGGESTED_HABITS, categorySlug, type HabitIdea } from "@/lib/habit-categories";
 import type { Habit } from "@/types/database";
+import { EmojiIcon, Icon } from "@/components/ui/icon";
 
 /** Ideas to start from, paused habits to resume, and how automatic check-ins work. */
 export function HabitsManage({ habits, paused, today, onIdea }: { habits: Habit[]; paused: Habit[]; today: string; onIdea: (idea: HabitIdea) => void }) {
@@ -33,7 +34,7 @@ export function HabitsManage({ habits, paused, today, onIdea }: { habits: Habit[
           <div className="grid grid-cols-2 gap-2.5">
             {ideas.map((idea) => (
               <button key={idea.key} type="button" onClick={() => onIdea(idea)} className="flex flex-col items-start gap-2 rounded-2xl border border-border bg-surface p-3.5 text-start transition hover:bg-surface-muted" data-habit-idea-card={idea.key}>
-                <span aria-hidden className="text-2xl">{idea.icon}</span>
+                <span aria-hidden className="text-2xl"><EmojiIcon emoji={idea.icon} color={idea.color} /></span>
                 <span className="text-sm font-semibold">{t(`habits.suggestedItems.${idea.key}`)}</span>
                 <span className="text-xs text-foreground-muted">
                   {t(`habits.categories.${categorySlug(idea.category)}`)} · {idea.kind ? t(`habits.v2.sheet.types.${idea.kind}.title`) : idea.weekly ? t("habits.v2.sheet.timesPerWeek", { count: idea.weekly }) : t("habits.v2.sheet.daily.title")}
@@ -53,7 +54,7 @@ export function HabitsManage({ habits, paused, today, onIdea }: { habits: Habit[
               const twin = activeByName.get(habit.name.trim().toLowerCase());
               return (
                 <li key={habit.id} className="flex items-center gap-3 p-3.5" data-habit-paused={habit.name}>
-                  <span aria-hidden className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-surface-muted text-xl opacity-70">{habit.icon}</span>
+                  <span aria-hidden className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-surface-muted text-xl opacity-70"><EmojiIcon emoji={habit.icon} color={habit.color} /></span>
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-semibold text-foreground-muted">{habit.name}</p>
                     {days !== null && <p className="text-xs text-foreground-muted">{m("pausedSince", { days })}</p>}
@@ -91,7 +92,7 @@ export function HabitsManage({ habits, paused, today, onIdea }: { habits: Habit[
       />
 
       <p className="flex gap-3 rounded-3xl p-4 text-sm leading-relaxed" style={{ background: "color-mix(in srgb, var(--sport) 12%, var(--surface))" }}>
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--sport)" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden className="mt-0.5 shrink-0"><path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1" /></svg>
+        <Icon name="link" size={22} color="var(--sport)" className="mt-0.5 shrink-0" />
         {m("autoInfo")}
       </p>
     </div>

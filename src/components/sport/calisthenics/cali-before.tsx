@@ -10,6 +10,7 @@ import { activeStep, masteredSteps, readyForNextStep } from "@/lib/calisthenics/
 import { formatLocalizedDate } from "@/lib/format-date";
 import type { CalisthenicsData } from "@/lib/calisthenics/data";
 import type { CalisthenicsExercise } from "@/types/database";
+import { Icon } from "@/components/ui/icon";
 
 type Program = CalisthenicsData["programs"][number];
 type Session = Program["sessions"][number];
@@ -76,7 +77,7 @@ export function CaliBefore({ program, programs, suggestedId, doneThisWeek, sessi
           const selected = chosen?.id === session.id;
           return <li key={session.id} className="min-w-[104px] flex-1">
             <button type="button" aria-pressed={selected} onClick={() => setChosenId(session.id)} className="flex min-h-14 w-full flex-col items-start justify-center rounded-2xl px-3 py-2 text-start" style={selected ? { border: "2px solid var(--habit)" } : done ? { background: "color-mix(in srgb, var(--habit) 16%, var(--surface))" } : { border: "1px solid var(--border)", background: "var(--surface)" }}>
-              <span className="w-full truncate text-[13px] font-bold" style={done && !selected ? { color: ink } : undefined}>{done ? "✓ " : ""}{session.name}</span>
+              <span className="w-full truncate text-[13px] font-bold" style={done && !selected ? { color: ink } : undefined}>{done && <><Icon name="check" inline /> </>}{session.name}</span>
               <span className="text-[11px]" style={{ color: session.id === suggestedId && !done ? ink : "var(--foreground-muted)" }}>{done ? v("doneOn", { day: formatLocalizedDate(done, language, { weekday: "short", day: "numeric" }) }) : session.id === suggestedId ? v("today") : v("upNext")}</span>
             </button>
           </li>;
@@ -110,7 +111,7 @@ export function CaliBefore({ program, programs, suggestedId, doneThisWeek, sessi
                   <span className="mt-0.5 flex items-center gap-1.5"><span className="rounded-full px-1.5 py-px text-[10px] font-bold" style={{ background: `color-mix(in srgb, ${color} 18%, transparent)`, color: `color-mix(in srgb, ${color} 70%, var(--foreground))` }}>{c(`categories.${exercise?.category ?? line.category}`)}</span><span className="text-xs text-foreground-muted">{n.format(line.target_sets)} × {hold ? `${line.target_hold_seconds ?? "–"} ${unit}` : line.target_reps ?? "–"}</span></span>
                 </span>
                 <span className="text-end text-[13px] text-foreground-muted">{last !== null ? `${n.format(last)} ${unit}` : "—"}</span>
-                <span className="min-w-16 text-end text-[13px] font-bold" style={aim?.up ? { color: ink } : undefined}>{aim ? `${aim.up ? "↑ " : ""}${n.format(aim.value)} ${unit}` : "—"}</span>
+                <span className="min-w-16 text-end text-[13px] font-bold" style={aim?.up ? { color: ink } : undefined}>{aim?.up && <><Icon name="arrow-up" inline /> </>}{aim ? `${n.format(aim.value)} ${unit}` : "—"}</span>
               </li>;
             })}
           </ol>
@@ -161,7 +162,7 @@ export function CaliBefore({ program, programs, suggestedId, doneThisWeek, sessi
         <ul className="space-y-1.5">
           {all.map(({ program: owner, session }) => <li key={session.id}><button type="button" onClick={() => { setChosenId(session.id); setPicker(false); }} className="flex min-h-12 w-full items-center gap-3 rounded-2xl border px-3 text-start" style={{ borderColor: chosen?.id === session.id ? "var(--habit)" : "var(--border)" }}>
             <span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold">{session.name}</span><span className="block truncate text-xs text-foreground-muted">{owner.name}</span></span>
-            {doneThisWeek[session.id] && <span className="text-xs font-semibold" style={{ color: ink }}>✓</span>}
+            {doneThisWeek[session.id] && <span className="text-xs font-semibold" style={{ color: ink }}><Icon name="check" inline /></span>}
           </button></li>)}
         </ul>
         <button type="button" onClick={() => setPicker(false)} className="min-h-11 w-full rounded-xl border border-border text-sm font-semibold">{v("close")}</button>

@@ -154,7 +154,7 @@ async function warm(urls) {
       const response = await fetch(url, { credentials: "same-origin", headers: { Accept: "text/html" } });
       const body = await storePage(url, response);
       if (!body) continue;
-      for (const match of (await body.text()).matchAll(/\/_next\/static\/[^"'\s)]+?\.(?:js|css)/g)) files.add(match[0]);
+      for (const match of (await body.text()).matchAll(/\/_next\/static\/[^"'\s)]+?\.(?:js|css|svg)/g)) files.add(match[0]);
     } catch { /* offline or signed out: try again next time */ }
   }
   const cache = await caches.open(STATIC);

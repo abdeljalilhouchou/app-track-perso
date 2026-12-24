@@ -4,14 +4,15 @@ import { useEffect, type CSSProperties, type ReactNode } from "react";
 import Link from "next/link";
 import { useLanguage } from "@/components/language-provider";
 import type { Account } from "@/lib/budget";
+import { Icon } from "@/components/ui/icon";
 
-export const chevron = (d: string, size = 16) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden className="rtl:rotate-180"><path d={d} /></svg>;
+export const chevron = (name: "caret-left" | "caret-right", size = 16) => <Icon name={name} size={size} className="rtl:rotate-180" />;
 
 /** A screen's top: a round back button, the title and a line under it, something on the right. */
 export function MoreHeader({ title, subtitle, back = "/budget", backLabel, right }: { title: string; subtitle?: string; back?: string; backLabel?: string; right?: ReactNode }) {
   const { t } = useLanguage();
   return <div className="bk-in flex items-center gap-3" style={{ ["--i" as string]: 0 } as CSSProperties}>
-    <Link href={back} aria-label={backLabel ?? t("budgetMore.back")} className="grid h-11 w-11 shrink-0 place-items-center rounded-full border border-border bg-surface text-foreground transition hover:bg-surface-muted" data-budget-more-back>{chevron("M15 5l-7 7 7 7")}</Link>
+    <Link href={back} aria-label={backLabel ?? t("budgetMore.back")} className="grid h-11 w-11 shrink-0 place-items-center rounded-full border border-border bg-surface text-foreground transition hover:bg-surface-muted" data-budget-more-back>{chevron("caret-left")}</Link>
     <div className="min-w-0 flex-1">
       <h1 className="line-clamp-2 text-[22px] font-extrabold leading-tight tracking-tight">{title}</h1>
       {subtitle && <p className="truncate text-[13px] text-foreground-muted">{subtitle}</p>}
@@ -36,7 +37,7 @@ export function Sheet({ title, onClose, children, label, data }: { title: string
       <span aria-hidden className="mx-auto block h-[5px] w-10 rounded-full bg-[var(--sh-grab)]" />
       <div className="flex items-center justify-between gap-3">
         <h2 id={label} className="min-w-0 truncate text-[22px] font-extrabold text-[var(--sh-ink)]">{title}</h2>
-        <button type="button" onClick={onClose} aria-label={t("budgetMore.close")} className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[var(--sh-soft)] text-[var(--sh-mut)]">✕</button>
+        <button type="button" onClick={onClose} aria-label={t("budgetMore.close")} className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[var(--sh-soft)] text-[var(--sh-mut)]"><Icon name="x" inline /></button>
       </div>
       {children}
     </section>

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useSyncExternalStore, type ReactNode } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { useT } from "@/components/language-provider";
+import { EmojiIcon, Icon } from "@/components/ui/icon";
 
 export type CalloutVariant = "info" | "tip" | "warning" | "success" | "danger";
 
@@ -112,7 +113,7 @@ export function Callout({
             animate={variant === "warning" || variant === "danger" ? { rotate: [0, -12, 12, -8, 8, 0] } : { scale: [1, 1.18, 1] }}
             transition={{ duration: 0.7, delay: 0.25 }}
           >
-            {icon ?? v.icon}
+            <EmojiIcon emoji={icon ?? v.icon} color={v.color} size={20} />
           </motion.span>
           <div className="min-w-0 flex-1 text-sm">
             <p className="text-xs font-semibold uppercase tracking-wide" style={{ color: v.color }}>
@@ -121,7 +122,7 @@ export function Callout({
             <div className="mt-0.5 text-foreground">{children}</div>
             {action && (
               <Link href={action.href} className="mt-1.5 inline-block text-xs font-semibold hover:underline" style={{ color: v.color }}>
-                {action.label} →
+                {action.label} <Icon name="arrow-right" inline className="rtl:rotate-180" />
               </Link>
             )}
           </div>
@@ -132,7 +133,7 @@ export function Callout({
               aria-label={t("common.hideMessage")}
               className="shrink-0 rounded-full px-1.5 py-0.5 text-xs text-foreground-muted transition hover:bg-surface-muted hover:text-foreground"
             >
-              ✕
+              <Icon name="x" inline />
             </button>
           )}
         </motion.aside>

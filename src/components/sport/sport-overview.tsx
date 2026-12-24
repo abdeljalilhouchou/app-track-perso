@@ -6,6 +6,7 @@ import { SportStatCard } from "@/components/sport/ui/sport-stat-card";
 import { SportIcon, type SportIconName } from "@/components/sport/ui/sport-icons";
 import { useLanguage, useT } from "@/components/language-provider";
 import type { computeSportStats } from "@/lib/sport-stats";
+import { EmojiText, Icon } from "@/components/ui/icon";
 
 type Stats = ReturnType<typeof computeSportStats>;
 
@@ -14,7 +15,7 @@ function delta(current: number, previous: number, unit: string, t: ReturnType<ty
   if (diff === 0) return <span className="text-foreground-muted">{t("sport.overview.sameAsLastWeek")}</span>;
   return (
     <span style={{ color: diff > 0 ? "var(--success)" : "var(--danger)" }}>
-      {diff > 0 ? "▲ +" : "▼ "}
+      <Icon name={diff > 0 ? "caret-up-fill" : "caret-down-fill"} inline /> {diff > 0 ? "+" : ""}
       {diff}
       {unit} <span className="text-foreground-muted">{t("sport.overview.vsLastWeek")}</span>
     </span>
@@ -109,7 +110,7 @@ export function SportRecords({ stats }: { stats: Stats }) {
 
   return (
     <div className="sport-card p-4 sm:p-5">
-      <h2 className="mb-4 text-xs font-semibold uppercase tracking-wide text-foreground-muted">{t("sport.overview.recordsTitle")}</h2>
+      <h2 className="mb-4 text-xs font-semibold uppercase tracking-wide text-foreground-muted"><EmojiText>{t("sport.overview.recordsTitle")}</EmojiText></h2>
       {stats.totalSessions === 0 ? (
         <p className="text-sm text-foreground-muted">{t("sport.overview.recordsEmpty")}</p>
       ) : (

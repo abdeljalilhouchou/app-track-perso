@@ -37,6 +37,7 @@ export async function checkExerciseLibrary({ send, evaluate, navigatePage, navig
   await go(library); await hydrated(); await pause(300);
   assert.ok(!requests.slice(beforeLibrary).some(request=>request.resource.endsWith('/workout_sets')), "Library must not prefetch performance reads for its cards");
   results.exerciseNoPerformancePrefetch = true;
+  await until(() => evaluate("!document.documentElement.dataset.theme"), "system theme applied");
   const backgrounds = [];
   for (const scheme of ["light", "dark"]) {
     await send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-color-scheme", value: scheme }, { name: "prefers-reduced-motion", value: "reduce" }] }); await pause(120);

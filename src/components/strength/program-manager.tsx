@@ -16,6 +16,7 @@ import { MUSCLE_GROUPS, exerciseKey, muscleColor, muscleGroupI18nPath } from "@/
 import { ExercisePicker } from "@/components/strength/exercise-picker";
 import type { CatalogItem, TemplateView } from "@/components/strength/types";
 import { programBalance } from "@/lib/strength-focus";
+import { EmojiText, Icon } from "@/components/ui/icon";
 
 type Row = { name: string; muscle: string; sets: number; reps: number };
 
@@ -134,7 +135,7 @@ function TemplateEditor({
                     aria-label={t("sport.programManager.moveRowUpAria")}
                     className="text-[10px] leading-none text-foreground-muted transition hover:text-foreground disabled:opacity-30"
                   >
-                    ▲
+                    <Icon name="caret-up" inline />
                   </button>
                   <button
                     type="button"
@@ -143,7 +144,7 @@ function TemplateEditor({
                     aria-label={t("sport.programManager.moveRowDownAria")}
                     className="mt-1 text-[10px] leading-none text-foreground-muted transition hover:text-foreground disabled:opacity-30"
                   >
-                    ▼
+                    <Icon name="caret-down" inline />
                   </button>
                 </div>
                 <div className="min-w-0 flex-1">
@@ -177,7 +178,7 @@ function TemplateEditor({
                   aria-label={t("sport.programManager.removeAria", { name: r.name })}
                   className="text-xs text-foreground-muted transition hover:text-danger"
                 >
-                  ✕
+                  <Icon name="x" inline />
                 </button>
               </li>
             ))}
@@ -248,8 +249,8 @@ function TemplateCard({
           <p className="mt-0.5 truncate text-xs text-foreground-muted">{f("templateStats", { exercises: template.exercises.length, sets: totalSets })}</p>
         </button>
         <div className="flex shrink-0 items-center">
-          <button type="button" disabled={pending || index === 0} onClick={() => startTransition(async () => void (await run(() => moveTemplate(template.id, "up"))))} aria-label={t("sport.programManager.moveSessionUpAria")} className="grid h-10 w-9 place-items-center rounded-xl text-sm text-foreground-muted transition hover:bg-surface-muted disabled:opacity-30">▲</button>
-          <button type="button" disabled={pending || index === total - 1} onClick={() => startTransition(async () => void (await run(() => moveTemplate(template.id, "down"))))} aria-label={t("sport.programManager.moveSessionDownAria")} className="grid h-10 w-9 place-items-center rounded-xl text-sm text-foreground-muted transition hover:bg-surface-muted disabled:opacity-30">▼</button>
+          <button type="button" disabled={pending || index === 0} onClick={() => startTransition(async () => void (await run(() => moveTemplate(template.id, "up"))))} aria-label={t("sport.programManager.moveSessionUpAria")} className="grid h-10 w-9 place-items-center rounded-xl text-sm text-foreground-muted transition hover:bg-surface-muted disabled:opacity-30"><Icon name="caret-up" inline /></button>
+          <button type="button" disabled={pending || index === total - 1} onClick={() => startTransition(async () => void (await run(() => moveTemplate(template.id, "down"))))} aria-label={t("sport.programManager.moveSessionDownAria")} className="grid h-10 w-9 place-items-center rounded-xl text-sm text-foreground-muted transition hover:bg-surface-muted disabled:opacity-30"><Icon name="caret-down" inline /></button>
         </div>
       </div>
       {template.muscleGroups.length > 0 && (
@@ -404,7 +405,7 @@ export function ProgramManager({ templates, catalog, suggestedId = null }: { tem
             onClick={() => startTransition(async () => void (await run(() => seedDefaultExercises(), { success: t("sport.programManager.catalogImportedToast") })))}
             className="min-h-11 rounded-xl border border-border px-3.5 text-sm font-semibold transition hover:bg-surface-muted disabled:opacity-60"
           >
-            {pending ? t("sport.programManager.importing") : t("sport.programManager.importCatalogButton")}
+            {pending ? t("sport.programManager.importing") : <EmojiText plain>{t("sport.programManager.importCatalogButton")}</EmojiText>}
           </button>
         </div>
       )}

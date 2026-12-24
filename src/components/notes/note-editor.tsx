@@ -11,6 +11,7 @@ import { queueable, useLocalToday } from "@/lib/offline/outbox";
 import { checklistProgress, LIMITS, looksLikeSecret, normalizeTag, NOTE_COLORS, sortItems, SUGGESTED_TAGS, validateNoteInput, type Note, type NoteColor, type NoteItem } from "@/lib/notes";
 import { PinGlyph, useDayLabel, useTagLabel } from "@/components/notes/note-ui";
 import { currentSubscription } from "@/lib/push-client";
+import { EmojiText, Icon } from "@/components/ui/icon";
 
 type Draft = Pick<Note, "title" | "body" | "color" | "tags" | "pinned" | "items" | "remind_at">;
 type Status = "idle" | "saving" | "saved" | "queued" | "failed";
@@ -145,12 +146,12 @@ export function NoteEditor({ note, knownTags }: { note: Note | null; knownTags: 
 
   const progress = checklistProgress(draft.items);
   const tags = [...new Set([...SUGGESTED_TAGS, ...knownTags, ...draft.tags])];
-  const statusText = status === "saving" ? e("saving") : status === "saved" ? `✓ ${e("saved")}` : status === "queued" ? e("queued") : status === "failed" ? e("failed") : "";
+  const statusText = status === "saving" ? e("saving") : status === "saved" ? <><Icon name="check" inline /> {e("saved")}</> : status === "queued" ? e("queued") : status === "failed" ? e("failed") : "";
 
   return <div className="mx-auto max-w-2xl space-y-4" data-note-editor={note ? "edit" : "new"}>
     <div className="flex items-center gap-2.5">
       <button type="button" onClick={leave} aria-label={e("back")} className="grid h-11 w-11 shrink-0 place-items-center rounded-full border border-border bg-surface transition hover:bg-surface-muted" data-notes-back>
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" aria-hidden className="rtl:rotate-180"><path d="M15 5l-7 7 7 7" /></svg>
+        <Icon name="caret-left" size={16} className="rtl:rotate-180" />
       </button>
       <p className="min-w-0 flex-1 truncate text-sm font-semibold text-foreground-muted">{dayLabel(date)}</p>
       <span key={status} role="status" className={`nt-saved shrink-0 rounded-full px-3 py-1 text-xs font-bold ${status === "saved" ? "bk-in-text bg-[color-mix(in_srgb,var(--bk-in)_14%,transparent)]" : status === "failed" ? "bk-out-text" : "text-foreground-muted"}`} data-note-status={status}>{statusText}</span>
@@ -166,30 +167,30 @@ export function NoteEditor({ note, knownTags }: { note: Note | null; knownTags: 
         className="block min-h-[110px] w-full resize-none bg-transparent text-[16px] leading-relaxed outline-none placeholder:text-foreground-muted/60" data-note-body />
       {looksLikeSecret([draft.title, draft.body, ...draft.items.map((item) => item.text)].join("\n")) && (
         <p role="status" className="flex gap-2 rounded-xl border px-3 py-2 text-xs leading-snug" style={{ borderColor: "color-mix(in srgb, var(--danger) 40%, var(--border))", background: "color-mix(in srgb, var(--danger) 8%, var(--surface))" }} data-note-secret>
-          <span aria-hidden>🔐</span>
+          <Icon name="lock-key" size={17} color="var(--danger)" />
           <span>{e("secretWarning")}</span>
         </p>
       )}
 
       {listOpen && <div className="relative space-y-1" data-note-list>
         {progress && <div className="mb-2 flex items-center gap-3 text-xs font-bold">
-          <span className={progress.done === progress.total ? "bk-in-text" : "text-foreground-muted"} data-note-progress>{progress.done === progress.total ? `${e("done")} ✓` : e("progress", { done: progress.done, total: progress.total })}</span>
+          <span className={progress.done === progress.total ? "bk-in-text" : "text-foreground-muted"} data-note-progress>{progress.done === progress.total ? <>{e("done")} <Icon name="check" inline /></> : e("progress", { done: progress.done, total: progress.total })}</span>
           <span className="nt-progress flex-1"><span style={{ width: `${progress.share * 100}%` }} /></span>
         </div>}
         <ul className="divide-y divide-[color-mix(in_srgb,var(--foreground)_8%,transparent)]">
           {sortItems(draft.items).map((item) => <li key={item.id} className={`flex items-center gap-3 py-1.5 ${item.done ? "is-done" : ""}`} data-note-item={item.id}>
             <button type="button" role="checkbox" aria-checked={item.done} aria-label={item.text} onClick={() => toggleItem(item.id)} className="grid h-10 w-10 shrink-0 place-items-center" data-note-item-toggle={item.id}>
-              <span className={`nt-box text-[13px] font-black ${item.done ? "is-done" : ""}`} aria-hidden>{item.done ? "✓" : ""}</span>
+              <span className={`nt-box text-[13px] font-black ${item.done ? "is-done" : ""}`} aria-hidden>{item.done && <Icon name="check" />}</span>
             </button>
             <span className="min-w-0 flex-1 break-words text-[15px]"><span className="nt-strike">{item.text}</span></span>
-            <button type="button" aria-label={e("removeItem", { text: item.text })} onClick={() => setItems(draft.items.filter((other) => other.id !== item.id))} className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-foreground-muted hover:bg-surface-muted">×</button>
+            <button type="button" aria-label={e("removeItem", { text: item.text })} onClick={() => setItems(draft.items.filter((other) => other.id !== item.id))} className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-foreground-muted hover:bg-surface-muted"><Icon name="x" inline /></button>
           </li>)}
         </ul>
         <form className="flex items-center gap-2 pt-1" onSubmit={(event) => { event.preventDefault(); addItem(); }}>
           <input value={itemText} maxLength={LIMITS.item} onChange={(event) => setItemText(event.target.value)} placeholder={e("itemPlaceholder")} aria-label={e("addItem")}
             className="min-h-11 min-w-0 flex-1 rounded-2xl border border-border bg-surface px-3 text-[16px] outline-none focus:border-[var(--nt-accent)]" data-note-item-input />
           <button type="submit" disabled={!itemText.trim()} aria-label={e("addItem")} className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl text-white disabled:opacity-40" style={{ background: "var(--nt-accent)" }} data-note-add-item>
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.6} strokeLinecap="round" aria-hidden><path d="M12 5v14M5 12h14" /></svg>
+            <Icon name="plus" size={18} />
           </button>
         </form>
         {burst && <span key={burst.key} aria-hidden className="pointer-events-none absolute start-1/2 top-0">{burst.pieces.map((piece, i) => <span key={i} className="nt-confetti" style={{ background: piece.color, ["--x" as string]: `${piece.x}px`, ["--y" as string]: `${piece.y}px` } as CSSProperties} />)}</span>}
@@ -198,11 +199,11 @@ export function NoteEditor({ note, knownTags }: { note: Note | null; knownTags: 
 
     <div className="flex flex-wrap items-center gap-2">
       <button type="button" aria-pressed={listOpen} onClick={() => setListOpen((open) => !open || draft.items.length > 0)} className="nt-chip flex items-center gap-1.5" data-note-list-toggle>
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" aria-hidden><rect x="3" y="4" width="6" height="6" rx="1.5" /><path d="M4.5 7l1 1 2-2M13 7h8M3 15h6v6H3zM13 18h8" /></svg>
+        <Icon name="list-checks" size={17} />
         {e("list")}
       </button>
       <button type="button" aria-pressed={reminderOpen} onClick={() => setReminderOpen((open) => !open || !!draft.remind_at)} className="nt-chip flex items-center gap-1.5" data-note-reminder-toggle>
-        <span aria-hidden>🔔</span>
+        <Icon name="bell" size={17} />
         {draft.remind_at ? e("reminderSet", { when: new Date(draft.remind_at).toLocaleString(undefined, { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) }) : e("reminder")}
       </button>
     </div>
@@ -215,7 +216,7 @@ export function NoteEditor({ note, knownTags }: { note: Note | null; knownTags: 
         {draft.remind_at && <button type="button" onClick={() => setReminder(null)} className="min-h-11 shrink-0 px-3 text-sm font-semibold text-foreground-muted" data-note-reminder-clear>{e("reminderClear")}</button>}
       </div>
       <p className="text-xs text-foreground-muted">{reminderPast ? e("reminderPast") : e("reminderHint")}</p>
-      {noDevice && <p className="text-xs font-semibold"><Link href="/profil/notifications" className="text-accent underline">{e("reminderNoDevice")}</Link></p>}
+      {noDevice && <p className="text-xs font-semibold"><Link href="/profil/notifications" className="text-accent underline"><EmojiText plain>{e("reminderNoDevice")}</EmojiText></Link></p>}
     </div>}
 
     <fieldset className="min-w-0">

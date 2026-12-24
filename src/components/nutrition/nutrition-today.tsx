@@ -5,6 +5,7 @@ import Link from "next/link";
 import { MealForm, type MealMoment } from "@/components/meal-form";
 import { useT } from "@/components/language-provider";
 import type { Food } from "@/types/database";
+import { Icon } from "@/components/ui/icon";
 
 type Totals = { calories: number; protein: number; carbs: number; fat: number };
 type Goals = { calories: number | null; protein: number | null; carbs: number | null; fat: number | null };
@@ -139,7 +140,7 @@ export function AddFoodButton({ foods, quickFoods }: { foods: Food[]; quickFoods
         >
           <div className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-border bg-surface px-5 py-3">
             <h2 id="add-food-title" className="text-lg font-semibold">{t("nutrition.v2.addFood")}</h2>
-            <button type="button" onClick={() => dialogRef.current?.close()} aria-label={t("nutrition.v2.close")} className="grid h-11 w-11 place-items-center rounded-xl text-xl text-foreground-muted hover:bg-surface-muted">×</button>
+            <button type="button" onClick={() => dialogRef.current?.close()} aria-label={t("nutrition.v2.close")} className="grid h-11 w-11 place-items-center rounded-xl text-xl text-foreground-muted hover:bg-surface-muted"><Icon name="x" inline /></button>
           </div>
           <div className="p-5">
             <MealForm key={sheet} foods={foods} quickFoods={quickFoods} initialMealType={sheet} onAdded={() => dialogRef.current?.close()} />

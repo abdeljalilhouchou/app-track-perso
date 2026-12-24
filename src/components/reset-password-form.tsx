@@ -6,13 +6,14 @@ import { updatePasswordAfterReset, type ResetPasswordState } from "@/lib/actions
 import { introTexts, useAuthTransition } from "@/components/auth/auth-transition";
 import { AuthError, AuthLayout, AuthSwitch, PasswordInput, authPrimary } from "@/components/auth/auth-layout";
 import { useAuthT } from "@/lib/i18n/use-auth-t";
+import { Icon } from "@/components/ui/icon";
 
 const MIN_PASSWORD = 6;
 
 function Check({ ok, okText, waitText, id }: { ok: boolean; okText: string; waitText: string; id: string }) {
   return (
     <p id={id} className="flex items-center gap-1.5 text-xs" style={{ color: ok ? "var(--success)" : "var(--foreground-muted)" }} aria-live="polite">
-      <span aria-hidden>{ok ? "✓" : "•"}</span>
+      {ok ? <Icon name="check" /> : <span aria-hidden>•</span>}
       {ok ? okText : waitText}
     </p>
   );

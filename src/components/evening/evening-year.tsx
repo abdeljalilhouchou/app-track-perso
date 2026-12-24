@@ -6,6 +6,7 @@ import { useLanguage } from "@/components/language-provider";
 import { sportEffect, topWords, yearStats, type EveningEntry } from "@/lib/evening";
 import { BackLink, ratingStyle } from "@/components/evening/evening-ui";
 import { RatingLegend } from "@/components/evening/evening-notebook";
+import { Icon } from "@/components/ui/icon";
 
 const DAYS_IN = (year: number, month: number) => new Date(Date.UTC(year, month, 0)).getUTCDate();
 
@@ -35,12 +36,12 @@ export function EveningYear({ year, today, entries }: { year: string; today: str
 
     <section className="ev-card space-y-3 !p-4" aria-label={year}>
       <div className="flex items-center gap-2">
-        <Link href={`/journal/annee?an=${Number(year) - 1}`} aria-label={y("previous")} className="grid h-10 w-10 place-items-center rounded-full bg-[var(--ev-field)] text-sm font-bold rtl:rotate-180">‹</Link>
+        <Link href={`/journal/annee?an=${Number(year) - 1}`} aria-label={y("previous")} className="grid h-10 w-10 place-items-center rounded-full bg-[var(--ev-field)] text-sm font-bold rtl:rotate-180"><Icon name="caret-left" inline /></Link>
         <div className="min-w-0 flex-1 text-center">
           <h2 className="text-[15px] font-extrabold tabular-nums">{year}</h2>
           <p className="text-xs font-bold ev-accent" data-evening-year-count={stats.written}>{y("written", { count: stats.written })}</p>
         </div>
-        {isCurrent ? <span className="h-10 w-10" /> : <Link href={`/journal/annee?an=${Number(year) + 1}`} aria-label={y("next")} className="grid h-10 w-10 place-items-center rounded-full bg-[var(--ev-field)] text-sm font-bold rtl:rotate-180">›</Link>}
+        {isCurrent ? <span className="h-10 w-10" /> : <Link href={`/journal/annee?an=${Number(year) + 1}`} aria-label={y("next")} className="grid h-10 w-10 place-items-center rounded-full bg-[var(--ev-field)] text-sm font-bold rtl:rotate-180"><Icon name="caret-right" inline /></Link>}
       </div>
       <div className="grid items-center gap-[2px]" style={{ gridTemplateColumns: "26px repeat(31, minmax(0, 1fr))" }} role="img" aria-label={y("written", { count: stats.written })} data-evening-pixels dir="ltr">
         {Array.from({ length: 12 }, (_, m) => <Fragment key={m}>

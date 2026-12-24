@@ -23,6 +23,7 @@ import { fetchAllRows } from "@/lib/paging";
 import { freshStartFor } from "@/lib/habits-v2";
 import { isValidIsoDate } from "@/lib/actions/validation";
 import { DEFAULT_DRINKS, DEFAULT_FOODS } from "@/lib/food-database";
+import { EmojiText, Icon } from "@/components/ui/icon";
 
 export default async function NutritionPage({
   searchParams,
@@ -222,7 +223,7 @@ export default async function NutritionPage({
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-3">
           <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border-[1.5px] border-nutrition text-xl">
-            🍽️
+            <Icon name="fork-knife" size={22} color="var(--nutrition)" />
           </span>
           <div>
             <p className="text-xs font-semibold uppercase tracking-wide text-nutrition">{new Intl.DateTimeFormat(language === "ar" ? "ar" : language === "en" ? "en-US" : "fr-FR", { weekday: "long", day: "numeric", month: "long" }).format(new Date(`${today}T12:00:00`))}</p>
@@ -265,7 +266,7 @@ export default async function NutritionPage({
               {caffeineMg > 0 && (
                 <div className="rounded-2xl border border-border bg-surface p-5">
                   <div className="mb-3 flex items-center justify-between">
-                    <p className="text-sm font-semibold">{t("nutrition.page.caffeineHeading")}</p>
+                    <p className="text-sm font-semibold"><EmojiText>{t("nutrition.page.caffeineHeading")}</EmojiText></p>
                     <span className="text-sm tabular-nums">
                       <span className="font-semibold" style={{ color: caffeineMg > CAFFEINE_LIMIT_MG ? "var(--danger)" : "var(--foreground)" }}>{caffeineMg}</span> / {CAFFEINE_LIMIT_MG} mg
                     </span>

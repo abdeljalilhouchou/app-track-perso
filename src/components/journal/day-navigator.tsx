@@ -21,6 +21,7 @@ import {
 import { fr } from "date-fns/locale";
 import { AnimatePresence, motion } from "framer-motion";
 import { useClickOutside } from "@/lib/use-click-outside";
+import { Icon } from "@/components/ui/icon";
 
 const WEEKDAY_LABELS = ["L", "M", "M", "J", "V", "S", "D"];
 
@@ -99,12 +100,7 @@ export function DayNavigator({
           aria-label="Choisir une date"
           className="flex h-9.5 w-9.5 items-center justify-center rounded-xl border border-border bg-surface-muted text-foreground-muted transition hover:bg-surface"
         >
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <rect x="3" y="4" width="18" height="18" rx="3" />
-            <line x1="16" y1="2" x2="16" y2="6" />
-            <line x1="8" y1="2" x2="8" y2="6" />
-            <line x1="3" y1="10" x2="21" y2="10" />
-          </svg>
+          <Icon name="calendar-dots" size={19} />
         </button>
 
         <AnimatePresence>
@@ -122,7 +118,7 @@ export function DayNavigator({
                   className="rounded-lg p-1 text-foreground-muted transition hover:bg-surface-muted"
                   aria-label="Mois précédent"
                 >
-                  ←
+                  <Icon name="arrow-left" inline />
                 </button>
                 <p className="text-sm font-medium capitalize">{format(viewMonth, "MMMM yyyy", { locale: fr })}</p>
                 <button
@@ -130,7 +126,7 @@ export function DayNavigator({
                   className="rounded-lg p-1 text-foreground-muted transition hover:bg-surface-muted"
                   aria-label="Mois suivant"
                 >
-                  →
+                  <Icon name="arrow-right" inline />
                 </button>
               </div>
 

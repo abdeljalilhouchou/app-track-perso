@@ -4,6 +4,7 @@ import { useActionState, useEffect, useState } from "react";
 import { requestPasswordReset, type ForgotPasswordState } from "@/lib/actions/auth";
 import { AuthError, AuthLayout, AuthSwitch, authField, authPrimary, authSecondary } from "@/components/auth/auth-layout";
 import { useAuthT } from "@/lib/i18n/use-auth-t";
+import { Icon } from "@/components/ui/icon";
 
 const RESEND_SECONDS = 60;
 
@@ -25,8 +26,8 @@ export default function ForgotPasswordPage() {
       <AuthLayout title={t("auth.forgotPassword.sentHeadline")} subtitle={t("auth.forgotPassword.sentTo", { email: state.email })}>
         <div className="space-y-4" data-reset-sent>
           <ol className="space-y-3 rounded-2xl border border-border bg-surface p-4 text-sm">
-            <li className="flex gap-3"><span aria-hidden className="text-xl">📬</span><span>{t("auth.forgotPassword.sentSteps")}</span></li>
-            <li className="flex gap-3 text-foreground-muted"><span aria-hidden className="text-xl">🔎</span><span>{t("auth.forgotPassword.spamHint")}</span></li>
+            <li className="flex gap-3"><Icon name="envelope-open" size={22} color="var(--accent)" /><span>{t("auth.forgotPassword.sentSteps")}</span></li>
+            <li className="flex gap-3 text-foreground-muted"><Icon name="magnifying-glass" size={20} /><span>{t("auth.forgotPassword.spamHint")}</span></li>
           </ol>
           <form action={formAction}>
             <input type="hidden" name="email" value={state.email} />

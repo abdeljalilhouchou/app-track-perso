@@ -10,9 +10,10 @@ import { MoreHeader } from "@/components/budget/more-ui";
 import { formatMoney, type Account, type BudgetSettings, type Movement } from "@/lib/budget";
 import { habitSpending, mealSpending, moodSpending, sportSpending, type MoodBucket, type SplitLink } from "@/lib/budget-more";
 import type { LinksData } from "@/lib/budget-data";
+import { Icon, type IconName } from "@/components/ui/icon";
 
 const MOOD_COLOR: Record<MoodBucket, string> = { great: "#34d399", good: "#a3e635", meh: "#fbbf24", low: "#fb7185" };
-const MOOD_FACE: Record<MoodBucket, string> = { great: "M8 14s1.5 2.5 4 2.5 4-2.5 4-2.5", good: "M8.5 14.5s1.3 1.5 3.5 1.5 3.5-1.5 3.5-1.5", meh: "M8.5 15h7", low: "M8 16s1.5-2 4-2 4 2 4 2" };
+const MOOD_ICON: Record<MoodBucket, IconName> = { great: "smiley-sticker", good: "smiley", meh: "smiley-meh", low: "smiley-sad" };
 
 function Card({ title, children, index, data, tone = "var(--border)" }: { title: string; children: ReactNode; index: number; data: string; tone?: string }) {
   return <section className="bk-in rounded-[24px] border bg-surface p-4" style={{ ["--i" as string]: index, borderColor: tone } as CSSProperties} {...{ [`data-budget-link-${data}`]: "" }}>
@@ -71,7 +72,7 @@ export function LinksView({ settings, accounts, movements, links }: { settings: 
             return <div key={item.bucket} className="flex h-full flex-col items-center justify-end gap-1.5">
               <Amount hidden={hidden} className="text-[12.5px] font-extrabold" style={{ color: `color-mix(in srgb, ${color} var(--bk-text-mix), #000)` }}>{formatMoney(item.average, settings.currency, language, { decimals: false, symbol: false })}</Amount>
               <span className="bk-vbar block w-full rounded-t-[14px] rounded-b-md" style={{ ["--i" as string]: index, height: `${Math.max(8, (item.average / highest) * 100)}%`, background: `linear-gradient(180deg, ${color}, color-mix(in srgb, ${color} 55%, #000))`, boxShadow: low ? `0 0 26px -2px ${color}` : undefined } as CSSProperties} />
-              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={2} strokeLinecap="round" aria-hidden className="mt-1"><circle cx="12" cy="12" r="9.5" /><path d={MOOD_FACE[item.bucket]} /><path d="M9 9.5h.01M15 9.5h.01" strokeWidth={2.6} /></svg>
+              <Icon name={MOOD_ICON[item.bucket]} size={28} color={color} className="mt-1" />
               <span className="text-[11.5px] font-semibold text-foreground-muted">{k(`mood.buckets.${item.bucket}`)}</span>
             </div>;
           })}
@@ -96,20 +97,20 @@ export function LinksView({ settings, accounts, movements, links }: { settings: 
     </Card>}
 
     <div className="grid grid-cols-2 gap-3">
-      {([["sport", sport, "#34d399", "/sport", "M6 8v8M18 8v8M3 10v4M21 10v4M6 12h12"], ["habits", habits, "#facc15", "/habits", "M12 3l2.6 5.6 6 .9-4.4 4.2 1 6-5.2-2.8L6.8 19.7l1-6L3.4 9.5l6-.9z"]] as const).map(([key, link, color, href, icon], index) =>
+      {([["sport", sport, "#34d399", "/sport", "barbell"], ["habits", habits, "#facc15", "/habits", "check-circle"]] as const).map(([key, link, color, href, icon], index) =>
         <section key={key} className="bk-in flex flex-col rounded-[22px] border border-border bg-surface p-3.5" style={{ ["--i" as string]: index + 3 } as CSSProperties} data-budget-link={key}>
           <span className="bk-pop-in grid h-9 w-9 place-items-center rounded-xl" style={{ background: `color-mix(in srgb, ${color} 16%, transparent)` }} aria-hidden>
-            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round"><path d={icon} /></svg>
+            <Icon name={icon} size={19} color={color} />
           </span>
           <p className="mt-2 text-[11px] font-extrabold uppercase tracking-[.08em] text-foreground-muted">{k(`${key}.title`)}</p>
           {link
             ? <p className="mt-1 text-[13px] leading-snug">{(() => { const [before, after] = k(`${key}.${link.change <= 0 ? "less" : "more"}`, { change: "{{c}}" }).replace(/[−+]?\{\{c\}\}\s?%/, "{{c}}").split("{{c}}"); return <>{before}<Change link={link} />{after}</>; })()}</p>
-            : <Link href={href} className="mt-1 text-[12.5px] leading-snug text-foreground-muted underline-offset-2 hover:underline">{k("empty")} ›</Link>}
+            : <Link href={href} className="mt-1 text-[12.5px] leading-snug text-foreground-muted underline-offset-2 hover:underline">{k("empty")} <Icon name="caret-right" inline className="rtl:rotate-180" /></Link>}
         </section>)}
     </div>
 
     <p className="flex items-start gap-2 px-1 pt-1 text-xs text-foreground-muted">
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden className="mt-px shrink-0"><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></svg>
+      <Icon name="lock-simple" size={16} className="mt-px shrink-0" />
       {k("privacy")}
     </p>
   </div>;

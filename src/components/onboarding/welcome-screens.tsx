@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useLanguage } from "@/components/language-provider";
 import { useModulesOff } from "@/components/modules/modules-provider";
 import { FOCUS, type FocusKey } from "@/lib/onboarding";
+import { Icon } from "@/components/ui/icon";
 
 // Points of the two particle pictures, fixed so the server and the phone draw the same thing.
 const RING = Array.from({ length: 34 }, (_, i) => {
@@ -87,7 +88,7 @@ export function WelcomeScreens({ initialFocus, onDone }: { initialFocus: FocusKe
                   className={`flex min-h-[88px] flex-col justify-between rounded-[18px] p-3.5 text-start transition ${on ? "border-[1.5px] border-[#5eead4] bg-[rgba(94,234,212,.12)]" : "border border-white/12 bg-white/[.04] hover:bg-white/[.07]"}`}>
                   <span className="flex w-full items-center justify-between gap-2">
                     <span className="text-base font-bold">{w(`focus.${key}.title`)}</span>
-                    {on && <svg className="h-5 w-5 shrink-0" viewBox="0 0 20 20" aria-hidden><circle cx="10" cy="10" r="9" fill="#5eead4" /><path d="M6 10.5l2.5 2.5L14 7.5" stroke="#03060a" strokeWidth="2" fill="none" strokeLinecap="round" /></svg>}
+                    {on && <Icon name="check-circle-fill" color="#5eead4" className="h-5 w-5 shrink-0" />}
                   </span>
                   <span className="text-[12.5px] text-white/65">{w(`focus.${key}.hint`)}</span>
                 </button>

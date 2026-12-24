@@ -6,6 +6,7 @@ import { formatSportDate } from "@/lib/sport-hub-data";
 import { sportCalendarRange } from "@/lib/sport-calendar";
 import { loadSportCalendarData } from "@/lib/sport-calendar-data";
 import { SportPageHeader } from "@/components/sport/ui/sport-primitives";
+import { Icon } from "@/components/ui/icon";
 
 function monthHref(month: Date) {
   return `/sport/calendar?month=${format(month, "yyyy-MM")}`;
@@ -46,7 +47,7 @@ export default async function SportCalendarPage({
             aria-label={t("sport.hub.calendar.previousMonth")}
             className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-lg border border-border px-2 text-xs font-medium hover:bg-surface-muted sm:px-3"
           >
-            <span aria-hidden>{data.language === "ar" ? "›" : "‹"}</span>
+            <Icon name="caret-left" className="rtl:rotate-180" />
             <span className="hidden sm:inline">{t("sport.hub.calendar.previousMonth")}</span>
           </Link>
           <h2 className="min-w-0 truncate text-center text-sm font-semibold capitalize sm:text-base">
@@ -59,7 +60,7 @@ export default async function SportCalendarPage({
               className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-lg border border-border px-2 text-xs font-medium hover:bg-surface-muted sm:px-3"
             >
               <span className="hidden sm:inline">{t("sport.hub.calendar.nextMonth")}</span>
-              <span aria-hidden>{data.language === "ar" ? "‹" : "›"}</span>
+              <Icon name="caret-right" className="rtl:rotate-180" />
             </Link>
           ) : (
             <span aria-hidden className="min-h-11 min-w-11" />

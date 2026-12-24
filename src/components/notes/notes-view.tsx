@@ -7,6 +7,7 @@ import { pendingNotes } from "@/lib/offline/outbox-core";
 import { useLocalToday, useOutbox } from "@/lib/offline/outbox";
 import { groupNotes, tagCounts, toNote, type Note } from "@/lib/notes";
 import { NoteCard, PinGlyph, SearchGlyph, useDayLabel, useTagLabel } from "@/components/notes/note-ui";
+import { Icon } from "@/components/ui/icon";
 
 /** Notes: pinned on top, then day by day; tags as filters; notes written offline shown as waiting. */
 export function NotesView({ notes }: { notes: Note[] }) {
@@ -37,7 +38,7 @@ export function NotesView({ notes }: { notes: Note[] }) {
       </div>
       <Link href="/notes/recherche" aria-label={n("search")} className="grid h-11 w-11 place-items-center rounded-full border border-border bg-surface transition hover:bg-surface-muted" data-notes-search-entry><SearchGlyph /></Link>
       <Link href="/notes/nouvelle" aria-label={n("new")} className="grid h-11 w-11 place-items-center rounded-full text-white shadow-[0_10px_24px_-10px_var(--nt-accent)] transition active:scale-95" style={{ background: "var(--nt-accent)" }} data-notes-new>
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.6} strokeLinecap="round" aria-hidden><path d="M12 5v14M5 12h14" /></svg>
+        <Icon name="plus" size={20} />
       </Link>
     </div>
 

@@ -8,6 +8,7 @@ import { muscleColor, muscleGroupI18nPath } from "@/lib/strength";
 import { exerciseCurve, progressFigures, regularity, type ProgressWorkout } from "@/lib/strength-progress";
 import type { ExerciseSummary, MuscleWeek } from "@/lib/strength-stats";
 import { formatLocalizedDate } from "@/lib/format-date";
+import { EmojiText } from "@/components/ui/icon";
 
 const PERIODS = [
   { days: 28, key: "weeks4" },
@@ -72,7 +73,7 @@ export function ProgressView({ workouts, exercises, weeklyMuscles, weeklyGoal }:
           <div key={kpi.label} className={`${card} rounded-[18px] p-3.5`}>
             <p className="text-xs text-foreground-muted">{kpi.label}</p>
             <p className="mt-1 text-[22px] font-extrabold tabular-nums">{kpi.value}</p>
-            {kpi.detail && <p className={`mt-0.5 text-[11px] font-semibold ${kpi.up ? "text-success" : "text-foreground-muted"}`}>{kpi.detail}</p>}
+            {kpi.detail && <p className={`mt-0.5 text-[11px] font-semibold ${kpi.up ? "text-success" : "text-foreground-muted"}`}><EmojiText plain>{kpi.detail}</EmojiText></p>}
           </div>
         ))}
       </section>
@@ -126,7 +127,7 @@ export function ProgressView({ workouts, exercises, weeklyMuscles, weeklyGoal }:
               <div>
                 <p className="text-[30px] font-extrabold leading-none tracking-tight tabular-nums">{n.format(setsNow)} <span className="text-sm font-semibold text-foreground-muted">{f(setsNow === 1 ? "setsCountOne" : "setsCount", { count: "" }).trim()}</span></p>
                 <p className="mt-1.5 text-xs font-semibold" style={{ color: setsDiff > 0 ? "var(--success)" : setsDiff < 0 ? "color-mix(in srgb, var(--nutrition) 80%, var(--foreground))" : "var(--foreground-muted)" }}>
-                  {setsDiff === 0 ? f("sameLastWeek") : f("vsLastWeek", { arrow: setsDiff > 0 ? "▲" : "▼", count: n.format(Math.abs(setsDiff)) })}
+                  {setsDiff === 0 ? f("sameLastWeek") : <EmojiText plain>{f("vsLastWeek", { arrow: setsDiff > 0 ? "▲" : "▼", count: n.format(Math.abs(setsDiff)) })}</EmojiText>}
                 </p>
               </div>
               <div className="flex flex-col items-end gap-1.5 text-[11px] text-foreground-muted">

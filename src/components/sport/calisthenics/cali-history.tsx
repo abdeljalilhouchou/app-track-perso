@@ -9,6 +9,7 @@ import { SportIcon } from "@/components/sport/ui/sport-icons";
 import { categoryColor } from "@/lib/calisthenics/focus";
 import { formatLocalizedDate } from "@/lib/format-date";
 import type { CalisthenicsExercise, CalisthenicsSet, Workout } from "@/types/database";
+import { EmojiText, Icon } from "@/components/ui/icon";
 
 const WEEKS_PER_PAGE = 4;
 const weekOf = (date: string) => format(startOfWeek(parseISO(date), { weekStartsOn: 1 }), "yyyy-MM-dd");
@@ -61,7 +62,7 @@ export function CaliHistory({ workouts, setsByWorkout, exercisesById, recordsByW
     <div className="flex gap-2">
       <label className="relative block flex-1">
         <span className="sr-only">{v("searchAria")}</span>
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden className="pointer-events-none absolute start-3 top-3.5 text-foreground-muted"><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" /></svg>
+        <Icon name="magnifying-glass" size={16} className="pointer-events-none absolute start-3 top-3.5 text-foreground-muted" />
         <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder={v("searchPlaceholder")} className="h-11 w-full rounded-2xl border border-border bg-surface pe-3 ps-9 text-sm outline-none focus:border-sport" data-cali-history-search />
       </label>
       <Link href="/sport/calendar" prefetch={false} aria-label={v("calendar")} className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl border border-border bg-surface"><SportIcon name="calendar" className="h-[18px] w-[18px]" /></Link>
@@ -92,7 +93,7 @@ export function CaliHistory({ workouts, setsByWorkout, exercisesById, recordsByW
             <button type="button" onClick={() => setOpenId(open ? null : workout.id)} aria-expanded={open} className="flex w-full items-center gap-3 p-3.5 text-start">
               <span className="w-11 shrink-0 text-center"><span className="block text-[11px] uppercase text-foreground-muted">{formatLocalizedDate(workout.workout_date, language, { weekday: "short" })}</span><span className="block text-xl font-extrabold leading-tight">{formatLocalizedDate(workout.workout_date, language, { day: "numeric" })}</span></span>
               <span className="min-w-0 flex-1">
-                <span className="flex min-w-0 items-center gap-1.5"><span className="truncate text-[15px] font-bold">{workout.activity}</span>{records.size > 0 && <span className="shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-bold" style={{ background: "color-mix(in srgb, var(--mood) 16%, transparent)", color: "color-mix(in srgb, var(--mood) 70%, var(--foreground))" }}>{v("recordBadge", { count: n.format(records.size) })}</span>}</span>
+                <span className="flex min-w-0 items-center gap-1.5"><span className="truncate text-[15px] font-bold">{workout.activity}</span>{records.size > 0 && <span className="shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-bold" style={{ background: "color-mix(in srgb, var(--mood) 16%, transparent)", color: "color-mix(in srgb, var(--mood) 70%, var(--foreground))" }}><EmojiText plain>{v("recordBadge", { count: n.format(records.size) })}</EmojiText></span>}</span>
                 <span className="mt-0.5 block truncate text-xs text-foreground-muted">{line}</span>
               </span>
               <SportIcon name="chevron" className={`sport-chevron h-3.5 w-3.5 shrink-0 transition-transform ${open ? "-rotate-90" : "rotate-90"}`} />
@@ -101,7 +102,7 @@ export function CaliHistory({ workouts, setsByWorkout, exercisesById, recordsByW
               {open && <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.2, ease: "easeOut" }} className="overflow-hidden">
                 <div className="border-t border-border px-3.5 pb-3.5" data-cali-history-detail>
                   {byExercise.map((entry, index) => <div key={entry.id} className={`py-2.5 ${index ? "border-t border-border" : ""}`}>
-                    <div className="flex items-center justify-between gap-2"><span className="flex min-w-0 items-center gap-2 text-sm font-semibold"><span aria-hidden className="h-4 w-1 shrink-0 rounded-sm" style={{ background: categoryColor(entry.category) }} /><span className="truncate">{entry.name}</span></span>{records.has(entry.id) && <span className="shrink-0 text-[11px] font-bold" style={{ color: "color-mix(in srgb, var(--mood) 70%, var(--foreground))" }}>★</span>}</div>
+                    <div className="flex items-center justify-between gap-2"><span className="flex min-w-0 items-center gap-2 text-sm font-semibold"><span aria-hidden className="h-4 w-1 shrink-0 rounded-sm" style={{ background: categoryColor(entry.category) }} /><span className="truncate">{entry.name}</span></span>{records.has(entry.id) && <span className="shrink-0 text-[11px] font-bold" style={{ color: "color-mix(in srgb, var(--mood) 70%, var(--foreground))" }}><Icon name="star-fill" inline /></span>}</div>
                     <bdi className="ms-3 mt-0.5 block text-xs tabular-nums text-foreground-muted">{entry.values.join(" · ")}</bdi>
                   </div>)}
                   {workout.notes && <p className="mt-2 whitespace-pre-wrap rounded-xl bg-surface-muted px-3 py-2.5 text-[13px]">{workout.notes}</p>}

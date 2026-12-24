@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { EmojiIcon } from "@/components/ui/icon";
 
 const FEATURES = [
   {
@@ -77,7 +78,7 @@ export default function Home() {
               className="rounded-2xl border border-border p-6 text-left"
               style={{ background: f.soft }}
             >
-              <span className="text-2xl">{f.icon}</span>
+              <span className="text-2xl"><EmojiIcon emoji={f.icon} color={f.color} /></span>
               <h3 className="mt-3 font-semibold" style={{ color: f.color }}>
                 {f.title}
               </h3>

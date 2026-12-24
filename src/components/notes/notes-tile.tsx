@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useLanguage } from "@/components/language-provider";
 import { noteHeading } from "@/lib/notes";
 import type { NotesSummary } from "@/lib/notes-data";
+import { Icon } from "@/components/ui/icon";
 
 /** The home tile of Notes: today's notes, or an invitation to write the first of the day. */
 export function NotesTile({ summary }: { summary: NotesSummary }) {
@@ -20,6 +21,6 @@ export function NotesTile({ summary }: { summary: NotesSummary }) {
             {summary.today.length > 2 && <span className="block text-xs text-foreground-muted">{n("more", { count: summary.today.length - 2 })}</span>}</>
         : <><span className="mt-0.5 block text-base font-bold">{n("none")}</span><span className="block text-xs text-foreground-muted">{n("noneHint")}</span></>}
     </span>
-    <svg width="16" height="16" viewBox="0 0 12 12" aria-hidden className="shrink-0 nt-accent-text rtl:rotate-180"><path d="M4.5 3l3 3-3 3" stroke="currentColor" strokeWidth="1.8" fill="none" strokeLinecap="round" /></svg>
+    <Icon name="caret-right" size={16} className="shrink-0 nt-accent-text rtl:rotate-180" />
   </Link>;
 }

@@ -8,11 +8,10 @@ import { useToast } from "@/components/toast/toast-provider";
 import { saveBudgetSettings } from "@/lib/actions/budget";
 import { useOnline } from "@/lib/offline/outbox";
 import { CURRENCIES, type BudgetSettings, type Currency } from "@/lib/budget";
+import { Icon } from "@/components/ui/icon";
 
 function WalletGlyph() {
-  return <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-    <path d="M3 7a2 2 0 0 1 2-2h12v4" /><rect x="3" y="7" width="18" height="13" rx="2.5" /><path d="M16 13.5h2" />
-  </svg>;
+  return <Icon name="wallet" size={24} />;
 }
 
 /** The activation sheet: what Budget does with the person's data, and the main currency. */
@@ -44,10 +43,10 @@ function ActivateSheet({ onClose, onDone }: { onClose: () => void; onDone: () =>
   });
 
   const points = [
-    { key: "point1", path: "M4 10h16M6 10V7l6-3 6 3v3M6 10v8M18 10v8M10 14v4M14 14v4M4 20h16" },
-    { key: "point2", path: "M12 3l7 3v5c0 4.5-3 8.5-7 10-4-1.5-7-5.5-7-10V6z" },
-    { key: "point3", path: "M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12zM9 12a3 3 0 1 0 6 0 3 3 0 1 0-6 0" },
-  ];
+    { key: "point1", icon: "bank" },
+    { key: "point2", icon: "shield-check" },
+    { key: "point3", icon: "eye" },
+  ] as const;
 
   return <>
     <button type="button" aria-label={s("cancel")} onClick={onClose} className="fixed inset-0 z-[70] bg-black/55 backdrop-blur-[2px]" />
@@ -58,8 +57,8 @@ function ActivateSheet({ onClose, onDone }: { onClose: () => void; onDone: () =>
         <h2 id="budget-activate-title" className="text-[22px] font-extrabold text-[var(--sh-ink)]">{s("sheetTitle")}</h2>
       </div>
       <ul className="space-y-3">
-        {points.map(({ key, path }, index) => <li key={key} className="bk-in flex items-start gap-3 rounded-2xl bg-[var(--sh-soft)] p-3.5" style={{ ["--i" as string]: index } as CSSProperties}>
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#a5b4fc" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden className="mt-0.5 shrink-0"><path d={path} /></svg>
+        {points.map(({ key, icon }, index) => <li key={key} className="bk-in flex items-start gap-3 rounded-2xl bg-[var(--sh-soft)] p-3.5" style={{ ["--i" as string]: index } as CSSProperties}>
+          <Icon name={icon} size={22} color="#a5b4fc" className="mt-0.5 shrink-0" />
           <span className="text-sm leading-relaxed text-[var(--sh-ink2)]">{s(key)}</span>
         </li>)}
       </ul>

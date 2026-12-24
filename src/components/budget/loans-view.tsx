@@ -13,6 +13,7 @@ import { addLoanPayment, deleteLoan, deleteLoanPayment, saveLoan, settleLoan, up
 import { useLocalToday, useOnline } from "@/lib/offline/outbox";
 import { CURRENCIES, formatMoney, parseAmount, SYMBOL, type Account, type BudgetSettings, type Currency } from "@/lib/budget";
 import { loanState, loanTotals, personHue, sortLoans, type Loan, type LoanDirection, type LoanPayment } from "@/lib/budget-more";
+import { Icon } from "@/components/ui/icon";
 
 const LENT = "#34d399";
 const BORROWED = "#fbbf24";
@@ -112,7 +113,7 @@ export function LoansView({ settings, accounts, loans, payments, serverToday }: 
     <MoreHeader title={l("title")} subtitle={l("subtitle")} right={<span className="flex items-center gap-2">
       <EyeButton hidden={hidden} onToggle={toggleHidden} />
       <button type="button" onClick={() => setCreating(true)} aria-label={l("new")} className="bk-press grid h-11 w-11 place-items-center rounded-full bg-foreground text-background" data-budget-loan-new>
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.6} strokeLinecap="round" aria-hidden><path d="M12 5v14M5 12h14" /></svg>
+        <Icon name="plus" size={20} />
       </button>
     </span>} />
 
@@ -159,14 +160,14 @@ export function LoansView({ settings, accounts, loans, payments, serverToday }: 
               <span className="flex shrink-0 flex-col items-end gap-1">
                 {!state.settled && <Amount hidden={hidden} className="text-[16px] font-extrabold" style={{ color: ink(color) }}>{signed}</Amount>}
                 {state.late && <span className="bk-late rounded-full bg-[#fb7185]/15 px-2 py-0.5 text-[11px] font-bold text-[#e11d48]" data-budget-loan-late>{l("late", { days: state.daysLate })}</span>}
-                {state.settled && <span className="flex items-center gap-1 rounded-full bg-surface-muted px-2 py-0.5 text-[11px] font-bold text-foreground-muted">✓ {l("settled")}</span>}
+                {state.settled && <span className="flex items-center gap-1 rounded-full bg-surface-muted px-2 py-0.5 text-[11px] font-bold text-foreground-muted"><Icon name="check" inline /> {l("settled")}</span>}
               </span>
             </Link>
           </li>;
         })}</ul>}
 
     <p className="bk-in flex items-start gap-2.5 rounded-[18px] border border-[#818cf8]/30 bg-[#818cf8]/10 px-4 py-3 text-[13px] leading-snug" style={{ ["--i" as string]: 6 } as CSSProperties}>
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden className="mt-px shrink-0 bk-indigo-text"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0" /></svg>
+      <Icon name="bell" size={18} className="mt-px shrink-0 bk-indigo-text" />
       {l("privacy")}
     </p>
     {creating && <LoanSheet accounts={accounts} settings={settings} onClose={() => setCreating(false)} />}

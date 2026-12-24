@@ -4,6 +4,7 @@ import { useActionToast } from "@/components/toast/use-action-toast";
 import { useState, useTransition } from "react";
 import { saveDailyLimits } from "@/lib/actions/nutrition";
 import { useT } from "@/components/language-provider";
+import { EmojiText } from "@/components/ui/icon";
 
 export function DailyLimits({
   waterGoalMl,
@@ -39,7 +40,7 @@ export function DailyLimits({
       </p>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <label className="flex flex-col gap-1">
-          <span className="text-[10px] font-medium text-foreground-muted">{t("nutrition.dailyLimits.waterGoalLabel")}</span>
+          <span className="text-[10px] font-medium text-foreground-muted"><EmojiText>{t("nutrition.dailyLimits.waterGoalLabel")}</EmojiText></span>
           <input
             name="water_goal_ml"
             type="number"
@@ -51,7 +52,7 @@ export function DailyLimits({
           />
         </label>
         <label className="flex flex-col gap-1">
-          <span className="text-[10px] font-medium text-foreground-muted">{t("nutrition.dailyLimits.caffeineLimitLabel")}</span>
+          <span className="text-[10px] font-medium text-foreground-muted"><EmojiText>{t("nutrition.dailyLimits.caffeineLimitLabel")}</EmojiText></span>
           <input
             name="caffeine_limit_mg"
             type="number"
@@ -63,7 +64,7 @@ export function DailyLimits({
           />
         </label>
         <label className="flex flex-col gap-1">
-          <span className="text-[10px] font-medium text-foreground-muted">{t("nutrition.dailyLimits.sugarLimitLabel")}</span>
+          <span className="text-[10px] font-medium text-foreground-muted"><EmojiText>{t("nutrition.dailyLimits.sugarLimitLabel")}</EmojiText></span>
           <input
             name="sugar_limit_g"
             type="number"
@@ -80,7 +81,7 @@ export function DailyLimits({
         disabled={pending}
         className="mt-3 rounded-xl border-[1.5px] border-accent px-4 py-2 text-sm font-semibold text-accent transition-colors hover:bg-accent hover:text-on-accent disabled:opacity-60"
       >
-        {pending ? t("nutrition.common.saving") : saved ? t("nutrition.dailyLimits.saved") : t("nutrition.dailyLimits.saveButton")}
+        {pending ? t("nutrition.common.saving") : saved ? <EmojiText plain>{t("nutrition.dailyLimits.saved")}</EmojiText> : t("nutrition.dailyLimits.saveButton")}
       </button>
     </form>
   );

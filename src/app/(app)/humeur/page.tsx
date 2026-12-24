@@ -16,6 +16,7 @@ import { fetchAllRows } from "@/lib/paging";
 import { windowSince } from "@/lib/new-year";
 import { freshStartFor } from "@/lib/habits-v2";
 import { formatLocalizedDate } from "@/lib/format-date";
+import { EmojiIcon, Icon } from "@/components/ui/icon";
 
 export default async function HumeurPage({ searchParams }: { searchParams: Promise<{ date?: string }> }) {
   const supabase = await createClient();
@@ -112,7 +113,7 @@ export default async function HumeurPage({ searchParams }: { searchParams: Promi
         </div>
         {streak >= 2 && (
           <span className="rounded-full bg-mood-soft px-3 py-1 text-xs font-semibold" style={{ color: "var(--mood-text)" }} data-mood-streak>
-            🔥 {t("mood.v2.streak", { count: streak })}
+            <EmojiIcon emoji="🔥" inline /> {t("mood.v2.streak", { count: streak })}
           </span>
         )}
       </header>
@@ -151,7 +152,7 @@ export default async function HumeurPage({ searchParams }: { searchParams: Promi
         </>
       ) : (
         <div className="rounded-2xl border border-dashed border-border p-6 text-center" data-mood-empty>
-          <p className="text-3xl" aria-hidden>📔</p>
+          <p className="text-3xl" aria-hidden><Icon name="notebook" inline color="var(--mood)" /></p>
           <p className="mt-2 font-semibold">{t("mood.v2.emptyTitle")}</p>
           <p className="mx-auto mt-1 max-w-sm text-sm text-foreground-muted">{t("mood.v2.emptyText")}</p>
         </div>

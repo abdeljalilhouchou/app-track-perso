@@ -7,6 +7,7 @@ import { useLanguage } from "@/components/language-provider";
 import { useToast } from "@/components/toast/toast-provider";
 import { setEveningEnabled } from "@/lib/actions/evening";
 import { useOnline } from "@/lib/offline/outbox";
+import { Icon } from "@/components/ui/icon";
 
 /** Profile > My modules: Journal on or off. Off hides it; the evenings are kept. */
 export function EveningModule({ enabled, available }: { enabled: boolean; available: boolean }) {
@@ -34,7 +35,7 @@ export function EveningModule({ enabled, available }: { enabled: boolean; availa
   return <section className="overflow-hidden rounded-[24px] border border-border bg-surface" data-evening-module>
     <div className="flex items-center gap-3 p-4">
       <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl text-white" style={{ background: "linear-gradient(135deg, #312e81, #6d28d9)" }} aria-hidden>
-        <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden><path d="M16 5a8 8 0 1 0 3 12 6.5 6.5 0 0 1-3-12z" fill="#fde68a" /></svg>
+        <Icon name="moon-stars" size={24} color="#fde68a" />
       </span>
       <div className="min-w-0 flex-1">
         <p className="font-semibold">{m("name")}</p>

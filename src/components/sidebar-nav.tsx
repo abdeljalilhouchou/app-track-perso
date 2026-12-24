@@ -11,37 +11,19 @@ import { QuickAddMenu } from "@/components/quick-add-menu";
 import { useModulesOff } from "@/components/modules/modules-provider";
 import { MobileMoreMenu } from "@/components/mobile-more-menu";
 import {
+  DumbbellIcon,
+  HabitsIcon,
   HomeIcon,
-  SparkleIcon,
-  ActivityIcon,
-  UtensilsIcon,
+  JournalIcon,
+  ModulesIcon,
+  NoteIcon,
+  ReviewIcon,
+  SleepIcon,
   SmileIcon,
   UserCircleIcon,
+  UtensilsIcon,
+  WalletIcon,
 } from "@/components/ui/nav-icons";
-
-function ChartIcon({ className }: { className?: string }) {
-  return <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M4 20V10M10 20V4M16 20v-7M22 20H2" /></svg>;
-}
-
-function MoonIcon({ className }: { className?: string }) {
-  return <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" /></svg>;
-}
-
-function WalletIcon({ className }: { className?: string }) {
-  return <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M3 7a2 2 0 0 1 2-2h12v4" /><rect x="3" y="7" width="18" height="13" rx="2.5" /><path d="M16 13.5h2" /></svg>;
-}
-
-function NoteIcon({ className }: { className?: string }) {
-  return <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M4 20h4L19 9l-4-4L4 16z" /><path d="M13.5 6.5l4 4" /></svg>;
-}
-
-function ModulesIcon({ className }: { className?: string }) {
-  return <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden><rect x="3" y="3" width="7" height="7" rx="1.5" /><rect x="14" y="3" width="7" height="7" rx="1.5" /><rect x="3" y="14" width="7" height="7" rx="1.5" /><path d="M17.5 14v7M14 17.5h7" /></svg>;
-}
-
-function JournalIcon({ className }: { className?: string }) {
-  return <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z" /><path d="M14.5 8.5a3 3 0 1 0 1 4.3 2.4 2.4 0 0 1-1-4.3z" /></svg>;
-}
 
 export function SidebarNav({ displayName, avatarUrl, budgetEnabled = false, notesEnabled = false, eveningEnabled = false }: { displayName: string; avatarUrl: string | null; budgetEnabled?: boolean; notesEnabled?: boolean; eveningEnabled?: boolean }) {
   const pathname = usePathname();
@@ -50,12 +32,12 @@ export function SidebarNav({ displayName, avatarUrl, budgetEnabled = false, note
 
   const links = [
     { href: "/dashboard", label: t("nav.overview"), shortLabel: t("nav.overviewShort"), Icon: HomeIcon },
-    { href: "/habits", label: t("nav.habits"), shortLabel: t("nav.habitsShort"), Icon: SparkleIcon },
-    { href: "/sport", label: t("nav.sport"), shortLabel: t("nav.sportShort"), Icon: ActivityIcon },
+    { href: "/habits", label: t("nav.habits"), shortLabel: t("nav.habitsShort"), Icon: HabitsIcon },
+    { href: "/sport", label: t("nav.sport"), shortLabel: t("nav.sportShort"), Icon: DumbbellIcon },
     { href: "/nutrition", label: t("nav.nutrition"), shortLabel: t("nav.nutritionShort"), Icon: UtensilsIcon },
     { href: "/humeur", label: t("nav.mood"), shortLabel: t("nav.moodShort"), Icon: SmileIcon },
-    { href: "/sommeil", label: t("sleep.title"), shortLabel: t("sleep.title"), Icon: MoonIcon },
-    { href: "/bilan", label: t("review.title"), shortLabel: t("review.nav"), Icon: ChartIcon },
+    { href: "/sommeil", label: t("sleep.title"), shortLabel: t("sleep.title"), Icon: SleepIcon },
+    { href: "/bilan", label: t("review.title"), shortLabel: t("review.nav"), Icon: ReviewIcon },
     ...(budgetEnabled ? [{ href: "/budget", label: t("budget.nav"), shortLabel: t("budget.nav"), Icon: WalletIcon }] : []),
     ...(notesEnabled ? [{ href: "/notes", label: t("notes.nav"), shortLabel: t("notes.nav"), Icon: NoteIcon }] : []),
     ...(eveningEnabled ? [{ href: "/journal", label: t("evening.nav"), shortLabel: t("evening.nav"), Icon: JournalIcon }] : []),
@@ -87,7 +69,7 @@ export function SidebarNav({ displayName, avatarUrl, budgetEnabled = false, note
           >
             <span aria-hidden className={`absolute inset-x-4 top-0 h-[3px] rounded-b-full transition-colors ${active ? "bg-accent" : "bg-transparent"}`} />
             <span aria-hidden>
-              <Icon className="relative h-5 w-5" />
+              <Icon className="relative h-[22px] w-[22px]" active={active} />
             </span>
             <span
               aria-hidden
@@ -142,7 +124,7 @@ export function SidebarNav({ displayName, avatarUrl, budgetEnabled = false, note
                     : "text-foreground-muted hover:bg-surface-muted hover:text-foreground"
                 }`}
               >
-                <Icon className="h-4.5 w-4.5" />
+                <Icon className="h-5 w-5" />
                 {label}
               </Link>
             );

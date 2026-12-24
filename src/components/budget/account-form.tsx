@@ -12,6 +12,7 @@ import {
   ACCOUNT_KINDS, CARD_NETWORKS, CARD_STYLES, CURRENCIES, DEFAULT_STYLE, MAX_NAME, parseBalance,
   type Account, type AccountKind, type CardNetwork, type CardStyle, type Currency,
 } from "@/lib/budget";
+import { Icon } from "@/components/ui/icon";
 
 const round2 = (value: number) => Math.round(value * 100) / 100;
 const asText = (value: number) => String(value).replace(".", ",");
@@ -73,7 +74,7 @@ export function AccountForm({ account, currentBalance, defaultCurrency }: { acco
   return <div className="budget-page mx-auto max-w-xl space-y-6" data-budget-account-form>
     <div>
       <Link href={account ? `/budget/compte/${account.id}` : "/budget"} className="-ms-2 inline-flex min-h-11 items-center gap-1 rounded-xl px-2 text-sm font-medium text-accent">
-        <span aria-hidden className="rtl:rotate-180">‹</span>{account ? account.name : t("budget.wallet")}
+        <Icon name="caret-left" inline className="rtl:rotate-180" />{account ? account.name : t("budget.wallet")}
       </Link>
       <h1 className="text-2xl font-semibold tracking-tight">{a(account ? "editTitle" : "newTitle")}</h1>
     </div>

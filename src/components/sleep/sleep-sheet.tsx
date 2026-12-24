@@ -7,6 +7,7 @@ import { useToast } from "@/components/toast/toast-provider";
 import { saveSleep } from "@/lib/actions/sleep";
 import { queueable } from "@/lib/offline/outbox";
 import { beforeMidnight, durationMinutes, eveningOf, formatSleep, SLEEP_TAGS, toMinutes, type SleepLog } from "@/lib/sleep";
+import { Icon } from "@/components/ui/icon";
 
 const localToday = () => {
   const now = new Date();
@@ -74,7 +75,7 @@ export function SleepSheet({ initial, lastLog, onClose }: { initial?: SleepLog |
           <p className="text-xs font-bold uppercase tracking-wide text-[#a5b4fc]">{s("night", { from: asDate(eveningOf(wakeDate)), to: asDate(wakeDate) })}</p>
           <h2 id="sleep-sheet-title" className="mt-1 text-2xl font-extrabold text-white">{s("title")}</h2>
         </div>
-        <button type="button" onClick={onClose} aria-label={s("close")} className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#23232e] text-[#a1a1b5]">✕</button>
+        <button type="button" onClick={onClose} aria-label={s("close")} className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#23232e] text-[#a1a1b5]"><Icon name="x" inline /></button>
       </div>
 
       <div className="grid grid-cols-2 gap-2.5">

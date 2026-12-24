@@ -9,6 +9,7 @@ import { calculateRunningMetrics, formatPace, type RunningRun, type RunType } fr
 import { formatClock, formatKm, localeOf } from "./format";
 import { RunRoute, SplitBars } from "./run-route";
 import { privacyTrim } from "@/lib/running/gps";
+import { Icon } from "@/components/ui/icon";
 
 const PAGE = 20;
 const BLUE_TEXT = "color-mix(in srgb, var(--water) 70%, var(--foreground))";
@@ -80,7 +81,7 @@ export function RunningHistory({ runs, language, expandedId, onToggle, onEdit, o
                 <div><dt className="text-[11px] text-foreground-muted">{r("speed")}</dt><dd className="mt-0.5 font-semibold">{formatKm(metrics?.speedKmh ?? 0, language)} {r("kmPerHour")}</dd></div>
                 <div><dt className="text-[11px] text-foreground-muted">{r("feeling")}</dt><dd className="mt-0.5 font-semibold">{run.intensity}/5</dd></div>
                 {run.elevation_gain_m !== null && <div><dt className="text-[11px] text-foreground-muted">D+</dt><dd className="mt-0.5 font-semibold">+{run.elevation_gain_m} m</dd></div>}
-                {run.average_heart_rate !== null && <div><dt className="text-[11px] text-foreground-muted">♥</dt><dd className="mt-0.5 font-semibold">{run.average_heart_rate} bpm</dd></div>}
+                {run.average_heart_rate !== null && <div><dt className="text-[11px] text-foreground-muted"><Icon name="heart-fill" inline /></dt><dd className="mt-0.5 font-semibold">{run.average_heart_rate} bpm</dd></div>}
                 {run.cadence_spm !== null && <div><dt className="text-[11px] text-foreground-muted">{r("cadence").split(" (")[0]}</dt><dd className="mt-0.5 font-semibold">{run.cadence_spm}</dd></div>}
               </dl>
               {run.workout_notes && <p className="whitespace-pre-wrap rounded-xl bg-surface-muted px-3 py-2.5 text-[13px] text-foreground-muted">« {run.workout_notes} »</p>}

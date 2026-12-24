@@ -4,6 +4,7 @@ import { useActionState, useState } from "react";
 import { signUp, type SignUpState } from "@/lib/actions/auth";
 import { AuthError, AuthLayout, AuthSwitch, PasswordInput, authField, authPrimary } from "@/components/auth/auth-layout";
 import { useAuthT } from "@/lib/i18n/use-auth-t";
+import { Icon } from "@/components/ui/icon";
 
 const MIN_PASSWORD = 6;
 
@@ -86,7 +87,7 @@ function PasswordWithHint({ invalid, errorId }: { invalid: boolean; errorId: str
         onValueChange={(value) => setLength(value.length)}
       />
       <p id="signup-password-hint" className="flex items-center gap-1.5 text-xs" style={{ color: longEnough ? "var(--success)" : "var(--foreground-muted)" }} aria-live="polite" data-signup-password-hint>
-        <span aria-hidden>{longEnough ? "✓" : "•"}</span>
+        {longEnough ? <Icon name="check" /> : <span aria-hidden>•</span>}
         {longEnough ? t("auth.signup.passwordOk") : t("auth.signup.passwordHint")}
       </p>
     </>

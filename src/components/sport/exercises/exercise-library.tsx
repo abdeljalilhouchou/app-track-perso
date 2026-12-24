@@ -18,6 +18,7 @@ import { Exercise3DStill } from "./exercise-3d-still";
 import { motionFor } from "@/lib/exercises/motion/library";
 import { SportIcon } from "../ui/sport-icons";
 import { SportEmptyState, SportLink } from "../ui/sport-primitives";
+import { Icon } from "@/components/ui/icon";
 
 type Origin = "all" | "builtin" | "mine";
 type Sheet = { mode: "create" } | { mode: "edit"; exercise: LibraryExercise } | null;
@@ -70,7 +71,7 @@ export function ExerciseLibrary({ exercises, calisthenicsReady, initialDisciplin
 
     <label className="relative block">
       <span className="sr-only">{l("search")}</span>
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden className="pointer-events-none absolute start-3.5 top-[15px] text-foreground-muted"><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" /></svg>
+      <Icon name="magnifying-glass" size={16} className="pointer-events-none absolute start-3.5 top-[15px] text-foreground-muted" />
       <input type="search" value={search} maxLength={160} placeholder={l("searchPlaceholder")} onChange={(event) => { setSearch(event.target.value); setLimit(PAGE); }} className="h-12 w-full rounded-2xl border border-border bg-surface pe-3.5 ps-10 text-[15px] outline-none focus:border-sport" />
     </label>
 
@@ -87,7 +88,7 @@ export function ExerciseLibrary({ exercises, calisthenicsReady, initialDisciplin
       <div className="flex items-center gap-1.5">
         <details className="exercise-filters group shrink-0">
           <summary className="flex h-11 cursor-pointer list-none items-center gap-1.5 rounded-full border border-border bg-surface px-3 text-[13px] font-semibold [&::-webkit-details-marker]:hidden">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden><path d="M4 6h16M7 12h10M10 18h4" /></svg>
+            <Icon name="funnel-simple" size={14} />
             {v("filters")}{activeFilters > 0 && <span className="grid h-5 min-w-5 place-items-center rounded-full px-1 text-[11px] font-bold text-[#062016]" style={{ background: "var(--sport)" }}>{activeFilters}</span>}
           </summary>
           <div className="absolute inset-x-0 top-[calc(100%+8px)] z-30 grid gap-3 rounded-3xl border border-border bg-surface p-4 shadow-2xl sm:grid-cols-2">
@@ -114,13 +115,13 @@ export function ExerciseLibrary({ exercises, calisthenicsReady, initialDisciplin
     <p role="status" aria-live="polite" aria-atomic="true" className="sr-only">{t("sport.library.count", { count: scoped.length })}</p>
 
     {origin === "mine" && <div className="flex gap-3 rounded-[20px] border p-3.5 text-[13px] leading-relaxed text-foreground-muted" style={{ borderColor: "color-mix(in srgb, var(--accent) 35%, var(--border))", background: "color-mix(in srgb, var(--accent) 8%, var(--surface))" }}>
-      <span aria-hidden className="grid h-9 w-9 shrink-0 place-items-center rounded-xl font-extrabold" style={{ background: "color-mix(in srgb, var(--accent) 18%, transparent)", color: "color-mix(in srgb, var(--accent) 70%, var(--foreground))" }}>★</span>
+      <span aria-hidden className="grid h-9 w-9 shrink-0 place-items-center rounded-xl font-extrabold" style={{ background: "color-mix(in srgb, var(--accent) 18%, transparent)", color: "color-mix(in srgb, var(--accent) 70%, var(--foreground))" }}><Icon name="star-fill" inline /></span>
       <p>{v("mineIntro")}</p>
     </div>}
 
     {browsing && mine.length > 0 && <section aria-labelledby="exercise-mine" className="space-y-2.5" data-exercise-mine>
       <div className="flex items-baseline justify-between gap-3">
-        <h2 id="exercise-mine" className="flex items-center gap-2 text-[15px] font-bold"><span aria-hidden className="grid h-[18px] w-[18px] place-items-center rounded-md text-[11px]" style={{ background: "color-mix(in srgb, var(--accent) 18%, transparent)", color: "color-mix(in srgb, var(--accent) 70%, var(--foreground))" }}>★</span>{v("mineTitle")}</h2>
+        <h2 id="exercise-mine" className="flex items-center gap-2 text-[15px] font-bold"><span aria-hidden className="grid h-[18px] w-[18px] place-items-center rounded-md text-[11px]" style={{ background: "color-mix(in srgb, var(--accent) 18%, transparent)", color: "color-mix(in srgb, var(--accent) 70%, var(--foreground))" }}><Icon name="star-fill" inline /></span>{v("mineTitle")}</h2>
         <button type="button" onClick={() => setOrigin("mine")} className="min-h-10 text-[13px] font-semibold" style={{ color: "color-mix(in srgb, var(--accent) 70%, var(--foreground))" }}>{v("seeAll", { count: n.format(mine.length) })}</button>
       </div>
       <div className="grid grid-cols-2 gap-2">
@@ -281,7 +282,7 @@ function ExerciseSheet({ sheet, mergeable, onClose }: { sheet: NonNullable<Sheet
     <div className="max-h-[88vh] space-y-4 overflow-y-auto rounded-3xl border border-border bg-surface p-5 shadow-2xl" data-exercise-sheet>
       <div className="flex items-center justify-between gap-3">
         <h2 className="text-xl font-extrabold">{v(editing ? "editTitle" : "createTitle")}</h2>
-        <button type="button" onClick={onClose} aria-label={v("close")} className="grid h-10 w-10 place-items-center rounded-xl bg-surface-muted">✕</button>
+        <button type="button" onClick={onClose} aria-label={v("close")} className="grid h-10 w-10 place-items-center rounded-xl bg-surface-muted"><Icon name="x" inline /></button>
       </div>
       <div className="flex items-center gap-3 rounded-[18px] border border-dashed p-3" style={{ ...tint(family.color), borderColor: `color-mix(in srgb, ${family.color} 60%, transparent)` }} aria-hidden>
         <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl text-base font-extrabold text-white" style={{ background: `color-mix(in srgb, ${family.color} 60%, var(--surface))` }}>{exerciseInitials(name || "?")}</span>

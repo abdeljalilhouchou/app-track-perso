@@ -10,6 +10,7 @@ import { localToday, queueable } from "@/lib/offline/outbox";
 import { nextActions, type NextAction, type PendingHabit } from "@/lib/home";
 import { orderedTiles } from "@/lib/onboarding";
 import { useModulesOff } from "@/components/modules/modules-provider";
+import { EmojiIcon, EmojiText, Icon, type IconName } from "@/components/ui/icon";
 import { useOnboarding } from "@/components/onboarding/onboarding-root";
 
 const card = "rounded-3xl border border-border bg-surface";
@@ -83,7 +84,7 @@ export function NextActions({ today, habits, moodLogged, waterMl, waterGoal, mea
   return (
     <section aria-labelledby="home-todo" className="space-y-2.5" data-home-todo>
       <h2 id="home-todo" className="font-semibold">{t("home.todo.title")}</h2>
-      {actions.length ? <ul className={`${card} divide-y divide-border`}>{actions.map(row)}</ul> : <p className={`${card} p-4 text-sm text-foreground-muted`}>{t("home.todo.allDone")}</p>}
+      {actions.length ? <ul className={`${card} divide-y divide-border`}>{actions.map(row)}</ul> : <p className={`${card} p-4 text-sm text-foreground-muted`}><EmojiText>{t("home.todo.allDone")}</EmojiText></p>}
     </section>
   );
 }
@@ -91,7 +92,7 @@ export function NextActions({ today, habits, moodLogged, waterMl, waterGoal, mea
 function Row({ icon, tint, title, hint, children }: { icon: string; tint: string; title: string; hint: string; children: React.ReactNode }) {
   return (
     <li className="flex items-center gap-3 px-4 py-3" data-home-action>
-      <span aria-hidden className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl text-xl" style={{ background: `color-mix(in srgb, ${tint} 16%, var(--surface))` }}>{icon}</span>
+      <span aria-hidden className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl text-xl" style={{ background: `color-mix(in srgb, ${tint} 16%, var(--surface))` }}><EmojiIcon emoji={icon} color={tint} /></span>
       <div className="min-w-0 flex-1">
         <p className="truncate text-sm font-semibold">{title}</p>
         <p className="truncate text-xs text-foreground-muted">{hint}</p>
@@ -100,13 +101,6 @@ function Row({ icon, tint, title, hint, children }: { icon: string; tint: string
     </li>
   );
 }
-
-const ICONS = {
-  meal: <path d="M7 3v8a2 2 0 0 0 4 0V3M9 11v10M17 3c-2 2-2 6 0 8v10" />,
-  mood: <><circle cx="12" cy="12" r="9" /><path d="M8 14s1.5 2 4 2 4-2 4-2M9 9.5h.01M15 9.5h.01" /></>,
-  sport: <path d="M22 12h-4l-3 9L9 3l-3 9H2" />,
-  water: <path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z" />,
-};
 
 // A module's colour, softened for a background or deepened enough to read as text.
 const tint = (v: string, share = 13) => `color-mix(in srgb, var(${v}) ${share}%, transparent)`;
@@ -119,17 +113,17 @@ export function QuickActions() {
   const [pending, startTransition] = useTransition();
   const off = useModulesOff();
   const meals = !off.includes("nutrition");
-  const icon = (key: keyof typeof ICONS) => <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden>{ICONS[key]}</svg>;
+  const icon = (name: IconName) => <Icon name={name} size={22} />;
   const wide = "flex min-h-12 flex-1 items-center justify-center gap-2 rounded-[18px] text-sm font-extrabold transition active:scale-[.98]";
   const round = "grid h-12 w-12 shrink-0 place-items-center rounded-[18px] transition active:scale-95 disabled:opacity-60";
   const colors = (v: string) => ({ background: tint(v), color: ink(v) });
   return (
     <section aria-label={t("home.quick.label")} className="flex gap-2 rounded-3xl border border-border bg-surface p-1.5" data-home-quick>
-      {meals && <Link href="/nutrition" className={wide} style={colors("--nutrition")}>{icon("meal")}{t("home.quick.meal")}</Link>}
-      {!off.includes("humeur") && <Link href="/humeur#checkin" className={round} style={colors("--mood")} aria-label={t("home.quick.mood")} title={t("home.quick.mood")}>{icon("mood")}</Link>}
+      {meals && <Link href="/nutrition" className={wide} style={colors("--nutrition")}>{icon("fork-knife")}{t("home.quick.meal")}</Link>}
+      {!off.includes("humeur") && <Link href="/humeur#checkin" className={round} style={colors("--mood")} aria-label={t("home.quick.mood")} title={t("home.quick.mood")}>{icon("smiley")}</Link>}
       {/* Without Meals, sport takes the wide place. */}
-      <Link href="/sport" className={meals ? round : wide} style={colors("--sport")} aria-label={t("home.quick.sport")} title={t("home.quick.sport")}>{icon("sport")}{!meals && t("home.quick.sport")}</Link>
-      {meals && <button type="button" disabled={pending} onClick={() => startTransition(async () => void (await run(queueable({ kind: "water", date: localToday(), ml: 250 }, () => addWater(250)), { success: t("home.todo.waterAdded") })))} className={round} style={colors("--water")} aria-label={t("home.quick.water")} title={t("home.quick.water")}>{icon("water")}</button>}
+      <Link href="/sport" className={meals ? round : wide} style={colors("--sport")} aria-label={t("home.quick.sport")} title={t("home.quick.sport")}>{icon("barbell")}{!meals && t("home.quick.sport")}</Link>
+      {meals && <button type="button" disabled={pending} onClick={() => startTransition(async () => void (await run(queueable({ kind: "water", date: localToday(), ml: 250 }, () => addWater(250)), { success: t("home.todo.waterAdded") })))} className={round} style={colors("--water")} aria-label={t("home.quick.water")} title={t("home.quick.water")}>{icon("drop")}</button>}
     </section>
   );
 }
@@ -153,7 +147,7 @@ export function ModuleTiles({ data }: { data: TilesData }) {
   // Monday first, as the week of the sport tile (1 January 2024 was a Monday).
   const weekday = (i: number) => new Intl.DateTimeFormat(locale, { weekday: "narrow", timeZone: "UTC" }).format(new Date(Date.UTC(2024, 0, 1 + i)));
   const empty = "flex min-w-0 flex-col gap-2 rounded-3xl border border-dashed border-border p-4";
-  const head = (label: string, v: string) => <span className="flex items-center justify-between text-xs font-extrabold" style={{ color: ink(v) }}>{label}<span aria-hidden className="text-foreground-muted rtl:rotate-180">›</span></span>;
+  const head = (label: string, v: string) => <span className="flex items-center justify-between text-xs font-extrabold" style={{ color: ink(v) }}>{label}<Icon name="caret-right" inline className="text-foreground-muted rtl:rotate-180" /></span>;
   const left = data.meals.goal ? data.meals.goal - data.meals.kcal : null;
   // The modules chosen in the welcome screens come first.
   const tiles = orderedTiles(["habits", "meals", "sport", "mood"] as const, useOnboarding()?.state.focus);
@@ -170,7 +164,7 @@ export function ModuleTiles({ data }: { data: TilesData }) {
           {data.habits.joker && <span className="max-w-full self-start rounded-2xl px-2.5 py-1 text-[11px] font-extrabold leading-snug" style={{ background: tint("--habit", 15), color: ink("--habit") }}>{t("home.tiles.joker")}</span>}
         </Link>
       ) : (
-        <Link href="/habits" className={empty} style={{ order: order("habits") }} data-home-tile="habits"><span className="text-xs text-foreground-muted">{t("home.tiles.habits")}</span><span className="text-sm font-semibold">{t("home.tiles.noHabits")}</span><span className="text-xs text-accent">{t("home.tiles.createFirst")} ›</span></Link>
+        <Link href="/habits" className={empty} style={{ order: order("habits") }} data-home-tile="habits"><span className="text-xs text-foreground-muted">{t("home.tiles.habits")}</span><span className="text-sm font-semibold">{t("home.tiles.noHabits")}</span><span className="text-xs text-accent">{t("home.tiles.createFirst")} <Icon name="caret-right" inline className="rtl:rotate-180" /></span></Link>
       )}
       {off.includes("nutrition") ? null : data.meals.logged ? (
         <Link href="/nutrition" className={tile} style={{ order: order("meals"), ...halo("--nutrition") }} data-home-tile="meals">
@@ -183,7 +177,7 @@ export function ModuleTiles({ data }: { data: TilesData }) {
           <span className="truncate text-xs text-foreground-muted">{left === null ? t("home.tiles.kcalEaten") : left < 0 ? t("home.tiles.kcalOver") : t("home.tiles.kcalLeft")}{data.meals.proteinGoal ? ` · ${t("home.tiles.protein", { value: number(data.meals.protein), goal: data.meals.proteinGoal })}` : ""}</span>
         </Link>
       ) : (
-        <Link href="/nutrition" className={empty} style={{ order: order("meals") }} data-home-tile="meals"><span className="text-xs text-foreground-muted">{t("home.tiles.meals")}</span><span className="text-sm font-semibold">{t("home.tiles.noMeals")}</span><span className="text-xs text-accent">{t("home.tiles.addMeal")} ›</span></Link>
+        <Link href="/nutrition" className={empty} style={{ order: order("meals") }} data-home-tile="meals"><span className="text-xs text-foreground-muted">{t("home.tiles.meals")}</span><span className="text-sm font-semibold">{t("home.tiles.noMeals")}</span><span className="text-xs text-accent">{t("home.tiles.addMeal")} <Icon name="caret-right" inline className="rtl:rotate-180" /></span></Link>
       )}
       {data.sport.done || data.sport.last ? (
         <Link href="/sport" className={tile} style={{ order: order("sport"), ...halo("--sport") }} data-home-tile="sport">
@@ -193,7 +187,7 @@ export function ModuleTiles({ data }: { data: TilesData }) {
           {data.sport.last && <span className="truncate text-xs text-foreground-muted">{t("home.tiles.lastSession", { name: data.sport.last })}</span>}
         </Link>
       ) : (
-        <Link href="/sport" className={empty} style={{ order: order("sport") }} data-home-tile="sport"><span className="text-xs text-foreground-muted">{t("home.tiles.sport")}</span><span className="text-sm font-semibold">{t("home.tiles.noSport")}</span><span className="text-xs text-accent">{t("home.tiles.logSport")} ›</span></Link>
+        <Link href="/sport" className={empty} style={{ order: order("sport") }} data-home-tile="sport"><span className="text-xs text-foreground-muted">{t("home.tiles.sport")}</span><span className="text-sm font-semibold">{t("home.tiles.noSport")}</span><span className="text-xs text-accent">{t("home.tiles.logSport")} <Icon name="caret-right" inline className="rtl:rotate-180" /></span></Link>
       )}
       {off.includes("humeur") ? null : data.mood.average !== null ? (
         <Link href="/humeur" className={tile} style={{ order: order("mood"), ...halo("--mood") }} data-home-tile="mood">
@@ -203,7 +197,7 @@ export function ModuleTiles({ data }: { data: TilesData }) {
           <span className="truncate text-xs text-foreground-muted">{t("home.tiles.moodAverage")}</span>
         </Link>
       ) : (
-        <Link href="/humeur#checkin" className={empty} style={{ order: order("mood") }} data-home-tile="mood"><span className="text-xs text-foreground-muted">{t("home.tiles.mood")}</span><span className="text-sm font-semibold">{t("home.tiles.noMood")}</span><span className="text-xs text-accent">{t("home.tiles.logMood")} ›</span></Link>
+        <Link href="/humeur#checkin" className={empty} style={{ order: order("mood") }} data-home-tile="mood"><span className="text-xs text-foreground-muted">{t("home.tiles.mood")}</span><span className="text-sm font-semibold">{t("home.tiles.noMood")}</span><span className="text-xs text-accent">{t("home.tiles.logMood")} <Icon name="caret-right" inline className="rtl:rotate-180" /></span></Link>
       )}
     </section>
   );

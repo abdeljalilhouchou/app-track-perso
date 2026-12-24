@@ -12,6 +12,7 @@ import { formatMoney, type Account, type BudgetSettings, type Movement } from "@
 import {
   biggestExpenses, categoryDeltas, STATS_VIEWS, type StatsView, dailySpending, evolution, evolutionSummary, heatLevel, lastMonths, monthStats, percentChange, shiftMonth,
 } from "@/lib/budget-stats";
+import { EmojiText, Icon } from "@/components/ui/icon";
 
 
 const INCOME = "#34d399";
@@ -64,7 +65,7 @@ export function StatsView({ settings, accounts, movements, view, month: chosen, 
   return <div className="budget-page mx-auto max-w-xl space-y-4" data-budget-stats={view}>
     <div className="bk-in flex items-center gap-3" style={{ ["--i" as string]: 0 } as CSSProperties}>
       <Link href="/budget" aria-label={t("budget.wallet")} className="grid h-11 w-11 shrink-0 place-items-center rounded-full border border-border bg-surface text-foreground transition hover:bg-surface-muted">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" aria-hidden className="rtl:rotate-180"><path d="M15 5l-7 7 7 7" /></svg>
+        <Icon name="caret-left" size={18} className="rtl:rotate-180" />
       </Link>
       <div className="min-w-0 flex-1">
         <h1 className="text-xl font-extrabold tracking-tight">{s("title")}</h1>
@@ -79,9 +80,9 @@ export function StatsView({ settings, accounts, movements, view, month: chosen, 
     </nav>
 
     {view !== "evolution" && <div className="flex items-center justify-between gap-2">
-      <Link href={href(view, shiftMonth(month, -1))} aria-label={s("previous")} className={arrow} data-budget-stats-prev><span aria-hidden className="rtl:rotate-180">‹</span></Link>
+      <Link href={href(view, shiftMonth(month, -1))} aria-label={s("previous")} className={arrow} data-budget-stats-prev><Icon name="caret-left" inline className="rtl:rotate-180" /></Link>
       <span className="text-sm font-bold">{label.long(month)}</span>
-      {month < thisMonth ? <Link href={href(view, shiftMonth(month, 1))} aria-label={s("next")} className={arrow} data-budget-stats-next><span aria-hidden className="rtl:rotate-180">›</span></Link> : <span className="h-9 w-9" />}
+      {month < thisMonth ? <Link href={href(view, shiftMonth(month, 1))} aria-label={s("next")} className={arrow} data-budget-stats-next><Icon name="caret-right" inline className="rtl:rotate-180" /></Link> : <span className="h-9 w-9" />}
     </div>}
 
     <div key={`${view}-${month}`} className="space-y-4">
@@ -115,7 +116,7 @@ function MonthPanel({ c }: { c: Ctx }) {
         {kpis.map((kpi, i) => <div key={kpi.key} className="bk-in rounded-[20px] border border-border bg-surface px-3.5 py-3" style={{ ["--i" as string]: 2 + i } as CSSProperties} data-budget-stats-kpi={kpi.key}>
           <p className="text-xs text-foreground-muted">{s(kpi.key)}</p>
           <p className="mt-0.5 text-[22px] font-bold tracking-tight"><Amount hidden={hidden}>{bare(kpi.value)}</Amount><span className="text-xs font-medium text-foreground-muted"> {settings.currency}</span></p>
-          <p className={`mt-0.5 truncate text-[11.5px] font-semibold ${kpi.tone}`}>{kpi.note}</p>
+          <p className={`mt-0.5 truncate text-[11.5px] font-semibold ${kpi.tone}`}><EmojiText plain>{kpi.note}</EmojiText></p>
         </div>)}
       </div>
       {total > 0
@@ -243,7 +244,7 @@ function EvolutionPanel({ c }: { c: Ctx }) {
 
       {summary.best && <section className="bk-in flex items-center gap-3 rounded-[22px] border border-[#34d399]/30 p-4" style={{ ["--i" as string]: 7, background: "linear-gradient(135deg, rgba(52,211,153,.16), transparent)" } as CSSProperties} data-budget-stats-best>
         <span className="grid h-10 w-10 shrink-0 place-items-center rounded-[13px] bg-[#34d399]/20" aria-hidden>
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#10b981" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM17 6h3v2a3 3 0 0 1-3 3M7 6H4v2a3 3 0 0 0 3 3" /></svg>
+          <Icon name="trophy" size={20} color="#10b981" />
         </span>
         <div><p className="text-sm font-bold">{s("best", { month: label.short(summary.best.month) })}</p>
           <Amount hidden={hidden} className="block text-[12.5px] text-foreground-muted">{s("bestHint", { value: money(summary.best.kept) })}</Amount></div>

@@ -15,6 +15,7 @@ export function sourceLoader(mocks = {}) {
     function resolve(specifier) {
       if (Object.hasOwn(mocks, specifier)) return mocks[specifier];
       if (specifier === "server-only") return {};
+      if (specifier.endsWith(".svg")) return { src: `/${path.basename(specifier)}`, width: 256, height: 256 };
       if (specifier.startsWith("@/") || specifier.startsWith(".")) {
         const base = specifier.startsWith("@/") ? path.resolve("src", specifier.slice(2)) : path.resolve(path.dirname(file), specifier);
         const target = [base, `${base}.ts`, `${base}.tsx`].find((candidate) => existsSync(candidate));

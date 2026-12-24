@@ -7,6 +7,7 @@ import { useToast } from "@/components/toast/toast-provider";
 import { useOnline, useOutbox } from "@/lib/offline/outbox";
 import { cachedAt, warmPages } from "@/lib/offline/pages";
 import { flushOutbox } from "@/lib/offline/sync";
+import { Icon } from "@/components/ui/icon";
 
 /**
  * The offline bar at the top of every page: shown without network (with the time of the data
@@ -77,7 +78,7 @@ export function OfflineStatus() {
       className={`offline-bar sticky top-[calc(3.5rem+env(safe-area-inset-top))] z-20 -mx-4 -mt-6 mb-4 flex items-center gap-2.5 px-4 py-2.5 sm:-mx-6 sm:-mt-8 md:top-0 md:-mx-10 md:px-10 ${mode === "sending" ? "offline-bar-sending" : "offline-bar-offline"}`}>
       {mode === "sending"
         ? <span aria-hidden className="h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-current border-t-transparent" />
-        : <svg aria-hidden className="h-[18px] w-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><path d="M2 2l20 20M8.5 16.5a5 5 0 0 1 7 0M2 8.8a15 15 0 0 1 4.2-2.7M10.7 5.1A15 15 0 0 1 22 8.8M5 12.9a10 10 0 0 1 5.2-2.8M19 12.9a10 10 0 0 0-1.7-1.4M12 20h.01" /></svg>}
+        : <Icon name="wifi-slash" className="h-[18px] w-[18px] shrink-0" />}
       <span className="min-w-0 flex-1">
         <span className="block text-[13.5px] font-extrabold leading-tight">{mode === "sending" ? o("sending") : online ? o("pending", { count: waiting }) : o("offline")}</span>
         {sub && mode !== "waiting" && <span className="block truncate text-xs opacity-85">{sub}</span>}

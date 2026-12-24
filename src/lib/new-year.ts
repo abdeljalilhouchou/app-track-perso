@@ -54,11 +54,11 @@ export function planFreshStart(current: FreshStart, keys: string[], carryOn: Rec
 }
 
 /** A line of the choice; a module has no name of its own. `streak` is only given in the New Year message. */
-export type FreshStartItem = { key: string; icon: string; name: string | null; since: string | null; streak?: number; weekly?: boolean };
+export type FreshStartItem = { key: string; icon: string; color?: string; name: string | null; since: string | null; streak?: number; weekly?: boolean };
 
 /** What the person can choose about: active habits older than `start`, then meals and mood when they are on. */
 export function freshStartItems({ habits, fresh, start, off, streaks }: {
-  habits: (HabitLite & { icon: string; archived: boolean; position: number })[];
+  habits: (HabitLite & { icon: string; color?: string; archived: boolean; position: number })[];
   fresh: FreshStart;
   start: string;
   off: readonly string[];
@@ -68,7 +68,7 @@ export function freshStartItems({ habits, fresh, start, off, streaks }: {
   const own = withCountsFrom(habits.filter((habit) => !habit.archived && habit.created_at.slice(0, 10) < start), fresh).sort((a, b) => a.position - b.position);
   return [
     ...own.map((habit): FreshStartItem => ({
-      key: habit.id, icon: habit.icon, name: habit.name,
+      key: habit.id, icon: habit.icon, color: habit.color, name: habit.name,
       since: habit.counts_from && habit.counts_from > habit.created_at.slice(0, 10) ? habit.counts_from : null,
       ...(streaks ? { streak: currentStreak(habit, index!.get(habit.id), streaks.today), weekly: isFlexible(habit) } : {}),
     })),

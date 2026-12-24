@@ -8,6 +8,7 @@ import { MealList } from "@/components/meal-list";
 import { useLanguage, useT } from "@/components/language-provider";
 import type { buildRings, sumMeals } from "@/lib/nutrition-totals";
 import type { MealEntry } from "@/types/database";
+import { EmojiText } from "@/components/ui/icon";
 
 const DATE_FNS_LOCALES = { fr, en: enUS, ar: arSA };
 
@@ -54,16 +55,16 @@ export function NutritionJournal({
                 color: totals.sugar > sugarLimitG ? "var(--danger)" : undefined,
               }}
             >
-              {t("nutrition.journal.sugarBadge", { value: totals.sugar, limit: sugarLimitG })}
+              <EmojiText>{t("nutrition.journal.sugarBadge", { value: totals.sugar, limit: sugarLimitG })}</EmojiText>
             </span>
             {totals.fiber > 0 && (
               <span className="rounded-full border border-nutrition/40 px-2.5 py-1">
-                {t("nutrition.journal.fiberBadge", { value: totals.fiber })}
+                <EmojiText>{t("nutrition.journal.fiberBadge", { value: totals.fiber })}</EmojiText>
               </span>
             )}
             {totals.caffeine > 0 && (
               <span className="rounded-full border border-nutrition/40 px-2.5 py-1">
-                {t("nutrition.journal.caffeineBadge", { value: totals.caffeine })}
+                <EmojiText>{t("nutrition.journal.caffeineBadge", { value: totals.caffeine })}</EmojiText>
               </span>
             )}
           </div>

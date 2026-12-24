@@ -13,6 +13,7 @@ import { FOOD_CATEGORIES } from "@/lib/food-database";
 import { CATEGORY_KEYS, caloriesFromMacros, caloriesMismatch, filterFoods } from "@/lib/food-base";
 import { useT } from "@/components/language-provider";
 import type { Food } from "@/types/database";
+import { EmojiText, Icon } from "@/components/ui/icon";
 
 const FOOD_ICON_CHOICES = [
   "🍗", "🥩", "🍖", "🐟", "🦐", "🥚", "🥛", "🥣", "🧀", "🍚",
@@ -68,7 +69,7 @@ export function FoodSettings({ foods, usage = {}, customIds = [] }: { foods: Foo
         className="flex min-h-11 items-center gap-1.5 rounded-xl border-[1.5px] border-accent px-3 text-xs font-semibold text-accent transition-colors hover:bg-accent hover:text-on-accent"
         data-food-base-open
       >
-        {t("nutrition.foodSettings.openButton")}
+        <EmojiText plain>{t("nutrition.foodSettings.openButton")}</EmojiText>
       </button>
 
       <Dialog open={open} onClose={() => setOpen(false)} widthClassName="max-w-2xl" ariaLabel={t("nutrition.foodBase.title")}>
@@ -116,7 +117,7 @@ function FoodList({ foods, usage, customIds, onClose, onOpen, onNew }: {
             <h2 className="text-lg font-semibold">{t("nutrition.foodBase.title")}</h2>
             <p className="text-xs text-foreground-muted">{t("nutrition.foodBase.count", { count: foods.length })}</p>
           </div>
-          <button onClick={onClose} aria-label={t("common.close")} className="grid h-11 w-11 place-items-center rounded-xl text-xl text-foreground-muted hover:bg-surface-muted">×</button>
+          <button onClick={onClose} aria-label={t("common.close")} className="grid h-11 w-11 place-items-center rounded-xl text-xl text-foreground-muted hover:bg-surface-muted"><Icon name="x" inline /></button>
         </div>
         <div className="flex gap-2">
           <label htmlFor="food-search" className="sr-only">{t("nutrition.foodBase.search")}</label>
@@ -160,8 +161,8 @@ function FoodList({ foods, usage, customIds, onClose, onOpen, onNew }: {
                     </span>
                   </span>
                   {(uses.get(food.name) ?? 0) > 0 && <span className="shrink-0 rounded-full bg-surface-muted px-2 py-0.5 text-[11px] tabular-nums text-foreground-muted">{t("nutrition.foodBase.usedTimes", { count: uses.get(food.name)! })}</span>}
-                  {caloriesMismatch(food) && <span aria-hidden className="shrink-0 text-sm" style={{ color: "var(--mood-text)" }}>⚠</span>}
-                  <span aria-hidden className="shrink-0 text-foreground-muted rtl:rotate-180">›</span>
+                  {caloriesMismatch(food) && <Icon name="warning" size={16} color="var(--mood-text)" />}
+                  <Icon name="caret-right" inline className="shrink-0 text-foreground-muted rtl:rotate-180" />
                 </button>
               </li>
             ))}
@@ -193,11 +194,11 @@ function FoodTools({ hasFoods, hasDrinks }: { hasFoods: boolean; hasDrinks: bool
   return (
     <details className="relative" data-food-tools>
       <summary className="flex min-h-9 cursor-pointer list-none items-center gap-1 rounded-full px-3 text-xs font-semibold text-foreground-muted hover:bg-surface-muted [&::-webkit-details-marker]:hidden">
-        {t("nutrition.foodBase.tools")} <span aria-hidden>▾</span>
+        {t("nutrition.foodBase.tools")} <Icon name="caret-down" inline />
       </summary>
       <div className="absolute end-0 z-20 mt-1 w-72 max-w-[80vw] rounded-2xl border border-border bg-surface p-1.5 shadow-xl">
-        {!hasFoods && <button type="button" disabled={pending} onClick={() => seed(seedDefaultFoods)} className={item}>{pending ? t("nutrition.foodSettings.importing") : t("nutrition.foodSettings.importFoodsButton")}</button>}
-        {hasFoods && !hasDrinks && <button type="button" disabled={pending} onClick={() => seed(seedDefaultDrinks)} className={item}>{pending ? t("nutrition.foodSettings.importing") : t("nutrition.foodSettings.importDrinksButton")}</button>}
+        {!hasFoods && <button type="button" disabled={pending} onClick={() => seed(seedDefaultFoods)} className={item}>{pending ? t("nutrition.foodSettings.importing") : <EmojiText plain>{t("nutrition.foodSettings.importFoodsButton")}</EmojiText>}</button>}
+        {hasFoods && !hasDrinks && <button type="button" disabled={pending} onClick={() => seed(seedDefaultDrinks)} className={item}>{pending ? t("nutrition.foodSettings.importing") : <EmojiText plain>{t("nutrition.foodSettings.importDrinksButton")}</EmojiText>}</button>}
         {hasFoods && (
           <button
             type="button"
@@ -211,7 +212,7 @@ function FoodTools({ hasFoods, hasDrinks }: { hasFoods: boolean; hasDrinks: bool
             })}
             className={item}
           >
-            {t("nutrition.foodSettings.resyncButton")}
+            <EmojiText plain>{t("nutrition.foodSettings.resyncButton")}</EmojiText>
           </button>
         )}
         {error && <p role="alert" className="px-3 py-2 text-xs text-danger">{t("nutrition.foodSettings.importErrorPrefix", { error })}</p>}
@@ -266,7 +267,7 @@ function FoodSheet({ food, initial, onBack }: { food?: Food; initial?: Partial<D
       data-food-sheet
     >
       <div className="flex items-center gap-2 border-b border-border p-3">
-        <button type="button" onClick={onBack} aria-label={t("nutrition.foodBase.back")} className="grid h-11 w-11 place-items-center rounded-xl text-xl text-foreground-muted hover:bg-surface-muted rtl:rotate-180">‹</button>
+        <button type="button" onClick={onBack} aria-label={t("nutrition.foodBase.back")} className="grid h-11 w-11 place-items-center rounded-xl text-xl text-foreground-muted hover:bg-surface-muted rtl:rotate-180"><Icon name="caret-left" inline /></button>
         <h2 className="text-lg font-semibold">{food ? t("nutrition.foodBase.editTitle") : t("nutrition.foodBase.newTitle")}</h2>
       </div>
 
@@ -339,7 +340,7 @@ function FoodSheet({ food, initial, onBack }: { food?: Food; initial?: Partial<D
           </div>
           {mismatch && (
             <div role="status" className="flex flex-wrap items-center justify-between gap-2 rounded-xl border p-3 text-sm" style={{ borderColor: "color-mix(in srgb, var(--mood) 45%, var(--border))", background: "color-mix(in srgb, var(--mood) 10%, var(--surface))" }} data-food-mismatch>
-              <span>⚠ {t("nutrition.foodBase.mismatch", { computed, stated: num(draft.calories) })}</span>
+              <span><Icon name="warning" inline /> {t("nutrition.foodBase.mismatch", { computed, stated: num(draft.calories) })}</span>
               <button type="button" onClick={() => set("calories")(String(computed))} className="min-h-11 rounded-lg px-2 font-semibold text-accent">{t("nutrition.foodBase.useComputed", { computed })}</button>
             </div>
           )}
@@ -347,7 +348,7 @@ function FoodSheet({ food, initial, onBack }: { food?: Food; initial?: Partial<D
 
         <details className="group space-y-3" open={!!food && (num(draft.fiber) > 0 || num(draft.sugar) > 0 || num(draft.sodium) > 0 || num(draft.caffeine) > 0)}>
           <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between text-sm font-semibold [&::-webkit-details-marker]:hidden">
-            {t("nutrition.foodBase.detailsTitle")} <span aria-hidden className="text-foreground-muted transition-transform group-open:rotate-90 rtl:rotate-180">›</span>
+            {t("nutrition.foodBase.detailsTitle")} <Icon name="caret-right" inline className="text-foreground-muted transition-transform group-open:rotate-90 rtl:rotate-180" />
           </summary>
           <div className="grid grid-cols-2 gap-3">
             {numberField("fiber", t("nutrition.foodBase.fiber"))}

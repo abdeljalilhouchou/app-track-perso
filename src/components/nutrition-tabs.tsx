@@ -3,6 +3,7 @@
 import { useState, type KeyboardEvent, type ReactNode } from "react";
 import { motion } from "framer-motion";
 import { useT } from "@/components/language-provider";
+import { Icon, type IconName } from "@/components/ui/icon";
 
 type TabId = "today" | "journal" | "week" | "recipes";
 
@@ -23,11 +24,11 @@ export function NutritionTabs({
   const content = { today, journal, week, recipes }[active];
   const t = useT();
 
-  const TABS: { id: TabId; label: string; icon: string }[] = [
-    { id: "today", label: t("tabs.nutrition.today"), icon: "📅" },
-    { id: "journal", label: t("tabs.nutrition.journal"), icon: "📒" },
-    { id: "week", label: t("tabs.nutrition.week"), icon: "📊" },
-    { id: "recipes", label: t("tabs.nutrition.recipes"), icon: "📖" },
+  const TABS: { id: TabId; label: string; icon: IconName }[] = [
+    { id: "today", label: t("tabs.nutrition.today"), icon: "calendar-dots" },
+    { id: "journal", label: t("tabs.nutrition.journal"), icon: "notebook" },
+    { id: "week", label: t("tabs.nutrition.week"), icon: "chart-bar" },
+    { id: "recipes", label: t("tabs.nutrition.recipes"), icon: "cooking-pot" },
   ];
 
   function handleTabKeyDown(event: KeyboardEvent<HTMLButtonElement>, index: number) {
@@ -82,7 +83,7 @@ export function NutritionTabs({
               />
             )}
             <span className="relative flex flex-col items-center gap-0.5 sm:flex-row sm:justify-center sm:gap-1.5">
-              <span aria-hidden className="text-base leading-none">{tab.icon}</span>
+              <Icon name={tab.icon} size={18} />
               <span aria-hidden className="w-full truncate text-center text-[11px] leading-tight sm:w-auto sm:text-sm">
                 <span className="sm:hidden">{t(`tabs.nutrition.${tab.id}Short`)}</span>
                 <span className="hidden sm:inline">{tab.label}</span>

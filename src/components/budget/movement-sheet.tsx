@@ -16,6 +16,7 @@ import {
   categoriesFor, convert, effectOn, formatMoney, parseAmount, rateBetween, SYMBOL,
   type Account, type BudgetSettings, type Movement, type MovementKind, type Rates,
 } from "@/lib/budget";
+import { Icon } from "@/components/ui/icon";
 
 const TINT: Record<MovementKind, string> = { expense: "#fb7185", income: "#34d399", transfer: "#818cf8" };
 const GRADIENT: Record<MovementKind, string> = {
@@ -71,7 +72,7 @@ export function TransferAnimation({ show, onClose }: { show: TransferShow; onClo
           <svg width="60" height="170" viewBox="0 0 60 170" className="absolute left-1/2 top-0 -ml-[30px]"><path d="M30 0 C 70 55, -10 115, 30 170" fill="none" stroke="rgba(232,199,122,.55)" strokeWidth="2" strokeDasharray="4 7" /></svg>
           {[40, -38, 22, -20, 46, -44].map((dx, i) => <span key={i} className="bk-coin bk-send-coin" style={{ ["--i" as string]: i, ["--dx" as string]: `${dx}px`, ["--h" as string]: "170px" } as CSSProperties}>{symbol}</span>)}
           <span dir="ltr" className="absolute left-1/2 top-1/2 z-0 -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded-full border border-white/10 bg-[#0a0a12]/85 px-3.5 py-2 text-[13px] font-semibold text-[#c7d2fe]">
-            {money(show.amount, show.from)} → {money(show.toAmount, show.to)}
+            {money(show.amount, show.from)} <Icon name="arrow-right" inline /> {money(show.toAmount, show.to)}
           </span>
         </div>
         <BankCard account={show.to} balance={toAfter} hidden={false} className="bk-send-dst" tag={t("budget.move.to").toUpperCase()}>
@@ -254,7 +255,7 @@ export function MovementSheet({ initialKind, accounts, balances: shownBalances, 
         <span aria-hidden className="mx-auto block h-[5px] w-10 rounded-full bg-[var(--sh-grab)]" />
         <div className="flex items-center gap-3">
           <span className="bk-shake grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-[#fb7185]/20 text-[var(--bk-out)]" aria-hidden>
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round"><path d="M12 9v4M12 17h.01" /><path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" /></svg>
+            <Icon name="warning" size={24} />
           </span>
           <div><h2 id="budget-ask-title" className="text-xl font-extrabold text-[var(--sh-ink)]">{t("budgetPlan.ask.title", { name })}</h2><p className="text-sm text-[var(--sh-mut)]">{t(`budget.categories.${category}`)} · {account ? formatMoney(amount ?? 0, account.currency, language) : ""}</p></div>
         </div>
@@ -265,7 +266,7 @@ export function MovementSheet({ initialKind, accounts, balances: shownBalances, 
         <p id="budget-ask-text" className="text-sm leading-relaxed text-[var(--sh-ink2)]">{t("budgetPlan.ask.text", { over: money(ask.over), days: ask.row.daysLeft })}</p>
         {donor && <button type="button" disabled={pending} onClick={() => takeFrom(donor.category, ask.over)} className="flex min-h-14 items-center justify-between gap-3 rounded-[18px] border border-[#34d399]/40 bg-[#34d399]/10 px-4 text-start disabled:opacity-50" data-budget-take={donor.category}>
           <span><span className="block text-[15px] font-bold text-[var(--sh-ink)]">{t("budgetPlan.ask.take", { over: money(ask.over), name: t(`budget.categories.${donor.category}`) })}</span><span className="block text-xs text-[var(--sh-mut)]">{t("budgetPlan.ask.takeHint", { left: money(donor.room), name: t(`budget.categories.${donor.category}`) })}</span></span>
-          <span aria-hidden className="text-[var(--bk-in)] rtl:rotate-180">›</span>
+          <Icon name="caret-right" inline className="text-[var(--bk-in)] rtl:rotate-180" />
         </button>}
         <div className="grid grid-cols-2 gap-2.5">
           <button type="button" onClick={() => setAsk(null)} className="min-h-12 rounded-2xl border border-[var(--sh-line)] text-sm font-bold text-[var(--sh-ink)]" data-budget-ask-edit>{t("budgetPlan.ask.edit")}</button>
@@ -290,7 +291,7 @@ export function MovementSheet({ initialKind, accounts, balances: shownBalances, 
       <span aria-hidden className="mx-auto block h-[5px] w-10 rounded-full bg-[var(--sh-grab)]" />
       <div className="flex items-center justify-between gap-3">
         <h2 id="budget-sheet-title" className="text-[22px] font-extrabold text-[var(--sh-ink)]">{editing ? m(kind === "expense" ? "editExpense" : kind === "income" ? "editIncome" : "editTransfer") : m(kind === "expense" ? "titleExpense" : kind === "income" ? "titleIncome" : "titleTransfer")}</h2>
-        <button type="button" onClick={onClose} aria-label={m("close")} className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[var(--sh-soft)] text-[var(--sh-mut)]">✕</button>
+        <button type="button" onClick={onClose} aria-label={m("close")} className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[var(--sh-soft)] text-[var(--sh-mut)]"><Icon name="x" inline /></button>
       </div>
 
       {!editing && <div role="tablist" aria-label={t("budget.title")} className="grid grid-cols-3 gap-1 rounded-2xl bg-[var(--sh-field)] p-1">

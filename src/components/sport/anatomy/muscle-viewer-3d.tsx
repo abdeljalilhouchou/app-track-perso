@@ -10,6 +10,7 @@ import type { ExerciseAnatomyConfig, MuscleGroupId } from "@/lib/anatomy/types";
 import type { AnatomySceneController, SceneOptions } from "./anatomy-engine";
 import { AnatomyFallback } from "./anatomy-fallback";
 import { SportButton } from "../ui/sport-primitives";
+import { Icon } from "@/components/ui/icon";
 
 const subscribeDark = (callback: () => void) => { const media = matchMedia("(prefers-color-scheme: dark)"); media.addEventListener("change", callback); return () => media.removeEventListener("change", callback); };
 const subscribeMotion = (callback: () => void) => { const media = matchMedia("(prefers-reduced-motion: reduce)"); media.addEventListener("change", callback); return () => media.removeEventListener("change", callback); };
@@ -55,8 +56,8 @@ export default function MuscleViewer3D({ config, side, selected, onSelect, color
         : <div ref={element} className="anatomy-stage" role="img" aria-label={copy.viewer}>{status === "loading" && <p className="anatomy-loading" role="status">{copy.loading}</p>}</div>}
       {!fallback && <>
         <div className="anatomy-floating-tools anatomy-floating-rotation" role="group" aria-label={copy.viewer}>
-          <SportButton variant="secondary" disabled={status !== "ready"} aria-label={copy.rotateLeft} title={copy.rotateLeft} onClick={() => command("left")} data-anatomy-command="left">↶</SportButton>
-          <SportButton variant="secondary" disabled={status !== "ready"} aria-label={copy.rotateRight} title={copy.rotateRight} onClick={() => command("right")} data-anatomy-command="right">↷</SportButton>
+          <SportButton variant="secondary" disabled={status !== "ready"} aria-label={copy.rotateLeft} title={copy.rotateLeft} onClick={() => command("left")} data-anatomy-command="left"><Icon name="arrow-bend-up-left" inline /></SportButton>
+          <SportButton variant="secondary" disabled={status !== "ready"} aria-label={copy.rotateRight} title={copy.rotateRight} onClick={() => command("right")} data-anatomy-command="right"><Icon name="arrow-bend-up-right" inline /></SportButton>
         </div>
         <div className="anatomy-floating-tools anatomy-floating-zoom" role="group" aria-label={copy.viewer}>
           <SportButton variant="secondary" disabled={status !== "ready"} icon="plus" aria-label={copy.zoomIn} title={copy.zoomIn} onClick={() => command("zoomIn")} data-anatomy-command="zoomIn" />

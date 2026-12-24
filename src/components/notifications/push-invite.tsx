@@ -7,6 +7,7 @@ import { useModulesOff } from "@/components/modules/modules-provider";
 import { useToast } from "@/components/toast/toast-provider";
 import { savePushSubscription } from "@/lib/actions/notifications";
 import { currentSubscription, deviceTimezone, pushSupport, subscribePush } from "@/lib/push-client";
+import { Icon } from "@/components/ui/icon";
 
 const DISMISS_KEY = "track-perso:push-invite";
 
@@ -65,7 +66,7 @@ export function PushInvite() {
   return (
     <section className="glass-card space-y-3 p-5 text-center" style={{ "--glow": "var(--accent)" } as CSSProperties} data-push-invite>
       <span className="push-bell mx-auto grid h-16 w-16 place-items-center rounded-[22px] bg-gradient-to-br from-[#818cf8] to-[#4f46e5] text-white shadow-[0_12px_30px_rgba(79,70,229,.4)]" aria-hidden>
-        <svg className="h-8 w-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0" /></svg>
+        <Icon name="bell" className="h-8 w-8" />
       </span>
       <h2 className="text-xl font-black leading-tight">{n("title")}</h2>
       <p className="text-sm leading-relaxed text-foreground-muted">{n("body")}</p>

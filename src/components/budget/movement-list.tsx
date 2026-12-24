@@ -9,12 +9,9 @@ import { deleteMovement, restoreMovement } from "@/lib/actions/budget";
 import { effectOn, formatMoney, type Account, type Movement } from "@/lib/budget";
 
 import { CATEGORY_COLORS } from "@/components/budget/category-ui";
+import { Icon } from "@/components/ui/icon";
 
 export { CATEGORY_COLORS };
-
-const ICONS: Record<string, string> = {
-  expense: "M12 5v14M6 13l6 6 6-6", income: "M12 19V5M6 11l6-6 6 6", transfer: "M4 8h14l-3-3M20 16H6l3 3",
-};
 
 /** "Today", "Yesterday" or "Mon 1 Dec". */
 export function useDayLabel(today: string) {
@@ -128,7 +125,7 @@ export function MovementRow({ movement, accounts, accountId, hidden, subtitle, i
   const content = <>
     <span className="grid h-10 w-10 shrink-0 place-items-center rounded-[14px]" style={{ background: `color-mix(in srgb, ${color} 16%, transparent)`, border: `1px solid color-mix(in srgb, ${color} 30%, transparent)` }} aria-hidden>
       {movement.kind === "transfer"
-        ? <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round"><path d={ICONS.transfer} /></svg>
+        ? <Icon name="arrows-left-right" size={18} color={color} />
         : <CategoryGlyph category={movement.category ?? "other"} size={18} color={color} />}
     </span>
     <span className="min-w-0 flex-1 text-start">
@@ -145,11 +142,11 @@ export function MovementRow({ movement, accounts, accountId, hidden, subtitle, i
   return <li className={`bk-in bk-row ${leaving ? "is-leaving" : ""}`} style={{ ["--i" as string]: index } as CSSProperties} data-budget-movement={movement.id}>
     <div className="bk-row-actions" aria-hidden={!open} style={{ opacity: x < -4 ? 1 : 0 }}>
       <button type="button" tabIndex={open ? 0 : -1} onClick={() => { editor.setSwiped(null); editor.edit(movement); }} className="bk-row-action" style={{ background: "#6366f1" }} data-budget-edit-movement>
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M4 20h4L19 9l-4-4L4 16z" /><path d="M14 6l4 4" /></svg>
+        <Icon name="pencil-simple" size={20} />
         {t("budget.move.edit")}
       </button>
       <button type="button" tabIndex={open ? 0 : -1} onClick={remove} className="bk-row-action" style={{ background: "#e11d48" }} data-budget-delete-movement>
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3" /></svg>
+        <Icon name="trash" size={20} />
         {t("budget.move.remove")}
       </button>
     </div>

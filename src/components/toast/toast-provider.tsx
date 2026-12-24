@@ -11,6 +11,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "framer-motion";
+import { EmojiText, Icon } from "@/components/ui/icon";
 
 export type ToastKind = "success" | "error" | "warning" | "info";
 
@@ -121,9 +122,9 @@ function Toast({ item, onDismiss }: { item: ToastItem; onDismiss: () => void }) 
         </span>
         <div className="min-w-0 flex-1">
           <p className="text-sm font-semibold leading-tight" style={{ color }}>
-            {item.title ?? KIND[item.kind].label}
+            <EmojiText plain>{item.title ?? KIND[item.kind].label}</EmojiText>
           </p>
-          <p className="mt-0.5 text-sm leading-snug text-foreground">{item.message}</p>
+          <p className="mt-0.5 text-sm leading-snug text-foreground"><EmojiText>{item.message}</EmojiText></p>
           {item.action && (
             <button
               type="button"
@@ -144,7 +145,7 @@ function Toast({ item, onDismiss }: { item: ToastItem; onDismiss: () => void }) 
           aria-label="Fermer le message"
           className="absolute right-2 top-2 flex h-6 w-6 items-center justify-center rounded-full text-xs text-foreground-muted transition hover:bg-surface-muted hover:text-foreground"
         >
-          ✕
+          <Icon name="x" inline />
         </button>
       </div>
       {/* The bar's own animation end dismisses the toast; hovering pauses it. */}

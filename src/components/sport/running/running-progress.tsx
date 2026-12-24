@@ -8,6 +8,7 @@ import type { Language } from "@/lib/language";
 import { RUN_TYPE_COLORS } from "@/lib/running/colors";
 import { calculateRunningMetrics, formatPace, RUN_TYPES, type computeRunningStats, type RunningGoals, type RunningRun } from "@/lib/running/stats";
 import { formatClock, formatKm, localeOf } from "./format";
+import { EmojiText, Icon } from "@/components/ui/icon";
 
 type Period = "4w" | "3m" | "year";
 const DAYS: Record<Period, number> = { "4w": 28, "3m": 91, year: 365 };
@@ -81,7 +82,7 @@ export function RunningProgress({ runs, stats, goals, language }: { runs: Runnin
       {kpis.map((kpi) => <div key={kpi.id} className={`${card} rounded-[18px] p-3.5`}>
         <p className="text-xs text-foreground-muted">{kpi.label}</p>
         <p className="mt-1 text-[22px] font-extrabold tabular-nums">{kpi.value}</p>
-        {kpi.delta && <p className="mt-0.5 text-[11px] font-semibold" style={{ color: kpi.delta.good ? UP : "var(--foreground-muted)" }}>{kpi.delta.text}</p>}
+        {kpi.delta && <p className="mt-0.5 text-[11px] font-semibold" style={{ color: kpi.delta.good ? UP : "var(--foreground-muted)" }}><EmojiText plain>{kpi.delta.text}</EmojiText></p>}
       </div>)}
     </section>
 
@@ -115,7 +116,7 @@ export function RunningProgress({ runs, stats, goals, language }: { runs: Runnin
     </section>
 
     <section className="space-y-2.5" aria-labelledby="run-progress-pace">
-      <div className="flex items-baseline justify-between gap-3"><h2 id="run-progress-pace" className="text-[15px] font-semibold">{r("pace")}</h2>{trendGain !== null && trendGain !== 0 && <span className="text-xs font-semibold" style={{ color: trendGain > 0 ? UP : "var(--foreground-muted)" }}>{trendGain > 0 ? "▲" : "▼"} {Math.abs(trendGain)} s/km · {r(`periods.${period}`)}</span>}</div>
+      <div className="flex items-baseline justify-between gap-3"><h2 id="run-progress-pace" className="text-[15px] font-semibold">{r("pace")}</h2>{trendGain !== null && trendGain !== 0 && <span className="text-xs font-semibold" style={{ color: trendGain > 0 ? UP : "var(--foreground-muted)" }}><Icon name={trendGain > 0 ? "caret-up-fill" : "caret-down-fill"} inline /> {Math.abs(trendGain)} s/km · {r(`periods.${period}`)}</span>}</div>
       <div className={`${card} p-3.5`} data-run-pace>
         {trend.length >= 2 ? <svg viewBox="0 0 330 130" className="h-auto w-full" role="img" aria-label={`${r("pace")} ${formatPace(trend[0])} → ${formatPace(trend[trend.length - 1])} /km`}>
           {[20, 65, 110].map((y) => <line key={y} x1="30" y1={y} x2="330" y2={y} stroke="var(--surface-muted)" />)}

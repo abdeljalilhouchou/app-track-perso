@@ -5,6 +5,7 @@ import { useLanguage } from "@/components/language-provider";
 import { useToast } from "@/components/toast/toast-provider";
 import { eraseMyAnalytics } from "@/lib/actions/privacy";
 import { setConsent, stopAnalytics, useConsent } from "@/lib/analytics";
+import { Icon, type IconName } from "@/components/ui/icon";
 
 /** Profile › Settings › Privacy: the switch, what is and is not recorded, and erasing it all. */
 export function PrivacySettings({ erasable }: { erasable: boolean }) {
@@ -29,7 +30,7 @@ export function PrivacySettings({ erasable }: { erasable: boolean }) {
     });
   };
 
-  const item = (mark: string, color: string, text: string) => <li key={text} className="flex gap-2"><span aria-hidden style={{ color }}>{mark}</span>{text}</li>;
+  const item = (mark: IconName, color: string, text: string) => <li key={text} className="flex gap-2"><Icon name={mark} color={color} className="mt-[3px]" />{text}</li>;
   return (
     <div className="space-y-3" data-privacy-settings>
       <div className="flex items-center gap-3">
@@ -44,9 +45,9 @@ export function PrivacySettings({ erasable }: { erasable: boolean }) {
       </div>
       <div className="space-y-2 border-t border-border pt-3 text-[13px]">
         <p className="font-bold">{p("notedTitle")}</p>
-        <ul className="space-y-1.5">{[0, 1, 2].map((i) => item("✓", "var(--success)", t(`privacy.noted.${i}`)))}</ul>
+        <ul className="space-y-1.5">{[0, 1, 2].map((i) => item("check", "var(--success)", t(`privacy.noted.${i}`)))}</ul>
         <p className="pt-1 font-bold">{p("neverTitle")}</p>
-        <ul className="space-y-1.5">{[0, 1, 2, 3].map((i) => item("✕", "var(--nutrition)", t(`privacy.never.${i}`)))}</ul>
+        <ul className="space-y-1.5">{[0, 1, 2, 3].map((i) => item("x", "var(--nutrition)", t(`privacy.never.${i}`)))}</ul>
       </div>
       {erasable && <div className="flex items-center justify-between gap-3 border-t border-border pt-3">
         <div>
