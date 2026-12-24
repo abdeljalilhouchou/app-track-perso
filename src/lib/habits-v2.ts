@@ -107,7 +107,8 @@ export function dayState(habit: HabitLite, log: LogLite | undefined, date: strin
   return isFlexible(habit) ? "off" : "missed";
 }
 
-function keptCount(habit: HabitLite, logs: Map<string, LogLite> | undefined, from: string, today: string) {
+/** Days kept in the week starting at `from`, since the fresh start. */
+export function keptCount(habit: HabitLite, logs: Map<string, LogLite> | undefined, from: string, today: string) {
   let count = 0;
   for (let day = from, i = 0; i < 7; day = addDays(day, 1), i++) if (day === countedFrom(habit, day) && kept(dayState(habit, logs?.get(day), day, today))) count += 1;
   return count;

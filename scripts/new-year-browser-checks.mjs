@@ -158,7 +158,7 @@ export async function checkNewYear({ send, evaluate, navigatePage, ready, until,
   const since = await text("[data-habits-since]");
   assert.ok(since.includes(tables.habits[0].name) && !since.includes(tables.habits[2].name), "names what started afresh");
   await shot("partial-fr-dark-390");
-  const detailStreak = async (id) => { await go(`/habits/${id}`); return evaluate("[...document.querySelectorAll('.text-2xl.font-semibold')].map((e) => e.textContent).join('|')"); };
+  const detailStreak = async (id) => { await go(`/habits/${id}`); await until(() => has("[data-habit-detail]"), "habit page", 20000); return evaluate("document.querySelector('[data-habit-streak]').dataset.habitStreak + '|' + document.querySelector('[data-habit-facts]').textContent"); };
   const streaks = [await detailStreak(smoke), await detailStreak(tables.habits[0].id)];
   await go("/humeur"); assert.ok(await has("[data-mood-since]"), "mood started afresh");
 
@@ -186,6 +186,7 @@ export async function checkNewYear({ send, evaluate, navigatePage, ready, until,
   Object.assign(profile, { fresh_start_on: null, new_year_seen: null });
   const whole = [await detailStreak(smoke), await detailStreak(tables.habits[0].id)];
   assert.equal(streaks[0], whole[0], "no cigarette kept its streak");
+  assert.notEqual(streaks[1], whole[1], "meditation counts from 1 January");
   await go("/dashboard"); await opens();
   assert.ok(!(await has("[data-new-year-choose]")), "no list before the migration");
   await click("[data-new-year-fresh]");

@@ -10,10 +10,10 @@ import { applyHabitJoker, deleteHabit, pauseHabit, setHabitCount, setHabitLogNot
 import { CATEGORY_META, categorySlug, weekdaySlug } from "@/lib/habit-categories";
 import { addDays, canUseJoker, countedFrom, currentStreak, dayState, isFlexible, isoWeekday, longestStreak, tally, weekStart, type DayState } from "@/lib/habits-v2";
 import type { Habit } from "@/types/database";
-import { queueable, useOutbox } from "@/lib/offline/outbox";
-import { pendingHabits } from "@/lib/offline/outbox-core";
+import { queueable } from "@/lib/offline/outbox";
+import { useHabitLogs, type HabitLogRow } from "@/components/habits/use-habit-logs";
 
-export type HabitLogRow = { habit_id: string; log_date: string; value: number | null; is_joker: boolean; note: string | null; source: string | null };
+export type { HabitLogRow };
 
 const mix = (color: string, amount: number, base = "var(--surface)") => `color-mix(in srgb, ${color} ${amount}%, ${base})`;
 
@@ -34,16 +34,8 @@ export function HabitCardV2({ habit, logs: serverLogs, today, onEdit, onDragStar
   const v = (key: string, vars?: Record<string, string | number>) => t(`habits.v2.card.${key}`, vars);
 
   const kind = habit.kind ?? "check";
-  // Days ticked or unticked offline show as such until they are sent.
-  const waiting = pendingHabits(useOutbox());
-  const logs = new Map(serverLogs);
-  for (const key of waiting) {
-    const [id, date] = [key.slice(0, key.lastIndexOf(":")), key.slice(key.lastIndexOf(":") + 1)];
-    if (id !== habit.id) continue;
-    if (logs.has(date)) logs.delete(date);
-    else logs.set(date, { habit_id: habit.id, log_date: date, value: kind === "count" ? habit.goal_value : null, is_joker: false, note: null, source: null });
-  }
-  const waitingToday = waiting.has(`${habit.id}:${today}`);
+  const { logs, isWaiting } = useHabitLogs(habit, serverLogs);
+  const waitingToday = isWaiting(today);
   const toggle = (date: string) => queueable({ kind: "habit", habitId: habit.id, date }, () => toggleHabitLog(habit.id, date));
   const todayLog = logs.get(today);
   const todayState = dayState(habit, todayLog, today, today);

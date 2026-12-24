@@ -4,10 +4,10 @@ import sharp from "sharp";
 
 /**
  * Habits page, Edge headless against the fixture mock: one habit of each kind, a flexible
- * one, a paused one and three weeks of history. Read-only: nothing is saved, the harness
- * asserts no writes happened.
+ * one, a paused one and three weeks of history. The lists are read-only; on a habit's own page
+ * days are ticked for real, on the fixture tables, then put back.
  */
-export async function checkHabits({ send, evaluate, navigatePage, ready, until: waitUntil, pause, results, profile, output, appPort, setFixture }) {
+export async function checkHabits({ send, evaluate, navigatePage, ready, until: waitUntil, pause, results, profile, tables, output, appPort, setFixture }) {
   const result = results.habits = { cases: [], screenshots: [] };
   const until = (check, label, timeout = 20000) => waitUntil(check, label, timeout);
   const size = (width, height = width < 768 ? 844 : 1000) => send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: width < 768 });
@@ -103,6 +103,105 @@ export async function checkHabits({ send, evaluate, navigatePage, ready, until: 
   assert.ok(!(await evaluate("!!document.querySelector('[data-habit-idea-card=water]')")), "ideas already in use are hidden");
   await noOverflow("manage");
   await shot("manage-fr-dark-375");
+
+  // One habit's page.
+  const saved = structuredClone({ habits: tables.habits, habit_logs: tables.habit_logs });
+  const [meditate, water, smoke, run, read, shower] = tables.habits.map((habit) => habit.id);
+  const day = (offset) => { const date = new Date(); date.setDate(date.getDate() - offset); return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`; };
+  const has = (selector) => evaluate(`!!document.querySelector('${selector}')`);
+  const text = (selector) => evaluate(`document.querySelector('${selector}')?.innerText ?? ""`);
+  const press = (selector) => evaluate(`document.querySelector('${selector}').click()`);
+  const streak = () => evaluate("Number(document.querySelector('[data-habit-streak]').dataset.habitStreak)");
+  const logOf = (habit, date) => tables.habit_logs.find((log) => log.habit_id === habit && log.log_date === date);
+  const open = async (id) => {
+    await go(`/habits/${id}`);
+    await until(() => evaluate("(() => { const b = document.querySelector('[data-habit-detail] [data-habit-menu]'); return !!b && Object.keys(b).some((k) => k.startsWith('__reactProps$')); })()"), "habit page ready");
+    assert.ok(!/habits\.(detail|v2)\./.test(await text("[data-habit-detail]")), "no missing text");
+  };
+  const view = (selector) => evaluate(`document.querySelector('${selector}').scrollIntoView({ block: 'center' })`);
+
+  for (const [language, theme, width, id] of [["ar", "light", 320, meditate], ["en", "light", 390, run], ["fr", "dark", 1440, water], ["en", "dark", 390, smoke], ["fr", "light", 390, read]]) {
+    profile.language = language; profile.theme = theme;
+    await size(width); await open(id);
+    await noOverflow(`detail ${language}/${theme}/${width}`);
+    await pause(1500);
+    await shot(`detail-${language}-${theme}-${width}`);
+    if (width < 768) {
+      for (const block of ["[data-habit-month]", "[data-habit-weekdays]"]) { await view(block); await pause(1200); }
+      await noOverflow(`detail below ${language}/${width}`);
+      await shot(`detail-below-${language}-${theme}-${width}`);
+    }
+  }
+
+  profile.language = "fr"; profile.theme = "dark"; await size(390);
+  // Yesterday is missed: catching it up joins the runs, then ticking today adds one.
+  await open(meditate);
+  assert.equal(await streak(), 0, "broken yesterday");
+  assert.ok(await has(`[data-habit-dial] [data-day="${day(0)}"][data-state=pending]`), "today is open on the dial");
+  if (day(1).slice(0, 7) !== day(0).slice(0, 7)) { await press("[data-habit-month-prev]"); await until(() => has(`button[data-day="${day(1)}"]`), "last month"); }
+  await press(`button.hd-day[data-day="${day(1)}"]`);
+  await until(() => has("[data-habit-day-on]"), "day opened");
+  assert.ok(!(await has("[data-habit-day-note]")), "no note on an empty day: it would check it");
+  assert.ok(await has("[data-habit-day-joker]"), "joker offered");
+  await view("[data-habit-day-panel]"); await pause(500);
+  await shot("detail-day-fr-dark-390");
+  await press("[data-habit-day-on]");
+  await until(() => logOf(meditate, day(1)), "yesterday saved");
+  await until(async () => (await streak()) > 1, "the runs are joined");
+  const joined = await streak();
+  await until(() => has("[data-habit-day-note]"), "the note opens with the check-in");
+  await until(() => evaluate("!document.querySelector('[data-habit-today]').disabled"), "saved");
+  await evaluate("scrollTo(0, 0)");
+  await press("[data-habit-today]");
+  await until(async () => (await streak()) === joined + 1 && (await has("[data-habit-burst]")), "today counts at once, with confetti");
+  await pause(350);
+  await shot("detail-done-fr-dark-390");
+  await until(() => logOf(meditate, day(0)), "today saved");
+  await until(() => evaluate("(() => { const b = document.querySelector('[data-habit-today]'); return b.getAttribute('aria-pressed') === 'true' && !b.disabled; })()"), "button done");
+  await press("[data-habit-today]");
+  await until(async () => !logOf(meditate, day(0)) && (await streak()) === joined, "unticked");
+
+  // The name stays in the bar once scrolled past; a paused habit can be resumed, the menu offers the rest.
+  await view("[data-habit-weekdays]");
+  await until(() => has(".hd-bar[data-stuck]"), "the bar shows the name");
+  assert.ok(await evaluate("(() => { const b = document.querySelector('.hd-bar').getBoundingClientRect(); const h = document.querySelector('.mobile-topbar').getBoundingClientRect(); return Math.abs(b.top - h.bottom) <= 2; })()"), "the bar sits under the app's");
+  await press("[data-habit-menu]");
+  await until(() => has("[data-habit-menu-open] [data-habit-delete]"), "menu");
+  await pause(300); await shot("detail-menu-fr-dark-390");
+  await press("[data-habit-menu-open] [data-habit-delete]");
+  await until(() => has("[role=alertdialog]"), "deletion asks first");
+  await evaluate("[...document.querySelectorAll('[role=alertdialog] button')].find((b) => b.textContent === 'Annuler').click()");
+  await until(async () => !(await has("[role=alertdialog]")), "cancelled");
+  await press("[data-habit-menu]");
+  await until(() => has("[data-habit-menu-open] [data-habit-edit]"), "menu again");
+  await press("[data-habit-menu-open] [data-habit-edit]");
+  await until(() => evaluate("document.querySelector('[data-habit-name]')?.value === 'Méditer 10 min'"), "the sheet edits this habit");
+  await press("[data-habit-sheet] button[aria-label=Fermer]");
+
+  // The counter goes up to its goal; the slip ends the run and can be undone.
+  await open(water);
+  assert.equal(await text("[data-habit-count]"), "5");
+  for (const value of [6, 7, 8]) { await press("[data-habit-plus]"); await until(async () => (await text("[data-habit-count]")) === String(value), `${value} glasses`); }
+  await until(() => logOf(water, day(0))?.value === 8, "the goal is saved");
+  assert.ok(await has("[data-habit-burst]"), "the goal is celebrated");
+  await open(smoke);
+  const clean = await streak();
+  assert.equal(clean, 10);
+  await press("[data-habit-today]");
+  await until(async () => (await streak()) === 0 && !!logOf(smoke, day(0)), "the slip ends the run");
+  await until(() => evaluate("!document.querySelector('[data-habit-today]').disabled"), "slip saved");
+  await press("[data-habit-today]");
+  await until(async () => (await streak()) === clean && !logOf(smoke, day(0)), "undone");
+
+  // Three times a week: the week's goal instead of badges in days. A paused habit offers to resume.
+  await open(run);
+  assert.ok((await has("[data-habit-week-goal]")) && !(await has(".hd-track")), "weekly goal, no badges in days");
+  await open(shower);
+  assert.ok((await text("[data-habit-action]")).includes("Reprendre"), "a paused habit can be resumed");
+  await shot("detail-paused-fr-dark-390");
+  await press("[data-habit-resume]");
+  await until(async () => tables.habits.find((habit) => habit.id === shower).archived === false && (await has("[data-habit-today]")), "resumed, today can be ticked");
+  Object.assign(tables, saved);
 
   // No habit at all.
   setFixture("empty");

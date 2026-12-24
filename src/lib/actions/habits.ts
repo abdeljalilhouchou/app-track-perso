@@ -155,6 +155,7 @@ export async function pauseHabit(habitId: string): Promise<ActionResult> {
   const { error: error4 } = await supabase.from("habits").update({ archived: true, paused_at: new Date().toISOString() }).eq("id", habitId).eq("user_id", user.id);
   if (error4) return dbFail(error4);
   revalidatePath("/habits");
+  revalidatePath(`/habits/${habitId}`);
   revalidatePath("/dashboard");
 
   return ok;
@@ -183,6 +184,7 @@ export async function resumeHabit(habitId: string): Promise<ActionResult> {
   if (error5) return dbFail(error5);
 
   revalidatePath("/habits");
+  revalidatePath(`/habits/${habitId}`);
   revalidatePath("/dashboard");
 
   return ok;

@@ -45,6 +45,9 @@ if (retired.length) {
   process.exit(2);
 }
 const habitsMode = process.argv.includes("--habits") || home || reviewMode || notificationsMode || offlineMode || analyticsMode || guideMode || modulesMode || newYearMode;
+// The habits campaign ticks days for real: check-ins and habits are kept on the fixture tables.
+const habitWrites = process.argv.includes("--habits");
+const isHabitWrite = (method, resource) => habitWrites && ["POST", "PATCH", "DELETE"].includes(method) && /^\/rest\/v1\/habit(s|_logs)$/.test(resource);
 const exerciseExperienceV3 = process.argv.includes("--exercise-experience-v3");
 const exerciseMediaV3 = process.argv.includes("--exercise-media-v3") || exerciseExperienceV3;
 const exerciseMediaV2 = process.argv.includes("--exercise-media-v2") || exerciseMediaV3;
@@ -357,6 +360,24 @@ const mock = http.createServer((request, response) => {
       // Like the real one before migration 0042: an unknown column is refused and nothing is written.
       if ("fresh_start_kept" in patch && !("fresh_start_kept" in profile)) { response.writeHead(400); response.end(JSON.stringify({ code: "PGRST204", message: "Could not find the 'fresh_start_kept' column of 'profiles' in the schema cache" })); return; }
       Object.assign(profile, patch); response.end("[]");
+    });
+    return;
+  }
+  if (isHabitWrite(request.method, url.pathname)) {
+    const name = url.pathname.split("/").pop();
+    const chunks = [];
+    request.on("data", (chunk) => chunks.push(chunk));
+    request.on("end", () => {
+      const body = chunks.length ? JSON.parse(Buffer.concat(chunks).toString("utf8")) : null;
+      const matches = (row) => [...url.searchParams].every(([key, filter]) => !filter.startsWith("eq.") || String(row[key]) === filter.slice(3));
+      if (request.method === "DELETE") tables[name] = tables[name].filter((row) => !matches(row));
+      else if (request.method === "PATCH") tables[name] = tables[name].map((row) => (matches(row) ? { ...row, ...body } : row));
+      else {
+        const same = tables[name].find((row) => row.habit_id === body.habit_id && row.log_date === body.log_date);
+        if (same) Object.assign(same, body);
+        else tables[name].push({ id: `b2b2b2b2-0000-4000-9000-${String(requests.length).padStart(12, "0")}`, value: null, is_joker: false, note: null, source: null, created_at: new Date().toISOString(), ...body });
+      }
+      response.writeHead(request.method === "POST" ? 201 : 200); response.end("[]");
     });
     return;
   }
@@ -699,7 +720,7 @@ try {
     await checkHome({ send, evaluate, navigatePage, ready, until, pause, results, profile, output, appPort, setFixture: (value) => { fixtureState = value; } });
   } else if (habitsMode && !modulesMode && !newYearMode && !reviewMode && !notificationsMode && !offlineMode && !analyticsMode && !guideMode) {
     const { checkHabits } = await import("./habits-browser-checks.mjs");
-    await checkHabits({ send, evaluate, navigatePage, ready, until, pause, results, profile, output, appPort, setFixture: (value) => { fixtureState = value; } });
+    await checkHabits({ send, evaluate, navigatePage, ready, until, pause, results, profile, tables, output, appPort, setFixture: (value) => { fixtureState = value; } });
   }
   if (nutrition && !home && !reviewMode && !modulesMode && !newYearMode) {
     const { checkNutrition } = await import("./nutrition-browser-checks.mjs");
@@ -765,7 +786,7 @@ try {
     const { checkExerciseExperience } = await import("./exercise-experience-v3-browser-checks.mjs");
     await checkExerciseExperience({ send, evaluate, navigatePage, ready, until, pause, results, profile, requests, networkRequests, output, appPort });
   }
-  results.writes = requests.filter((request) => !["GET", "HEAD"].includes(request.method) && !(analyticsMode && /^\/(e|i|batch|flags|decide|s)(\/|$)/.test(request.resource)) && !(authIntro && ["/auth/v1/logout", "/auth/v1/token", "/auth/v1/recover"].includes(request.resource)) && !((guideMode || budgetMode || modulesMode || newYearMode) && request.method === "PATCH" && request.resource === "/rest/v1/profiles") && !(budgetMode && ["POST", "PATCH", "DELETE"].includes(request.method) && /^\/rest\/v1\/budget_/.test(request.resource)) && !(notesMode && ["POST", "PATCH", "DELETE"].includes(request.method) && /^\/rest\/v1\/notes(_settings)?$/.test(request.resource)) && !(eveningMode && ["POST", "PATCH"].includes(request.method) && /^\/rest\/v1\/evening_(entries|settings)$/.test(request.resource)));
+  results.writes = requests.filter((request) => !["GET", "HEAD"].includes(request.method) && !isHabitWrite(request.method, request.resource) && !(analyticsMode && /^\/(e|i|batch|flags|decide|s)(\/|$)/.test(request.resource)) && !(authIntro && ["/auth/v1/logout", "/auth/v1/token", "/auth/v1/recover"].includes(request.resource)) && !((guideMode || budgetMode || modulesMode || newYearMode) && request.method === "PATCH" && request.resource === "/rest/v1/profiles") && !(budgetMode && ["POST", "PATCH", "DELETE"].includes(request.method) && /^\/rest\/v1\/budget_/.test(request.resource)) && !(notesMode && ["POST", "PATCH", "DELETE"].includes(request.method) && /^\/rest\/v1\/notes(_settings)?$/.test(request.resource)) && !(eveningMode && ["POST", "PATCH"].includes(request.method) && /^\/rest\/v1\/evening_(entries|settings)$/.test(request.resource)));
   assert.deepEqual(results.writes, []);
   if (!sportModules && !reviewMode) assert.ok(!requests.some((request) => /calisthenics_|running_/.test(request.resource)), "Disabled disciplines queried their schema");
   assert.deepEqual(results.consoleErrors, []);
