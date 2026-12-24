@@ -1,67 +1,61 @@
 # track.perso
 
-App web pour suivre tes **habitudes**, ton **sport** et ton **humeur** — avec comptes
-utilisateurs, visualisations (carte façon GitHub, graphiques hebdomadaires) et un insight
-automatique qui compare ton humeur les jours de sport vs les jours de repos.
+**Application web personnelle pour suivre ses habitudes, son sport, son alimentation, son sommeil, son humeur et son budget, au même endroit.**
 
-Stack : Next.js (App Router) + TypeScript + Tailwind CSS + Supabase (auth + Postgres).
+🔗 Démo : [app-track-perso.vercel.app](https://app-track-perso.vercel.app)
 
-## Mise en route
+![Next.js](https://img.shields.io/badge/Next.js-16-black?logo=next.js)
+![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white)
+![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4-38BDF8?logo=tailwindcss&logoColor=white)
+![Supabase](https://img.shields.io/badge/Supabase-Auth_%2B_Postgres-3ECF8E?logo=supabase&logoColor=white)
+![Licence](https://img.shields.io/badge/licence-tous_droits_réservés-red)
 
-### 1. Crée un projet Supabase
-
-1. Va sur [supabase.com](https://supabase.com), crée un compte et un nouveau projet (gratuit).
-2. Dans **Project Settings > API**, récupère l'**URL** du projet et la clé **anon public**.
-3. Dans **SQL Editor**, colle et exécute le contenu de [`supabase/schema.sql`](supabase/schema.sql).
-   Ça crée les tables `profiles`, `habits`, `habit_logs`, `workouts`, `mood_entries`, avec les
-   règles de sécurité (Row Level Security) : chaque utilisateur ne voit que ses propres données.
-4. Dans **Authentication > Settings**, tu peux désactiver la confirmation par email pour tester
-   plus vite (sinon il faudra confirmer via le lien reçu par email).
-
-### 2. Configure les variables d'environnement
-
-Copie `.env.local.example` en `.env.local` et remplis avec tes valeurs Supabase :
-
-```bash
-cp .env.local.example .env.local
-```
-
-```
-NEXT_PUBLIC_SUPABASE_URL=https://xxxxxxxxxxxx.supabase.co
-NEXT_PUBLIC_SUPABASE_ANON_KEY=your-anon-public-key
-```
-
-### 3. Lance l'application
-
-```bash
-npm install
-npm run dev
-```
-
-Ouvre [http://localhost:3000](http://localhost:3000). Crée un compte, et c'est parti.
-
-## Structure du projet
-
-```
-src/
-  app/
-    (app)/          # Routes protégées (dashboard, habits, sport, humeur) + layout avec sidebar
-    login/ signup/   # Pages d'authentification
-    auth/callback/   # Callback de confirmation email Supabase
-  components/        # Composants UI (heatmap, graphiques, cartes)
-  lib/
-    actions/         # Server actions (create/toggle/delete...)
-    supabase/        # Clients Supabase (browser, server, middleware)
-  types/database.ts  # Types TypeScript de la base de données
-supabase/schema.sql   # Schéma SQL + politiques RLS à exécuter sur Supabase
-```
+> ⚠️ **Projet propriétaire.** Ce code est visible à titre de portfolio uniquement.
+> Toute copie, réutilisation, modification ou redistribution est interdite sans
+> l'autorisation écrite de l'auteur. Voir [LICENSE](LICENSE).
 
 ## Fonctionnalités
 
-- **Habitudes** : créer des habitudes, cocher le jour, voir sa série (streak) et une carte de
-  chaleur des 18 dernières semaines, façon GitHub.
-- **Sport** : logger une séance (activité, durée, intensité), graphique du volume hebdomadaire.
-- **Humeur** : noter humeur + énergie chaque jour, courbe des 30 derniers jours.
-- **Dashboard** : vue d'ensemble avec les stats clés et un insight qui compare automatiquement
-  l'humeur moyenne les jours de sport vs les jours sans sport.
-- Chaque utilisateur ne voit que ses propres données (Row Level Security Supabase).
+- **Habitudes** : habitudes quotidiennes et hebdomadaires, séries, badges, calendrier et carte de chaleur façon GitHub.
+- **Sport** : musculation (programmes, progression), calisthenics, course à pied, bibliothèque d'exercices avec anatomie 3D, calendrier et statistiques.
+- **Nutrition** : repas, calcul des apports, scan de code-barres et base d'aliments.
+- **Humeur et sommeil** : suivi quotidien, tendances et analyses (par exemple l'humeur les jours de sport ou de repos).
+- **Budget** : dépenses, plan, statistiques et export.
+- **Journal, notes et bilan** : carnet, notes chiffrées côté serveur, bilan de la semaine et export PDF.
+- **Application installable (PWA)** : mode hors ligne, notifications push et rappels par e-mail.
+- **Sécurité** : authentification Supabase avec vérification en deux étapes, et Row Level Security pour que chaque utilisateur ne voie que ses propres données.
+
+## Stack technique
+
+| Couche | Technologies |
+| --- | --- |
+| Front-end | Next.js (App Router), React 19, TypeScript, Tailwind CSS 4, Framer Motion, Recharts, Three.js |
+| Back-end | Server Actions et routes API Next.js, Supabase (Auth, PostgreSQL, RLS), migrations SQL versionnées |
+| Services | Vercel (hébergement et tâches planifiées), Resend (e-mails), Web Push, PostHog (statistiques d'usage) |
+| Qualité | ESLint, TypeScript strict, tests et vérifications dans `scripts/` |
+
+## Structure
+
+```
+src/
+  app/(app)/     # Pages protégées : dashboard, habits, sport, nutrition, humeur, sommeil, budget, journal, notes, bilan, profil
+  app/api/       # Routes API (tâches planifiées, notifications)
+  components/    # Composants d'interface
+  lib/           # Logique métier, calculs et accès aux données
+supabase/        # Schéma et migrations SQL
+scripts/         # Tests et vérifications
+docs/            # Notes de conception
+```
+
+## Crédits
+
+Modèle anatomique 3D dérivé de [Z-Anatomy](https://github.com/Z-Anatomy/Models-of-human-anatomy) et BodyParts3D, sous licence [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Détails dans [public/models/anatomy](public/models/anatomy).
+
+## Auteur
+
+**Abdeljalil Houchou**, étudiant en MIAGE (développement informatique).
+GitHub : [@abdeljalilhouchou](https://github.com/abdeljalilhouchou)
+
+---
+
+© 2026 Abdeljalil Houchou. Tous droits réservés.

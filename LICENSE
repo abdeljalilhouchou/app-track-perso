@@ -1,0 +1,53 @@
+Copyright (c) 2026 Abdeljalil Houchou. Tous droits réservés. / All rights reserved.
+
+FRANÇAIS
+
+Ce dépôt, son code source, son design, ses textes, ses images et sa
+documentation (« le Logiciel ») sont la propriété exclusive d'Abdeljalil
+Houchou.
+
+Le code est visible publiquement à titre de démonstration (portfolio)
+uniquement. Aucune licence n'est accordée. Sans l'autorisation écrite
+préalable de l'auteur, il est interdit de :
+  - copier, reproduire ou réutiliser tout ou partie du Logiciel ;
+  - modifier le Logiciel ou créer des œuvres dérivées ;
+  - distribuer, publier, vendre, sous-licencier ou héberger le Logiciel,
+    y compris sous un autre nom ;
+  - utiliser le Logiciel, ou une partie de celui-ci, dans un autre projet,
+    commercial ou non.
+
+Consulter le code sur GitHub reste possible dans la seule mesure prévue par
+les conditions d'utilisation de GitHub. Ces conditions n'accordent aucun
+droit de réutilisation en dehors de GitHub.
+
+Pour toute demande d'autorisation, contacter l'auteur via son profil GitHub :
+https://github.com/abdeljalilhouchou
+
+ÉLÉMENTS DE TIERS
+
+Cette notice ne s'applique pas aux éléments créés par des tiers, qui restent
+soumis à leur propre licence, notamment :
+  - le modèle anatomique 3D et ses notices (public/models/anatomy/), dérivé de
+    Z-Anatomy et BodyParts3D, sous licence CC BY-SA 4.0 ;
+  - les bibliothèques open source utilisées par le projet.
+
+ENGLISH
+
+This repository, its source code, design, text, images and documentation
+("the Software") are the exclusive property of Abdeljalil Houchou.
+
+The code is publicly visible for demonstration (portfolio) purposes only.
+No licence is granted. Without the author's prior written permission, you
+may not copy, reproduce, modify, create derivative works from, distribute,
+publish, sell, sublicense, host or otherwise use the Software, in whole or
+in part, in any project, commercial or not.
+
+Viewing the code on GitHub is permitted only to the extent required by
+GitHub's Terms of Service, which grant no right of reuse outside GitHub.
+
+Third-party material is not covered by this notice and remains under its own
+licence, in particular the 3D anatomy model in public/models/anatomy/ (derived
+from Z-Anatomy and BodyParts3D, CC BY-SA 4.0) and the open-source libraries
+used by the project.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
