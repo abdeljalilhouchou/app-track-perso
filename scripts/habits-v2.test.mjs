@@ -104,6 +104,16 @@ test("a flexible habit is judged per week: no missed days, streak in weeks", () 
   assert.deepEqual(H.tally(h, idx([log("2026-11-16")]), "2026-11-16", "2026-11-22", TODAY), { done: 1, expected: 3 }, "a finished week short of its target");
 });
 
+test("a flexible habit owes nothing before it existed", () => {
+  // Created on a Wednesday: that week is not judged, the two full weeks after it are.
+  const h = habit({ target_per_week: 3, created_at: "2026-11-04T08:00:00Z" });
+  const logs = idx([log("2026-11-05"), log("2026-11-10"), log("2026-11-12"), log("2026-11-14"), log("2026-11-17")]);
+  assert.deepEqual(H.tally(h, logs, "2026-01-01", TODAY, TODAY), { done: 5, expected: 7 });
+  assert.deepEqual(H.tally(h, logs, "2026-01-01", "2026-10-31", TODAY), { done: 0, expected: 0 });
+  const year = H.periodStats([h], new Map([["h", logs]]), TODAY, 300);
+  assert.deepEqual([year.rate, year.delta], [71, null], "no period before to compare with");
+});
+
 test("kept dates follow each kind", () => {
   const avoid = habit({ kind: "avoid", created_at: "2026-11-20T08:00:00Z" });
   assert.deepEqual([...H.keptDates(avoid, [log("2026-11-21")], "2026-11-01", TODAY, TODAY)], ["2026-11-20", "2026-11-22", TODAY]);

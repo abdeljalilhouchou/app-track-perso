@@ -24,7 +24,7 @@ export function HabitsView({ habits, paused, logs, moods, today, todayLabel }: {
   habits: Habit[];
   paused: Habit[];
   logs: HabitLogRow[];
-  moods: { entry_date: string; mood_score: number }[];
+  moods: { entry_date: string; mood_score: number }[] | null;
   today: string;
   todayLabel: string;
 }) {

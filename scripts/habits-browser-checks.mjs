@@ -88,13 +88,70 @@ export async function checkHabits({ send, evaluate, navigatePage, ready, until: 
   await tab("progress");
   await until(() => evaluate("!!document.querySelector('[data-habits-progress] [data-habits-month]')"), "progress tab");
   assert.ok(await evaluate("!!document.querySelector('[data-habit-badge=streak7][data-earned]')"), "7-day badge earned");
-  assert.equal(await evaluate("document.querySelectorAll('[data-habits-row]').length"), 5, "a bar per active habit");
-  await evaluate("document.querySelector('[data-habits-period=\"7\"]').click()");
-  assert.equal(await evaluate("document.querySelector('[data-habits-period=\"7\"]').getAttribute('aria-pressed')"), "true", "period switches");
-  await noOverflow("progress");
-  await shot("progress-fr-dark-375");
-  await evaluate("document.querySelector('[data-habits-mood]').scrollIntoView({ block: 'center' })");
-  await shot("progress-badges-fr-dark-375");
+  assert.equal(await evaluate("document.querySelectorAll('[data-habits-row]').length"), 5, "a row per active habit");
+  const seen = (selector) => evaluate(`document.querySelector('${selector}')?.innerText ?? ""`);
+  const marks = () => evaluate("document.querySelectorAll('[data-habits-marks] > span').length");
+  const pickedMark = () => evaluate("document.querySelector('[data-habits-marks]').dataset.picked ?? null");
+  const mouse = (type, x, y, buttons = 1) => send("Input.dispatchMouseEvent", { type, x, y, button: "left", buttons, clickCount: 1 });
+  const middleOf = (i) => evaluate(`(() => { const s = document.querySelector('[data-habits-marks]'); s.scrollIntoView({ block: 'center' }); const r = s.children[${i}].getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })()`);
+  const tapMark = async (i) => { const [x, y] = await middleOf(i); await mouse("mousePressed", x, y); await mouse("mouseReleased", x, y, 0); };
+  assert.equal(await marks(), 30, "a mark per day");
+  // The rate above the marks is the one they add up to, and each part keeps a readable text.
+  assert.ok(!/habits\.|undefined|NaN|\{/.test(await seen("[data-habits-progress]")), "no missing text");
+  const total = await seen("[data-habits-say]");
+  await tapMark(20);
+  await until(async () => (await pickedMark()) === "20", "a tap opens a day");
+  assert.notEqual(await seen("[data-habits-say]"), total, "that day's detail");
+  await shot("progress-day-fr-dark-375");
+  await tapMark(20);
+  await until(async () => (await pickedMark()) === null, "a second tap closes it");
+  assert.equal(await seen("[data-habits-say]"), total);
+  // Sliding from one mark to another, then the keyboard.
+  const [from, target] = [await middleOf(5), await middleOf(12)];
+  await mouse("mousePressed", ...from); await mouse("mouseMoved", from[0] + 20, from[1]); await mouse("mouseMoved", ...target); await mouse("mouseReleased", ...target, 0);
+  await until(async () => (await pickedMark()) === "12", "sliding follows the finger");
+  await evaluate("(() => { const s = document.querySelector('[data-habits-marks]'); s.focus(); s.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true })); })()");
+  await until(async () => (await pickedMark()) === "11", "the arrows move too");
+  assert.equal(await evaluate("document.querySelector('[data-habits-marks]').getAttribute('aria-valuenow')"), "11");
+  for (const [period, count] of [[365, 12], [7, 7]]) {
+    await evaluate(`document.querySelector('[data-habits-period="${period}"]').click()`);
+    await until(async () => (await marks()) === count, `${period} days: ${count} marks`);
+    assert.equal(await evaluate(`document.querySelector('[data-habits-period="${period}"]').getAttribute('aria-pressed')`), "true", "period switches");
+    await noOverflow(`progress ${period}`);
+    await pause(900);
+    await shot(`progress-${period}-fr-dark-375`);
+  }
+  // The month answers: tap a day, its habits show.
+  const dayBefore = await evaluate("document.querySelector('[data-habits-day]').dataset.habitsDay");
+  await evaluate("document.querySelector('[data-habits-month-prev]').click()");
+  await until(async () => (await evaluate("document.querySelector('[data-habits-day]').dataset.habitsDay")) !== dayBefore, "the month before opens on its last day");
+  const tapped = await evaluate("(() => { const b = document.querySelector('[data-habits-month] button[data-day]:not([aria-pressed=true])'); b.click(); return b.dataset.day; })()");
+  await until(async () => (await evaluate("document.querySelector('[data-habits-day]').dataset.habitsDay")) === tapped, "the tapped day opens");
+  assert.ok(await evaluate("document.querySelectorAll('[data-habits-day] li').length > 0"), "with its habits");
+  await evaluate("document.querySelector('[data-habits-month-next]').click()");
+
+  // Every part, in the other languages, themes and widths.
+  for (const [language, theme, width] of [["fr", "dark", 375], ["ar", "light", 320], ["en", "light", 390], ["fr", "light", 1440]]) {
+    profile.language = language; profile.theme = theme;
+    await size(width); await go("/habits");
+    await until(() => evaluate("(() => { const b = document.querySelector('[data-habits-tab=progress]'); return !!b && Object.keys(b).some((k) => k.startsWith('__reactProps$')); })()"), "tabs ready");
+    await tab("progress");
+    await until(() => evaluate("!!document.querySelector('[data-habits-progress] [data-habits-month]')"), "progress tab");
+    assert.ok(!/habits\.|undefined|NaN|\{/.test(await seen("[data-habits-progress]")), `no missing text (${language})`);
+    await noOverflow(`progress ${language}/${theme}/${width}`);
+    // A percentage wider than its bar, a badge name cut: measured, not guessed.
+    assert.deepEqual(await evaluate("[...document.querySelectorAll('.hp-week b, .hp-medals li, .hp-facts > div, .hp-rate')].filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.className + ' ' + e.textContent)"), [], `everything fits (${language}/${width})`);
+    await pause(1000);
+    await shot(`progress-${language}-${theme}-${width}`);
+    for (const block of width < 768 ? ["#habits-per-habit", "#habits-month", "#habits-weekdays", "#habits-mood", "#habits-badges"] : ["#habits-weekdays"]) {
+      await evaluate(`document.querySelector('${block}').scrollIntoView({ block: 'start' }); scrollBy(0, -80)`);
+      await pause(1100);
+      await shot(`progress-${block.slice(8)}-${language}-${theme}-${width}`);
+    }
+  }
+  profile.language = "fr"; profile.theme = "dark";
+  await size(375); await go("/habits");
+  await until(() => evaluate("(() => { const b = document.querySelector('[data-habits-tab=manage]'); return !!b && Object.keys(b).some((k) => k.startsWith('__reactProps$')); })()"), "tabs ready again");
 
   // Manage.
   await tab("manage");

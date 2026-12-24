@@ -175,6 +175,9 @@ export function tally(habit: HabitLite, logs: Map<string, LogLite> | undefined, 
   let expected = 0;
   if (isFlexible(habit)) {
     const target = habit.target_per_week ?? 1;
+    // The weeks before the habit existed owe nothing.
+    const created = habit.created_at.slice(0, 10);
+    if (created > from) from = created;
     for (let start = weekStart(from); start <= to && start <= today; start = addDays(start, 7)) {
       const end = addDays(start, 6);
       let kept = 0;

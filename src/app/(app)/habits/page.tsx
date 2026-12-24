@@ -36,7 +36,7 @@ export default async function HabitsPage() {
       habits={withCountsFrom([...habits].sort((a, b) => a.position - b.position), newYear?.fresh)}
       paused={paused}
       logs={logs.map((log) => ({ ...log, value: log.value === null ? null : Number(log.value), is_joker: !!log.is_joker }))}
-      moods={moodOff ? [] : moods}
+      moods={moodOff ? null : moods}
       today={today}
       todayLabel={todayLabel}
     />

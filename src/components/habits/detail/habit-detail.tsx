@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useOptimistic, useRef, useState, useTransition, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useOptimistic, useRef, useState, useTransition, type CSSProperties } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useLanguage } from "@/components/language-provider";
@@ -10,6 +10,7 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { HabitDial } from "@/components/habits/detail/habit-dial";
 import { HabitMonth } from "@/components/habits/detail/habit-month";
 import { HabitSheet } from "@/components/habits/habit-sheet";
+import { RevealBlock } from "@/components/habits/reveal-block";
 import { useHabitLogs, type HabitLogRow } from "@/components/habits/use-habit-logs";
 import { applyHabitJoker, deleteHabit, pauseHabit, resumeHabit, setHabitCount, setHabitLogNote, toggleHabitLog } from "@/lib/actions/habits";
 import { formatLocalizedDate } from "@/lib/format-date";
@@ -181,7 +182,7 @@ export function HabitDetail({ habit, logs: savedLogs, today }: { habit: Habit & 
 
         <div className="hd-side">
           {flexible ? <WeekGoal habit={habit} logs={logs} today={lastDay} /> : (
-            <Block labelledBy="habit-badges">
+            <RevealBlock labelledBy="habit-badges">
               <h2 id="habit-badges" className="hd-title">{d("badges")}</h2>
               <p className="hd-sub">{badges.next === null ? d("allBadges") : d("nextBadge", { left: amount(badges.left) })}</p>
               <div className="hd-track">
@@ -194,17 +195,17 @@ export function HabitDetail({ habit, logs: savedLogs, today }: { habit: Habit & 
                   ))}
                 </ol>
               </div>
-            </Block>
+            </RevealBlock>
           )}
 
-          <Block labelledBy="habit-month">
+          <RevealBlock labelledBy="habit-month">
             <HabitMonth habit={habit} logs={logs} today={lastDay} renderDay={(date) => (
               <DayPanel key={date} habit={habit} logs={logs} date={date} today={today} pending={pending} onCheck={() => check(date)} onUncheck={() => uncheck(date)} onSlip={() => slip(date)}
                 onJoker={() => act({ date, row: { ...blank(date), is_joker: true } }, () => applyHabitJoker(habit.id, date, today), v("jokerToast"))} onNote={(note) => saveNote(date, note)} />
             )} />
-          </Block>
+          </RevealBlock>
 
-          <Block labelledBy="habit-weekdays">
+          <RevealBlock labelledBy="habit-weekdays">
             <h2 id="habit-weekdays" className="hd-title">{d("weekdays")}</h2>
             {week ? (
               <>
@@ -225,9 +226,9 @@ export function HabitDetail({ habit, logs: savedLogs, today }: { habit: Habit & 
                 </ol>
               </>
             ) : <p className="hd-sub">{d("weekdaysEmpty")}</p>}
-          </Block>
+          </RevealBlock>
 
-          <Block labelledBy="habit-notes">
+          <RevealBlock labelledBy="habit-notes">
             <h2 id="habit-notes" className="hd-title">{d("notes")}</h2>
             {notes.length ? (
               <ul className="mt-1 divide-y divide-border" data-habit-notes>
@@ -237,7 +238,7 @@ export function HabitDetail({ habit, logs: savedLogs, today }: { habit: Habit & 
               </ul>
             ) : <p className="hd-sub">{d(kind === "avoid" ? "notesEmptyAvoid" : "notesEmpty")}</p>}
             {!allNotes && notes.length > NOTES_SHOWN && <button type="button" onClick={() => setAllNotes(true)} className="min-h-11 text-sm font-semibold text-accent">{d("allNotes", { count: notes.length })}</button>}
-          </Block>
+          </RevealBlock>
         </div>
       </div>
 
@@ -261,13 +262,13 @@ function WeekGoal({ habit, logs, today }: { habit: Habit; logs: Map<string, Habi
   const done = Array.from({ length: 7 }, (_, i) => addDays(start, i)).filter((date) => ["done", "joker"].includes(dayState(habit, logs.get(date), date, today))).length;
   const left = habit.target_per_week - done;
   return (
-    <Block labelledBy="habit-week">
+    <RevealBlock labelledBy="habit-week">
       <h2 id="habit-week" className="hd-title">{t("habits.v2.card.thisWeek")}</h2>
       <p className="hd-sub">{left <= 0 ? t("habits.detail.weekReached") : t("habits.detail.weekLeft", { left, target: habit.target_per_week })}</p>
       <div className="hd-goal" role="img" aria-label={t("habits.v2.card.weekCount", { done, target: habit.target_per_week })} data-habit-week-goal={done}>
         {Array.from({ length: habit.target_per_week }, (_, i) => <span key={i} data-on={i < done || undefined} />)}
       </div>
-    </Block>
+    </RevealBlock>
   );
 }
 
@@ -315,24 +316,6 @@ function DayPanel({ habit, logs, date, today, pending, onCheck, onUncheck, onSli
       {log && <input value={note} onChange={(event) => setNote(event.target.value)} onBlur={() => onNote(note)} onKeyDown={(event) => { if (event.key === "Enter") event.currentTarget.blur(); }} maxLength={2000} placeholder={d("addNote")} aria-label={t("habits.v2.card.noteLabel")} className="min-h-11 w-full rounded-[14px] border border-border bg-background px-3.5 outline-none focus:border-accent" data-habit-day-note />}
     </div>
   );
-}
-
-/** A section that rises when it is reached. Without JavaScript, or already on screen, it is simply there. */
-function Block({ labelledBy, children }: { labelledBy: string; children: ReactNode }) {
-  const ref = useRef<HTMLElement>(null);
-  useEffect(() => {
-    const element = ref.current;
-    if (!element || element.getBoundingClientRect().top < window.innerHeight) return;
-    element.dataset.reveal = "wait";
-    const observer = new IntersectionObserver((entries) => {
-      if (!entries.some((entry) => entry.isIntersecting)) return;
-      element.dataset.reveal = "in";
-      observer.disconnect();
-    }, { threshold: 0.12 });
-    observer.observe(element);
-    return () => { observer.disconnect(); delete element.dataset.reveal; };
-  }, []);
-  return <section ref={ref} aria-labelledby={labelledBy} className="hd-block">{children}</section>;
 }
 
 /** True once the habit's name has gone under the top bar, which then shows it. */
