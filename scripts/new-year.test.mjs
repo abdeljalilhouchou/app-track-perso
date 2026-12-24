@@ -4,7 +4,7 @@ import { sourceLoader } from "./test-source-loader.mjs";
 
 const load = sourceLoader();
 const H = load("src/lib/habits-v2.ts");
-const { newYearToShow, parseFreshStart, windowSince, yearRecap } = load("src/lib/new-year.ts");
+const { freshStartItems, newYearToShow, parseCarryOn, parseFreshStart, planFreshStart, readFreshStart, windowSince, yearRecap } = load("src/lib/new-year.ts");
 const { newYearFr, newYearEn, newYearAr } = load("src/lib/i18n/modules/new-year.ts");
 
 const habit = (over = {}) => ({ id: "h", name: "Lire", kind: "check", goal_value: null, scheduled_days: [1, 2, 3, 4, 5, 6, 7], target_per_week: 7, created_at: "2026-11-01T08:00:00Z", joker_enabled: true, ...over });
@@ -13,7 +13,7 @@ const days = (from, to, keep = () => true, id = "h") => {
   for (let d = from; d <= to; d = H.addDays(d, 1)) if (keep(d)) list.push({ habit_id: id, log_date: d, value: null, is_joker: false });
   return list;
 };
-const fresh = (h) => H.withCountsFrom([h], "2027-01-01")[0];
+const fresh = (h) => H.withCountsFrom([h], { from: "2027-01-01", kept: {} })[0];
 
 test("the message shows from 1 to 15 January, once a year", () => {
   for (const day of ["2027-01-01", "2027-01-15"]) assert.equal(newYearToShow(day, null), 2027);
@@ -92,6 +92,52 @@ test("fresh start on meals and mood: the window starts on 1 January, then is who
   const meals = [["2026-12-31", 4000], ["2027-01-01", 2000], ["2027-01-02", 1800]].map(([entry_date, calories]) => ({ entry_date, calories, protein: 100, carbs: 0, fat: 0, meal_type: "diner", food_name: "Riz", icon: "🍚" }));
   const review = reviewPeriod(since(meals), "2027-01-02", windowSince("2027-01-02", 7, "2027-01-01"), { calories: 2000, protein: null, carbs: null, fat: null });
   assert.deepEqual([review.days, review.loggedDays, review.averages.calories, review.previousAverages.calories], [2, 2, 1900, null]);
+});
+
+const START = "2027-01-01";
+const inMessage = (carriesOn, current) => (carriesOn ? current : START);
+
+test("habit by habit: one streak crosses the year, the others count from 1 January", () => {
+  const keys = ["smoke", "read", "archived", "nutrition", "humeur"];
+  const plan = planFreshStart({ from: null, kept: {} }, keys, { smoke: true, read: false, nutrition: false, humeur: true }, inMessage);
+  assert.deepEqual(plan, { from: START, kept: { smoke: null, archived: null, humeur: null } }, "what was not asked about does not change");
+  const habits = H.withCountsFrom([habit({ id: "smoke", name: "Sans tabac", kind: "avoid" }), habit({ id: "read" })], plan);
+  const index = H.indexLogs(days("2026-11-01", "2027-01-03", () => true, "read"));
+  assert.deepEqual(habits.map((h) => H.currentStreak(h, index.get(h.id), "2027-01-03")), [64, 3]);
+  assert.deepEqual(H.countedSince(habits), { names: ["Lire"] });
+  assert.equal(H.periodStats(habits, index, "2027-01-03", 30).perfectDays, 3, "a day is perfect with every habit, not only the one that carries on");
+  assert.deepEqual([H.freshStartFor(plan, "nutrition"), H.freshStartFor(plan, "humeur"), H.freshStartFor(plan, "created later")], [START, null, START]);
+  assert.deepEqual(H.countedSince(H.withCountsFrom([habit(), habit({ id: "new", created_at: "2027-01-05T08:00:00Z" })], { from: START, kept: { new: null } })), { date: START }, "a habit created since does not make it partial");
+  assert.equal(H.countedSince(H.withCountsFrom([habit()], null)), null);
+});
+
+test("habit by habit: everything one way is the same as the two big buttons", () => {
+  const none = { from: null, kept: {} };
+  assert.deepEqual(planFreshStart(none, ["a", "b"], { a: false, b: false }, inMessage), { from: START, kept: {} });
+  assert.deepEqual(planFreshStart(none, ["a", "b"], { a: true, b: true }, inMessage), none);
+});
+
+test("habit by habit a year later: carrying on keeps last year's fresh start, not the whole history", () => {
+  const last = { from: "2027-01-01", kept: { a: null } };
+  const plan = planFreshStart(last, ["a", "b", "c"], { a: true, b: true, c: false }, (on, current) => (on ? current : "2028-01-01"));
+  assert.deepEqual(plan, { from: "2028-01-01", kept: { a: null, b: "2027-01-01" } });
+  // In the settings, carrying on means the whole history again.
+  assert.deepEqual(planFreshStart(plan, ["a", "b", "c"], { a: false, b: true, c: false }, (on, current) => (on ? null : current ?? "2028-01-01")), { from: "2028-01-01", kept: { b: null } });
+});
+
+test("the stored exceptions and the choices sent are checked", () => {
+  assert.deepEqual(readFreshStart({ fresh_start_on: START, fresh_start_kept: { a: null, b: "2026-01-01", c: 3 } }), { from: START, kept: { a: null, b: "2026-01-01", c: null } });
+  for (const row of [null, undefined, {}, { fresh_start_on: null, fresh_start_kept: [] }]) assert.deepEqual(readFreshStart(row), { from: null, kept: {} });
+  assert.deepEqual(readFreshStart({ fresh_start_on: START }), { from: START, kept: {} }, "before migration 0042");
+  for (const raw of [null, "x", [], {}, { a: "yes" }, Object.fromEntries(Array.from({ length: 501 }, (_, i) => [i, true]))]) assert.equal(parseCarryOn(raw), null);
+  assert.deepEqual(parseCarryOn({ a: true, b: false }), { a: true, b: false });
+});
+
+test("the list: active habits from before the year in their order, then the modules that are on", () => {
+  const row = (over) => habit({ icon: "📚", archived: false, position: 0, ...over });
+  const habits = [row({ id: "b", position: 2 }), row({ id: "a", position: 1, target_per_week: 3 }), row({ id: "off", archived: true }), row({ id: "new", created_at: "2027-01-01T08:00:00Z" })];
+  const items = freshStartItems({ habits, fresh: { from: START, kept: { a: null } }, start: START, off: ["humeur"], streaks: { logs: days("2026-11-01", "2027-01-02", () => true, "b"), today: "2027-01-02" } });
+  assert.deepEqual(items.map((item) => [item.key, item.since, item.streak, item.weekly]), [["a", null, 0, true], ["b", START, 2, false], ["nutrition", START, undefined, undefined]]);
 });
 
 test("the three languages hold the same texts and placeholders", () => {

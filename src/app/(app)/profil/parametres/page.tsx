@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
-import { getCurrentUser, getNewYear } from "@/lib/supabase/read-context";
+import { getCurrentUser, getModulesOff, getNewYear } from "@/lib/supabase/read-context";
+import { fetchAllRows } from "@/lib/paging";
+import { freshStartItems, freshStartOf } from "@/lib/new-year";
 import { FreshStartSetting } from "@/components/new-year/fresh-start-setting";
 import { ReminderSettings } from "@/components/reminder-settings";
 import { PrivacySettings } from "@/components/analytics/privacy-settings";
@@ -30,6 +32,13 @@ export default async function ProfilSettingsPage() {
     getNewYear(),
   ]);
   if (profileError) throw new Error("Impossible de charger le profil.");
+
+  // Habit by habit, once the database allows it (migration 0042).
+  const year = new Date().getFullYear();
+  const freshItems = newYear?.perItem ? freshStartItems({
+    habits: await fetchAllRows((from, to) => supabase.from("habits").select("*").eq("user_id", user.id).eq("archived", false).order("position").order("id").range(from, to)),
+    fresh: newYear.fresh, start: freshStartOf(year), off: (await getModulesOff()) ?? [],
+  }) : [];
 
   const displayName = profile?.display_name || user.email?.split("@")[0] || "toi";
   const email = user.email ?? "";
@@ -75,7 +84,7 @@ export default async function ProfilSettingsPage() {
       </SettingsSection>
 
       <SettingsSection id="settings-habits" title={t("newYear.settings.section")}>
-        <SettingsRow><FreshStartSetting since={newYear?.freshStart ?? null} year={new Date().getFullYear()} available={newYear !== null} /></SettingsRow>
+        <SettingsRow><FreshStartSetting since={newYear?.fresh.from ?? null} items={freshItems} year={year} available={newYear !== null} /></SettingsRow>
       </SettingsSection>
 
       {/* Only when usage statistics are set up. */}

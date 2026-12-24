@@ -64,6 +64,7 @@ profile.onboarding = SEEN_GUIDE;
 // Already answered, so the message stays out of the other campaigns in January.
 profile.new_year_seen = newYearMode ? null : 2200;
 profile.fresh_start_on = null;
+profile.fresh_start_kept = {};
 const workouts = [{ id: "22222222-2222-4222-8222-222222222222", user_id: uid, workout_date: today, activity: "QA Dos & Biceps", duration_minutes: 28, intensity: 3, notes: null, muscle_groups: ["Dos"], template_id: null, discipline: "strength", created_at: `${today}T12:00:00Z` }];
 const sets = [{ id: "33333333-3333-4333-8333-333333333333", user_id: uid, workout_id: workouts[0].id, exercise_name: "Rowing haltère", muscle_group: "Dos", exercise_position: 0, set_number: 1, reps: 12, weight_kg: 25, created_at: workouts[0].created_at }];
 const requests = [];
@@ -351,7 +352,12 @@ const mock = http.createServer((request, response) => {
   if ((modulesMode || newYearMode) && request.method === "PATCH" && url.pathname === "/rest/v1/profiles") {
     const chunks = [];
     request.on("data", (chunk) => chunks.push(chunk));
-    request.on("end", () => { Object.assign(profile, JSON.parse(Buffer.concat(chunks).toString("utf8"))); response.end("[]"); });
+    request.on("end", () => {
+      const patch = JSON.parse(Buffer.concat(chunks).toString("utf8"));
+      // Like the real one before migration 0042: an unknown column is refused and nothing is written.
+      if ("fresh_start_kept" in patch && !("fresh_start_kept" in profile)) { response.writeHead(400); response.end(JSON.stringify({ code: "PGRST204", message: "Could not find the 'fresh_start_kept' column of 'profiles' in the schema cache" })); return; }
+      Object.assign(profile, patch); response.end("[]");
+    });
     return;
   }
   if (request.method !== "GET" && request.method !== "HEAD") { response.writeHead(405); response.end("{}"); return; }

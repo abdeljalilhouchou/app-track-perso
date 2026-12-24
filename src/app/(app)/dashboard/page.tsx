@@ -95,7 +95,7 @@ export default async function DashboardPage() {
     getNewYear(),
     loadNewYear(todayStr),
   ]);
-  const habits = withCountsFrom(habitRows, newYearSettings?.freshStart);
+  const habits = withCountsFrom(habitRows, newYearSettings?.fresh);
   // A module turned off shows nothing here: its data stays, unread.
   const off = modulesOff ?? [];
   const moodEntries = off.includes("humeur") ? [] : moodRows;
@@ -192,7 +192,7 @@ export default async function DashboardPage() {
 
   return (
     <div className="page-shell space-y-5 animate-fade-in" data-home>
-      {newYear && <NewYearDialog year={newYear.year} recap={newYear.recap} />}
+      {newYear && <NewYearDialog year={newYear.year} recap={newYear.recap} items={newYear.items} />}
       <SkyHero
         dateLabel={dateLabel}
         name={displayName}

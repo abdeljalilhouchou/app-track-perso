@@ -33,7 +33,7 @@ export default async function HabitsPage() {
 
   return (
     <HabitsView
-      habits={withCountsFrom([...habits].sort((a, b) => a.position - b.position), newYear?.freshStart)}
+      habits={withCountsFrom([...habits].sort((a, b) => a.position - b.position), newYear?.fresh)}
       paused={paused}
       logs={logs.map((log) => ({ ...log, value: log.value === null ? null : Number(log.value), is_joker: !!log.is_joker }))}
       moods={moodOff ? [] : moods}

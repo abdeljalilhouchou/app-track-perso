@@ -10,7 +10,7 @@ import { MonthCalendar } from "@/components/month-calendar";
 import { CATEGORY_META, WEEKDAYS, categorySlug, weekdaySlug } from "@/lib/habit-categories";
 import { getT } from "@/lib/i18n/get-dictionary";
 import { fetchAllRows } from "@/lib/paging";
-import { keptDates } from "@/lib/habits-v2";
+import { freshStartFor, keptDates } from "@/lib/habits-v2";
 
 export default async function HabitDetailPage({
   params,
@@ -68,7 +68,7 @@ export default async function HabitDetailPage({
     endOfMonth(prevMonthDate) < today ? endOfMonth(prevMonthDate) : today
   );
   // After a fresh start, the streak and the percentages count from that day; the record and the months stay.
-  const freshStart = (await getNewYear())?.freshStart ?? null;
+  const freshStart = freshStartFor((await getNewYear())?.fresh, habit.id);
   const countedStart = freshStart && freshStart > habit.created_at.slice(0, 10) ? freshStart : habit.created_at.slice(0, 10);
   const countedDates = new Set([...loggedDates].filter((date) => date >= countedStart));
   const counted = parse(countedStart, "yyyy-MM-dd", today);

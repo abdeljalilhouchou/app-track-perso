@@ -14,6 +14,7 @@ import { comparePeriods, tagEffects } from "@/lib/mood-tags";
 import { getDictionary, getLanguage, getT } from "@/lib/i18n/get-dictionary";
 import { fetchAllRows } from "@/lib/paging";
 import { windowSince } from "@/lib/new-year";
+import { freshStartFor } from "@/lib/habits-v2";
 import { formatLocalizedDate } from "@/lib/format-date";
 
 export default async function HumeurPage({ searchParams }: { searchParams: Promise<{ date?: string }> }) {
@@ -93,7 +94,7 @@ export default async function HumeurPage({ searchParams }: { searchParams: Promi
   });
   // After a fresh start, the streak and the averages count from that day; the alert on low days, the
   // calendar, the journal and what influences the mood keep the whole history.
-  const freshStart = (await getNewYear())?.freshStart ?? null;
+  const freshStart = freshStartFor((await getNewYear())?.fresh, "humeur");
   const counted = freshStart ? allEntries.filter((e) => e.entry_date >= freshStart) : allEntries;
   const { streak } = moodSummary(counted, since30);
   const lowStreak = lowMoodStreak(allEntries, now);

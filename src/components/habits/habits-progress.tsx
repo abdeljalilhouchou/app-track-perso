@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useLanguage } from "@/components/language-provider";
 import { formatLocalizedDate, formatLocalizedNumber } from "@/lib/format-date";
 import { weekdaySlug } from "@/lib/habit-categories";
-import { habitBadges, monthShares, moodEffects, periodStats, weekdayRates, type HabitLite, type LogLite } from "@/lib/habits-v2";
+import { countedSince, habitBadges, monthShares, moodEffects, periodStats, weekdayRates, type LogLite } from "@/lib/habits-v2";
 import type { Habit } from "@/types/database";
 
 const PERIODS = [7, 30, 365] as const;
@@ -27,7 +27,7 @@ export function HabitsProgress({ habits, index, moods, today }: {
 
   const stats = periodStats(habits, index, today, days);
   const month = monthShares(habits, index, today, shown);
-  const first: HabitLite = habits[0];
+  const since = countedSince(habits);
   const firstMonth = habits.reduce((min, habit) => (habit.created_at.slice(0, 7) < min ? habit.created_at.slice(0, 7) : min), thisMonth);
   const moveMonth = (step: number) => {
     const date = new Date(`${shown}-15T12:00:00Z`);
@@ -54,7 +54,11 @@ export function HabitsProgress({ habits, index, moods, today }: {
           </button>
         ))}
       </div>
-      {first.counts_from && <p className="text-xs text-foreground-muted" data-habits-since>{t("newYear.since", { date: formatLocalizedDate(first.counts_from, language, { day: "numeric", month: "long", year: "numeric" }) })}</p>}
+      {since && (
+        <p className="text-xs text-foreground-muted" data-habits-since>
+          {"date" in since ? t("newYear.since", { date: formatLocalizedDate(since.date, language, { day: "numeric", month: "long", year: "numeric" }) }) : t("newYear.sinceFor", { names: since.names.join(", ") })}
+        </p>
+      )}
 
       <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
         <div className="rounded-2xl border border-border bg-surface p-4" data-habits-stat="rate">

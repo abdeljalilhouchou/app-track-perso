@@ -20,6 +20,7 @@ import { buildRings, sumMeals } from "@/lib/nutrition-totals";
 import { SugarMeter } from "@/components/sugar-meter";
 import { getDictionary, getLanguage, getT } from "@/lib/i18n/get-dictionary";
 import { fetchAllRows } from "@/lib/paging";
+import { freshStartFor } from "@/lib/habits-v2";
 import { isValidIsoDate } from "@/lib/actions/validation";
 import { DEFAULT_DRINKS, DEFAULT_FOODS } from "@/lib/food-database";
 
@@ -33,7 +34,7 @@ export default async function NutritionPage({
   const user = await getCurrentUser();
   if (!user) return null;
   if (await isModuleOff("nutrition")) redirect("/profil/modules");
-  const freshStart = (await getNewYear())?.freshStart ?? null;
+  const freshStart = freshStartFor((await getNewYear())?.fresh, "nutrition");
 
   const today = format(new Date(), "yyyy-MM-dd");
   const seventyDaysAgo = format(subDays(new Date(), 70), "yyyy-MM-dd");

@@ -2,7 +2,7 @@
  * The New Year message (1 to 15 January): when it shows, last year in two figures, and the day a
  * "fresh start" counts from. Pure helpers, tested in scripts/new-year.test.mjs.
  */
-import { addDays, indexLogs, logCountsAsDone, longestStreak, type HabitLite, type LogLite } from "@/lib/habits-v2";
+import { addDays, currentStreak, freshStartFor, indexLogs, isFlexible, logCountsAsDone, longestStreak, withCountsFrom, type FreshStart, type HabitLite, type LogLite } from "@/lib/habits-v2";
 
 const LAST_DAY = 15;
 
@@ -18,6 +18,62 @@ export const freshStartOf = (year: number | string) => `${year}-01-01`;
 /** A stored date the app can count from; anything else means the whole history. */
 export function parseFreshStart(raw: unknown): string | null {
   return typeof raw === "string" && /^\d{4}-\d{2}-\d{2}$/.test(raw) ? raw : null;
+}
+
+/** Besides habits, what a fresh start applies to (the modules' own names). */
+export const FRESH_START_MODULES = ["nutrition", "humeur"] as const;
+
+/** The fresh start kept on a profile row; before migration 0042 it is the same for everything. */
+export function readFreshStart(row: { fresh_start_on?: unknown; fresh_start_kept?: unknown } | null | undefined): FreshStart {
+  const raw = row?.fresh_start_kept;
+  const kept = raw && typeof raw === "object" && !Array.isArray(raw)
+    ? Object.fromEntries(Object.entries(raw).map(([key, date]) => [key, parseFreshStart(date)]))
+    : {};
+  return { from: parseFreshStart(row?.fresh_start_on), kept };
+}
+
+/** The choices sent by the page, { key: carries on }; null when they are not that. */
+export function parseCarryOn(raw: unknown): Record<string, boolean> | null {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const entries = Object.entries(raw);
+  if (!entries.length || entries.length > 500 || entries.some(([, value]) => typeof value !== "boolean")) return null;
+  return Object.fromEntries(entries) as Record<string, boolean>;
+}
+
+/**
+ * The fresh start after a choice habit by habit. `dateOf` gives the date of a key the person was asked
+ * about; every other key keeps the one it had. The latest date is the common one, the rest are exceptions.
+ */
+export function planFreshStart(current: FreshStart, keys: string[], carryOn: Record<string, boolean>, dateOf: (carriesOn: boolean, current: string | null) => string | null): FreshStart {
+  const dates = keys.map((key): [string, string | null] => {
+    const before = freshStartFor(current, key);
+    return [key, Object.hasOwn(carryOn, key) ? dateOf(carryOn[key], before) : before];
+  });
+  const from = dates.reduce<string | null>((latest, [, date]) => (date && (!latest || date > latest) ? date : latest), null);
+  return { from, kept: Object.fromEntries(dates.filter(([, date]) => date !== from)) };
+}
+
+/** A line of the choice; a module has no name of its own. `streak` is only given in the New Year message. */
+export type FreshStartItem = { key: string; icon: string; name: string | null; since: string | null; streak?: number; weekly?: boolean };
+
+/** What the person can choose about: active habits older than `start`, then meals and mood when they are on. */
+export function freshStartItems({ habits, fresh, start, off, streaks }: {
+  habits: (HabitLite & { icon: string; archived: boolean; position: number })[];
+  fresh: FreshStart;
+  start: string;
+  off: readonly string[];
+  streaks?: { logs: LogLite[]; today: string };
+}): FreshStartItem[] {
+  const index = streaks ? indexLogs(streaks.logs) : null;
+  const own = withCountsFrom(habits.filter((habit) => !habit.archived && habit.created_at.slice(0, 10) < start), fresh).sort((a, b) => a.position - b.position);
+  return [
+    ...own.map((habit): FreshStartItem => ({
+      key: habit.id, icon: habit.icon, name: habit.name,
+      since: habit.counts_from && habit.counts_from > habit.created_at.slice(0, 10) ? habit.counts_from : null,
+      ...(streaks ? { streak: currentStreak(habit, index!.get(habit.id), streaks.today), weekly: isFlexible(habit) } : {}),
+    })),
+    ...FRESH_START_MODULES.filter((module) => !off.includes(module)).map((module): FreshStartItem => ({ key: module, icon: module === "nutrition" ? "🍽️" : "🙂", name: null, since: freshStartFor(fresh, module) })),
+  ];
 }
 
 /** Days in a window of `days` days ending today, the fresh start's day being the earliest one. */

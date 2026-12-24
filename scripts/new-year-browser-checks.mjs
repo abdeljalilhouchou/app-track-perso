@@ -5,7 +5,7 @@ import sharp from "sharp";
 /**
  * The New Year message on 2 January (the clock is moved, see qa-clock.mjs), Edge headless against
  * the habits fixture: shown once, closing carries on, a fresh start resets the streaks but keeps
- * the history, the setting undoes it, and a new account is only wished a happy new year.
+ * the history, the setting undoes it, one habit can carry on alone, and a new account is only wished a happy new year.
  */
 export async function checkNewYear({ send, evaluate, navigatePage, ready, until, pause, results, profile, tables, output, appPort }) {
   const result = results.newYear = { screenshots: [] };
@@ -124,6 +124,75 @@ export async function checkNewYear({ send, evaluate, navigatePage, ready, until,
   assert.deepEqual(await moodFigures(), moodBefore, "mood is back");
   await openReview();
   assert.equal(await reviewText(), mealsBefore, "meals are back");
+
+  // Habit by habit: no cigarette carries on, the rest starts afresh.
+  const smoke = tables.habits[2].id;
+  const choice = (key) => `[data-fresh-start-choice="${key}"]`;
+  const states = () => evaluate("Object.fromEntries([...document.querySelectorAll('[data-fresh-start-choice]')].map((b) => [b.dataset.freshStartChoice, b.getAttribute('aria-checked') === 'true']))");
+  const isOn = (key) => until(async () => (await states())[key] === true, `${key} carries on`, 10000);
+  for (const [language, theme, width] of [["ar", "light", 320], ["en", "dark", 1440], ["fr", "dark", 390]]) {
+    Object.assign(profile, { language, theme, new_year_seen: null });
+    await size(width); await go("/dashboard"); await opens();
+    await click("[data-new-year-choose]");
+    await until(() => has("[data-new-year-choosing]"), "the list", 10000);
+    await fits(`choosing ${language} ${width}`);
+    assert.ok(!(await text("[data-new-year]")).includes("newYear."), "no missing text in the list");
+    assert.ok(await evaluate("(() => { const l = document.querySelector('[data-fresh-start-choices]'); return l.scrollWidth <= l.clientWidth + 1; })()"), "the list fits");
+    await shot(`choose-${language}-${theme}-${width}`);
+  }
+  const keys = [...tables.habits.filter((habit) => !habit.archived).map((habit) => habit.id), "nutrition", "humeur"];
+  assert.deepEqual(await states(), Object.fromEntries(keys.map((key) => [key, false])), "active habits, meals and mood; nothing carries on yet");
+  // Escape goes back to the question: it is not an answer.
+  await evaluate("document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))");
+  await until(() => has("[data-new-year-fresh]"), "back to the question", 10000);
+  assert.equal(profile.new_year_seen, null, "nothing answered");
+  await click("[data-new-year-choose]");
+  await until(() => has(choice(smoke)), "the list again", 10000);
+  await click(choice(smoke)); await isOn(smoke);
+  await click("[data-new-year-save]");
+  await closes();
+  const shower = tables.habits[5].id;
+  assert.deepEqual([profile.new_year_seen, profile.fresh_start_on, profile.fresh_start_kept], [year, `${year}-01-01`, { [smoke]: null, [shower]: null }], "the paused habit was not asked about");
+  assert.equal(JSON.stringify(tables.habit_logs), logs, "no check-in changed by the choice");
+  await progress();
+  const since = await text("[data-habits-since]");
+  assert.ok(since.includes(tables.habits[0].name) && !since.includes(tables.habits[2].name), "names what started afresh");
+  await shot("partial-fr-dark-390");
+  const detailStreak = async (id) => { await go(`/habits/${id}`); return evaluate("[...document.querySelectorAll('.text-2xl.font-semibold')].map((e) => e.textContent).join('|')"); };
+  const streaks = [await detailStreak(smoke), await detailStreak(tables.habits[0].id)];
+  await go("/humeur"); assert.ok(await has("[data-mood-since]"), "mood started afresh");
+
+  // The settings show the same choice and change it: mood carries on again.
+  await go("/profil/parametres");
+  await until(() => evaluate("(() => { const b = document.querySelector('[data-fresh-start-choose]'); return !!b && Object.keys(b).some((k) => k.startsWith('__reactProps$')); })()"), "choose button ready", 20000);
+  assert.ok((await text("[data-fresh-start-text]")).includes(tables.habits[0].name), "the setting names them too");
+  await click("[data-fresh-start-choose]");
+  await until(() => has(choice("humeur")), "the list in the settings", 10000);
+  assert.deepEqual(await states(), Object.fromEntries(keys.map((key) => [key, key === smoke])), "the settings show the choice made");
+  await click(choice("humeur")); await isOn("humeur");
+  await evaluate("document.querySelector('[data-fresh-start-choices]').scrollIntoView({ block: 'center' })");
+  await shot("setting-choices-fr-dark-390");
+  await until(() => evaluate("!document.querySelector('[data-fresh-start-save]').disabled"), "online", 10000);
+  await click("[data-fresh-start-save]");
+  await until(async () => !(await has("[data-fresh-start-choices]")), "choices saved", 20000);
+  assert.deepEqual([profile.fresh_start_on, profile.fresh_start_kept], [`${year}-01-01`, { [smoke]: null, [shower]: null, humeur: null }]);
+  assert.deepEqual(await moodFigures(), moodBefore, "mood counts everything again");
+  assert.ok(!(await has("[data-mood-since]")));
+  await openReview();
+  assert.ok(await has("[data-nutrition-since]"), "meals still started afresh");
+
+  // Before migration 0042: no list, and a fresh start for everything still works.
+  delete profile.fresh_start_kept;
+  Object.assign(profile, { fresh_start_on: null, new_year_seen: null });
+  const whole = [await detailStreak(smoke), await detailStreak(tables.habits[0].id)];
+  assert.equal(streaks[0], whole[0], "no cigarette kept its streak");
+  await go("/dashboard"); await opens();
+  assert.ok(!(await has("[data-new-year-choose]")), "no list before the migration");
+  await click("[data-new-year-fresh]");
+  await closes();
+  assert.deepEqual([profile.new_year_seen, profile.fresh_start_on, "fresh_start_kept" in profile], [year, `${year}-01-01`, false]);
+  Object.assign(profile, { fresh_start_on: null, fresh_start_kept: {} });
+  result.streaks = { partial: streaks, whole };
 
   // Nothing last year: only the wish.
   const { habits, meal_entries: meals, mood_entries: moods } = tables;

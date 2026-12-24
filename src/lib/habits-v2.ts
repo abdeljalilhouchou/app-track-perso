@@ -28,11 +28,30 @@ export function weekStart(date: string) {
 }
 
 /**
- * A "fresh start" (New Year message): streaks and percentages count from that day. What happened
- * before stays: day states, calendars, records and badges ignore it.
+ * A "fresh start" (New Year message): streaks and percentages count from `from`, except for what is
+ * in `kept` (a habit's id, "nutrition" or "humeur"), which has its own date, or null for the whole history.
  */
-export function withCountsFrom<T extends HabitLite>(habits: T[], from: string | null | undefined): (T & { counts_from: string | null })[] {
-  return habits.map((habit) => ({ ...habit, counts_from: from ?? null }));
+export type FreshStart = { from: string | null; kept: Record<string, string | null> };
+
+/** The day a habit, the meals or the mood count from; null for the whole history. */
+export function freshStartFor(fresh: FreshStart | null | undefined, key: string): string | null {
+  if (!fresh) return null;
+  return Object.hasOwn(fresh.kept, key) ? fresh.kept[key] : fresh.from;
+}
+
+/** Puts each habit's own date on it. What happened before stays: day states, calendars, records and badges ignore it. */
+export function withCountsFrom<T extends HabitLite>(habits: T[], fresh: FreshStart | null | undefined): (T & { counts_from: string | null })[] {
+  return habits.map((habit) => ({ ...habit, counts_from: freshStartFor(fresh, habit.id) }));
+}
+
+/** What to say above figures that mix habits: one date for all, or the names of those that started afresh. */
+export function countedSince(habits: HabitLite[]): { date: string } | { names: string[] } | null {
+  const afresh = habits.filter((habit) => habit.counts_from && habit.counts_from > habit.created_at.slice(0, 10));
+  if (!afresh.length) return null;
+  const date = afresh[0].counts_from!;
+  // A habit created since then has nothing before that day either.
+  const all = habits.every((habit) => habit.counts_from === date || habit.created_at.slice(0, 10) >= date);
+  return all ? { date } : { names: afresh.map((habit) => habit.name) };
 }
 
 /** `date`, or the fresh start when it comes later. */
@@ -230,8 +249,10 @@ export function periodStats(habits: HabitLite[], index: Index, today: string, da
     done += now.done; expected += now.expected; doneBefore += before.done; expectedBefore += before.expected;
   }
   let perfectDays = 0;
-  for (let date = from; date <= today; date = addDays(date, 1)) {
-    const states = habits.filter((habit) => countedFrom(habit, date) === date).map((habit) => dayState(habit, index.get(habit.id)?.get(date), date, today)).filter((state) => state !== "off" && !(state === "pending"));
+  // "All done" is about every habit: with a partial fresh start, days when only some of them count are left out.
+  const allCount = habits.reduce((latest, habit) => countedFrom(habit, latest), from);
+  for (let date = allCount; date <= today; date = addDays(date, 1)) {
+    const states = habits.map((habit) => dayState(habit, index.get(habit.id)?.get(date), date, today)).filter((state) => state !== "off" && !(state === "pending"));
     if (states.length && states.every((state) => state === "done")) perfectDays += 1;
   }
   const streaks = habits.map((habit) => ({ name: habit.name, value: currentStreak(habit, index.get(habit.id), today) })).sort((a, b) => b.value - a.value);
