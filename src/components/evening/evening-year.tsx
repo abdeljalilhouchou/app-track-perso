@@ -1,74 +1,105 @@
 "use client";
 
-import { Fragment } from "react";
+import { Fragment, useState, type PointerEvent } from "react";
 import Link from "next/link";
 import { useLanguage } from "@/components/language-provider";
-import { sportEffect, topWords, yearStats, type EveningEntry } from "@/lib/evening";
-import { BackLink, ratingStyle } from "@/components/evening/evening-ui";
-import { RatingLegend } from "@/components/evening/evening-notebook";
+import { addDays, type Effect, type yearStats } from "@/lib/evening";
+import { JournalTabs, RATING_COLORS, ratingStyle, useLongDay } from "@/components/evening/evening-ui";
 import { Icon } from "@/components/ui/icon";
 
-const DAYS_IN = (year: number, month: number) => new Date(Date.UTC(year, month, 0)).getUTCDate();
+type Props = {
+  year: string; today: string; days: (readonly [string, number | null])[]; stats: ReturnType<typeof yearStats>;
+  effects: Effect[]; intentions: boolean[]; words: { word: string; count: number }[];
+};
 
-/** The year in pixels: one square per evening, the year's numbers and the words that come back. */
-export function EveningYear({ year, today, entries }: { year: string; today: string; entries: EveningEntry[] }) {
+/** The year: one square per evening to touch, the numbers, what changes the evenings, the intentions kept and the words that come back. */
+export function EveningYear({ year, today, days, stats, effects, intentions, words }: Props) {
   const { t, language } = useLanguage();
   const y = (key: string, vars?: Record<string, string | number>) => t(`evening.year.${key}`, vars);
-  const byDay = new Map(entries.map((entry) => [entry.entry_date, entry]));
-  const inYear = entries.filter((entry) => entry.entry_date.startsWith(`${year}-`));
-  const stats = yearStats(entries, year);
-  const words = topWords(inYear);
-  const effect = sportEffect(inYear);
-  const decimal = (value: number) => String(value).replace(".", language === "en" ? "." : ",");
-  const locale = language === "ar" ? "ar-MA" : language === "en" ? "en-GB" : "fr-FR";
-  const monthName = (month: number) => new Intl.DateTimeFormat(locale, { month: "short" }).format(new Date(Date.UTC(Number(year), month - 1, 15)));
+  const longDay = useLongDay();
+  const ratings = new Map(days);
   const isCurrent = year >= today.slice(0, 4);
-  const max = words[0]?.count ?? 1;
+  const last = isCurrent ? today : `${year}-12-31`;
+  const [day, setDay] = useState(last);
+  const locale = language === "ar" ? "ar-MA" : language === "en" ? "en-GB" : "fr-FR";
+  const decimal = (value: number) => new Intl.NumberFormat(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1, numberingSystem: "latn" }).format(value);
+  const place = (value: number) => ((value - 1) / 4) * 100;
+  const rating = ratings.get(day);
+  const arrow = "ev-round disabled:opacity-35";
 
-  return <div className="mx-auto max-w-xl space-y-4" data-evening-year={year}>
-    <div className="flex items-center gap-3">
-      <BackLink href="/journal/carnet" label={t("evening.notebook.title")} />
-      <div className="min-w-0 flex-1">
-        <h1 className="text-[24px] font-black leading-tight tracking-tight">{y("title")}</h1>
-        <p className="text-[13px] text-foreground-muted">{y("subtitle")}</p>
+  // One gesture over the whole grid: the squares are too small to be touched one by one.
+  const pick = (event: PointerEvent) => {
+    if (event.type === "pointermove" && !event.buttons) return;
+    const found = (document.elementFromPoint(event.clientX, event.clientY) as HTMLElement | null)?.dataset.eveningDay;
+    if (found) setDay(found);
+  };
+
+  return <div className="mx-auto max-w-xl" data-evening-year={year}>
+    <JournalTabs current="year" />
+    <div className="mt-5 flex items-center justify-between gap-3">
+      <h1 className="text-[27px] font-extrabold leading-tight tracking-tight tabular-nums" aria-label={`${y("title")}, ${year}`}>{year}</h1>
+      <div className="flex gap-2">
+        <Link href={`/journal/annee?an=${Number(year) - 1}`} aria-label={y("previous")} className="ev-round" data-evening-year-prev><Icon name="caret-left" size={16} className="rtl:rotate-180" /></Link>
+        {!isCurrent && <Link href={`/journal/annee?an=${Number(year) + 1}`} aria-label={y("next")} className="ev-round"><Icon name="caret-right" size={16} className="rtl:rotate-180" /></Link>}
       </div>
     </div>
+    <p className="mt-1 text-sm text-foreground-muted">{y("subtitle")}</p>
 
-    <section className="ev-card space-y-3 !p-4" aria-label={year}>
-      <div className="flex items-center gap-2">
-        <Link href={`/journal/annee?an=${Number(year) - 1}`} aria-label={y("previous")} className="grid h-10 w-10 place-items-center rounded-full bg-[var(--ev-field)] text-sm font-bold rtl:rotate-180"><Icon name="caret-left" inline /></Link>
-        <div className="min-w-0 flex-1 text-center">
-          <h2 className="text-[15px] font-extrabold tabular-nums">{year}</h2>
-          <p className="text-xs font-bold ev-accent" data-evening-year-count={stats.written}>{y("written", { count: stats.written })}</p>
-        </div>
-        {isCurrent ? <span className="h-10 w-10" /> : <Link href={`/journal/annee?an=${Number(year) + 1}`} aria-label={y("next")} className="grid h-10 w-10 place-items-center rounded-full bg-[var(--ev-field)] text-sm font-bold rtl:rotate-180"><Icon name="caret-right" inline /></Link>}
+    <div className="ev-pixels" role="img" aria-label={y("grid", { count: stats.written, year })} dir="ltr" onPointerDown={pick} onPointerMove={pick} data-evening-pixels>
+      {Array.from({ length: 12 }, (_, m) => <Fragment key={m}>
+        <span>{t(`evening.year.months.${m}`)}</span>
+        {Array.from({ length: 31 }, (_, d) => {
+          const date = `${year}-${String(m + 1).padStart(2, "0")}-${String(d + 1).padStart(2, "0")}`;
+          const real = d < new Date(Date.UTC(Number(year), m + 1, 0)).getUTCDate();
+          const value = ratings.get(date);
+          return <i key={d} className={`ev-pixel ${!real ? "is-out" : value ? "is-rated" : value === null ? "is-written" : ""} ${date === day ? "is-chosen" : ""}`} style={ratingStyle(value ?? null)} data-evening-day={real && date <= last ? date : undefined} />;
+        })}
+      </Fragment>)}
+    </div>
+
+    <div className="mt-4 flex items-center gap-3">
+      <button type="button" onClick={() => setDay(addDays(day, -1))} disabled={day <= `${year}-01-01`} aria-label={y("previousDay")} className={arrow} data-evening-day-prev><Icon name="caret-left" size={16} className="rtl:rotate-180" /></button>
+      <div className="min-w-0 flex-1 text-center" aria-live="polite" data-evening-chosen={day}>
+        <p className="font-semibold first-letter:uppercase">{longDay(day)}</p>
+        <p className="flex min-h-6 flex-wrap items-center justify-center gap-x-2 text-sm text-foreground-muted">
+          {rating ? <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-[3px]" style={{ background: RATING_COLORS[rating] }} />{t(`evening.rating.labels.${rating}`)}</span> : rating === undefined ? <span>{y(day === today ? "waiting" : "noPage")}</span> : null}
+          {ratings.has(day) && <Link href={`/journal/carnet?jour=${day}`} className="font-semibold ev-accent" data-evening-read>{y("read")}</Link>}
+        </p>
       </div>
-      <div className="grid items-center gap-[2px]" style={{ gridTemplateColumns: "26px repeat(31, minmax(0, 1fr))" }} role="img" aria-label={y("written", { count: stats.written })} data-evening-pixels dir="ltr">
-        {Array.from({ length: 12 }, (_, m) => <Fragment key={m}>
-          <span className="text-[9.5px] font-bold text-foreground-muted">{t(`evening.year.months.${m}`)}</span>
-          {Array.from({ length: 31 }, (_, d) => {
-            const day = `${year}-${String(m + 1).padStart(2, "0")}-${String(d + 1).padStart(2, "0")}`;
-            const entry = byDay.get(day);
-            const out = d + 1 > DAYS_IN(Number(year), m + 1);
-            return <span key={d} className={`ev-pixel ${out ? "is-out" : entry?.rating ? "is-rated" : ""} ${entry && !entry.rating ? "!bg-[var(--ev-accent)] opacity-50" : ""} ${day === today ? "outline outline-[1.5px] outline-foreground" : ""}`} style={ratingStyle(entry?.rating ?? null)} />;
-          })}
-        </Fragment>)}
-      </div>
-      <RatingLegend />
+      <button type="button" onClick={() => setDay(addDays(day, 1))} disabled={day >= last} aria-label={y("nextDay")} className={arrow} data-evening-day-next><Icon name="caret-right" size={16} className="rtl:rotate-180" /></button>
+    </div>
+
+    <dl className="mt-5 grid grid-cols-3 gap-4 border-y border-border py-4">
+      {([["written", stats.written], ["longest", stats.longest], ["average", stats.average === null ? y("none") : decimal(stats.average)]] as const).map(([key, value]) => <div key={key} className="flex flex-col-reverse justify-end">
+        <dt className="text-[13px] leading-snug text-foreground-muted">{y(key)}</dt><dd className="text-[28px] font-bold leading-tight tracking-tight tabular-nums" data-evening-stat={key}>{value}</dd>
+      </div>)}
+    </dl>
+    {stats.bestMonth && <p className="mt-3 text-sm text-foreground-muted">{y("best", { month: longDay(`${year}-${String(stats.bestMonth).padStart(2, "0")}-15`, { month: "long" }) })}</p>}
+
+    <section className="mt-7" data-evening-effects>
+      <h2 className="text-[17px] font-bold tracking-tight">{y("effects")}</h2>
+      {effects.length ? <>
+        <p className="mt-1.5 flex gap-4 text-[13px] text-foreground-muted" aria-hidden><span className="flex items-center gap-1.5"><i className="h-2.5 w-2.5 rounded-full bg-[var(--ev-accent)]" />{y("with")}</span><span className="flex items-center gap-1.5"><i className="h-2.5 w-2.5 rounded-full bg-foreground-muted" />{y("without")}</span></p>
+        {effects.map((effect) => <div key={effect.kind} className="mt-4" data-evening-effect={effect.kind}>
+          <p className="flex items-baseline justify-between gap-3 text-[15px] font-semibold"><span>{y(`effect.${effect.kind}`)}</span><span className="shrink-0 tabular-nums">{decimal(effect.with)} <span className="text-sm font-medium text-foreground-muted">{y("against", { value: decimal(effect.without) })}</span></span></p>
+          <div className="ev-scale" aria-hidden dir="ltr">
+            <u style={{ left: `${place(Math.min(effect.with, effect.without))}%`, width: `${Math.abs(place(effect.with) - place(effect.without))}%` }} />
+            <i className="is-without" style={{ left: `${place(effect.without)}%` }} /><i style={{ left: `${place(effect.with)}%` }} />
+          </div>
+        </div>)}
+      </> : <p className="mt-1.5 text-sm text-foreground-muted">{y("effectsEmpty")}</p>}
     </section>
 
-    <div className="grid grid-cols-3 gap-2.5">
-      <div className="rounded-[20px] bg-[var(--ev-mood)] p-3 text-[var(--ev-mood-ink)]"><p className="text-2xl font-black tabular-nums" data-evening-longest>{stats.longest}</p><p className="text-xs font-semibold">{y("longest")}</p></div>
-      <div className="rounded-[20px] bg-[var(--ev-sport)] p-3 text-[var(--ev-sport-ink)]"><p className="text-2xl font-black tabular-nums">{stats.average === null ? y("none") : decimal(stats.average)}</p><p className="text-xs font-semibold">{y("average")}</p></div>
-      <div className="rounded-[20px] bg-[var(--ev-habits)] p-3 text-[var(--ev-habits-ink)]"><p className="truncate text-2xl font-black first-letter:uppercase">{stats.bestMonth ? monthName(stats.bestMonth) : y("none")}</p><p className="text-xs font-semibold">{y("best")}</p></div>
-    </div>
+    {intentions.length > 0 && <section className="mt-8" data-evening-intentions>
+      <div className="flex items-baseline justify-between gap-3"><h2 className="text-[17px] font-bold tracking-tight">{y("intentions")}</h2><p className="font-bold tabular-nums">{y("kept", { kept: intentions.filter(Boolean).length, total: intentions.length })}</p></div>
+      <div className="mt-3 grid gap-1" style={{ gridTemplateColumns: `repeat(${Math.max(7, intentions.length)}, minmax(0, 1fr))` }} aria-hidden>{intentions.map((kept, i) => <i key={i} className="h-6 rounded-md" style={{ background: kept ? "var(--ev-accent)" : "var(--ev-field)" }} />)}</div>
+    </section>}
 
-    <section className="ev-card space-y-2.5 !p-4" data-evening-words>
-      <h2 className="text-[15px] font-extrabold">{y("words")}</h2>
-      {words.length ? <div className="flex flex-wrap gap-2">
-        {words.map((item) => <span key={item.word} className="rounded-full bg-[var(--ev-soft)] px-3 py-1.5 font-bold" style={{ fontSize: `${12.5 + (item.count / max) * 3}px` }} dir="auto">{item.word}</span>)}
-      </div> : <p className="text-sm text-foreground-muted">{y("wordsEmpty")}</p>}
-      {effect && <p className="text-sm leading-relaxed text-foreground-muted">{t("evening.notebook.sport", { with: decimal(effect.with), without: decimal(effect.without) })}</p>}
+    <section className="mt-8" data-evening-words>
+      <h2 className="text-[17px] font-bold tracking-tight">{y("words")}</h2>
+      {words.length ? <div className="mt-3 flex flex-wrap gap-2">
+        {words.map((item) => <Link key={item.word} href={`/journal/carnet?q=${encodeURIComponent(item.word)}`} className="inline-flex min-h-11 items-center gap-1.5 rounded-[14px] bg-[var(--ev-field)] px-3.5 text-[15px] font-semibold" data-evening-word={item.word}><span dir="auto">{item.word}</span><span className="text-[13px] font-medium text-foreground-muted">{y("times", { count: item.count })}</span></Link>)}
+      </div> : <p className="mt-1.5 text-sm text-foreground-muted">{y("wordsEmpty")}</p>}
     </section>
   </div>;
 }

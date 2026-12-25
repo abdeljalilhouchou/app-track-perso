@@ -1,7 +1,8 @@
 import { redirect } from "next/navigation";
 import { getT } from "@/lib/i18n/get-dictionary";
-import { eveningAccess, loadDayFacts, loadEntries, localDay } from "@/lib/evening-data";
+import { eveningAccess, JournalLocked, loadDayFacts, loadEntries, localDay } from "@/lib/evening-data";
 import { addDays, isEditable } from "@/lib/evening";
+import { notesKey } from "@/lib/notes-crypto";
 import { EveningView } from "@/components/evening/evening-view";
 import { EveningSchema } from "./schema";
 
@@ -16,11 +17,10 @@ export default async function JournalPage({ searchParams }: { searchParams: Prom
   let entries;
   try {
     entries = await loadEntries(access.supabase, access.userId, addDays(day, -400));
-  } catch {
-    return <EveningSchema title={t("evening.title")} text={t("evening.schema")} />;
+  } catch (error) {
+    return <EveningSchema title={t("evening.title")} text={t(error instanceof JournalLocked ? "evening.locked" : "evening.schema")} />;
   }
   const facts = await loadDayFacts(access.supabase, access.userId, day);
   const entry = entries.find((item) => item.entry_date === day) ?? null;
-  return <EveningView key={day} day={day} explicit={!!asked} entry={entry} facts={facts}
-    recent={entries.filter((item) => item.entry_date >= addDays(day, -7) && item.entry_date <= day)} days={entries.map((item) => item.entry_date)} />;
+  return <EveningView key={day} day={day} explicit={!!asked} entry={entry} facts={facts} days={entries.filter((item) => item.closed).map((item) => item.entry_date)} encrypted={notesKey() !== null} />;
 }

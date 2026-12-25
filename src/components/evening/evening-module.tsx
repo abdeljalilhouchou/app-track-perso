@@ -34,7 +34,7 @@ export function EveningModule({ enabled, available }: { enabled: boolean; availa
 
   return <section className="overflow-hidden rounded-[24px] border border-border bg-surface" data-evening-module>
     <div className="flex items-center gap-3 p-4">
-      <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl text-white" style={{ background: "linear-gradient(135deg, #312e81, #6d28d9)" }} aria-hidden>
+      <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl text-white" style={{ background: "linear-gradient(135deg, #24508a, #1a1f4d)" }} aria-hidden>
         <Icon name="moon-stars" size={24} color="#fde68a" />
       </span>
       <div className="min-w-0 flex-1">
@@ -46,7 +46,7 @@ export function EveningModule({ enabled, available }: { enabled: boolean; availa
     <p className="border-t border-border px-4 py-2.5 text-xs font-semibold" style={{ color: enabled ? "var(--ev-accent)" : "var(--foreground-muted)" }}>{m(enabled ? "on" : "off")}</p>
     {!available && <p className="border-t border-border px-4 py-3 text-xs text-foreground-muted" data-evening-schema>{t("evening.schema")}</p>}
     {enabled && <div className="border-t border-border p-4">
-      <Link href="/journal" className="flex min-h-12 items-center justify-center rounded-2xl text-sm font-bold text-white" style={{ background: "linear-gradient(135deg, #4f46e5, #7c3aed)" }} data-evening-open>{m("open")}</Link>
+      <Link href="/journal" className="flex min-h-12 items-center justify-center rounded-2xl bg-foreground text-sm font-bold text-background" data-evening-open>{m("open")}</Link>
     </div>}
     <p className="border-t border-border px-4 py-3 text-xs text-foreground-muted">{m("privacy")}</p>
   </section>;

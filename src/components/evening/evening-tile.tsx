@@ -16,8 +16,8 @@ const noop = () => () => {};
 
 /**
  * The home tile of the Journal, by the phone's clock: in the morning yesterday's intention,
- * from 17:00 an invitation to close the day (or the sentence once it is written), otherwise a
- * quiet reminder of tonight.
+ * from 17:00 an invitation to close the day (or its text once it is closed), otherwise an
+ * invitation to note a moment.
  */
 export function EveningTile({ summary }: { summary: EveningSummary }) {
   const { t } = useLanguage();
@@ -54,19 +54,21 @@ export function EveningTile({ summary }: { summary: EveningSummary }) {
     </section>;
   }
 
-  if (tonight) return <Link href="/journal/carnet" className="ev-tile !flex-col !items-stretch !gap-1.5" data-home-tile="evening" data-evening-tile="closed">
-    <span className="flex items-center gap-2 text-xs font-bold text-[#c4b5fd]"><MoonGlyph size={16} />{e("closed")} · {streakText}</span>
-    {tonight.body && <span className="line-clamp-2 text-[15px] leading-snug" dir="auto">« {tonight.body} »</span>}
+  if (tonight?.closed) return <Link href="/journal/carnet" className="ev-tile !flex-col !items-stretch !gap-1.5" data-home-tile="evening" data-evening-tile="closed">
+    <span className="flex items-center gap-2 text-xs font-bold text-[#dbe6f6]"><MoonGlyph size={16} />{e("closed")} · {streakText}</span>
+    {tonight.body && <span className="line-clamp-2 text-[15px] leading-snug" dir="auto">{tonight.body}</span>}
     <span className="text-[12.5px] font-bold text-[#fde68a]">{e("notebook")}</span>
   </Link>;
 
   const evening = hour >= EVENING_HOUR;
-  return <Link href={evening ? "/journal" : "/journal/carnet"} className={evening ? "ev-tile" : "ev-tile !bg-none !bg-surface !text-foreground !shadow-none border border-border"} data-home-tile="evening" data-evening-tile={evening ? "evening" : "day"}>
-    <span className={`grid h-[52px] w-[52px] shrink-0 place-items-center rounded-2xl ${evening ? "bg-[rgba(253,230,138,.16)]" : "bg-[var(--ev-soft)]"}`}><MoonGlyph size={26} /></span>
+  const noted = tonight?.moments.length ?? 0;
+  const notedText = noted === 1 ? e("dayOne") : e("dayMany", { count: noted });
+  return <Link href="/journal" className={evening ? "ev-tile" : "ev-tile !bg-none !bg-surface !text-foreground border border-border"} data-home-tile="evening" data-evening-tile={evening ? "evening" : "day"}>
+    <span className={`grid h-[52px] w-[52px] shrink-0 place-items-center rounded-2xl ${evening ? "bg-[rgba(253,230,138,.16)]" : "bg-[var(--ev-soft)]"}`}>{evening ? <MoonGlyph size={26} /> : <Icon name="pencil-simple" size={24} className="ev-accent" />}</span>
     <span className="min-w-0 flex-1">
-      <span className={`block text-xs font-bold ${evening ? "text-[#c4b5fd]" : "ev-accent"}`}>{streakText}</span>
+      <span className={`block text-xs font-bold ${evening ? "text-[#dbe6f6]" : "ev-accent"}`}>{streakText}</span>
       <span className="block text-base font-extrabold">{evening ? e("evening") : e("day")}</span>
-      <span className={`block text-[13px] ${evening ? "text-[#ddd6fe]" : "text-foreground-muted"}`}>{evening ? e("eveningHint") : e("dayHint")}</span>
+      <span className={`block text-[13px] ${evening ? "text-[#dbe6f6]" : "text-foreground-muted"}`}>{noted ? notedText : evening ? e("eveningHint") : e("dayHint")}</span>
     </span>
     <Icon name="caret-right" size={18} className={`shrink-0 rtl:rotate-180 ${evening ? "text-[#fde68a]" : "ev-accent"}`} />
   </Link>;

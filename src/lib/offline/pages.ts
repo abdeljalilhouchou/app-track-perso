@@ -1,6 +1,7 @@
 "use client";
 
 import { clearOutbox } from "./outbox";
+import { clearJournalDrafts } from "./journal-draft";
 
 /** Kept in step with public/sw.js. */
 export const PAGES_CACHE = "track-perso-pages";
@@ -33,6 +34,7 @@ export function cachedAt(url: string): Promise<number | null> {
 /** Sign-out: nothing of the person stays on the phone. */
 export async function forgetOfflineData() {
   clearOutbox();
+  clearJournalDrafts();
   worker()?.postMessage({ type: "clear" });
   try { await caches.delete(PAGES_CACHE); } catch { /* no Cache Storage */ }
 }

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useLanguage } from "@/components/language-provider";
 import { formatMoney, isCurrency } from "@/lib/budget";
 import type { EveningFacts, FactKind } from "@/lib/evening";
+import type { SkyEvent } from "@/lib/evening";
 import { Icon, type IconName } from "@/components/ui/icon";
 
 /** One colour per rating, from hard (rose) to great (amber); the same in both themes. */
@@ -17,9 +18,9 @@ export function Face({ rating, size = 28 }: { rating: number; size?: number }) {
   return <Icon name={FACES[rating]} size={size} />;
 }
 
-const ICONS: Record<FactKind, IconName> = { water: "drop", habits: "check-circle", mood: "smiley", sport: "barbell", meals: "fork-knife", spent: "wallet" };
+const ICONS: Record<SkyEvent["kind"], IconName> = { moment: "pencil-simple", water: "drop", habits: "check-circle", mood: "smiley", sport: "barbell", meals: "fork-knife", spent: "wallet" };
 
-export function KindIcon({ kind, size = 20 }: { kind: FactKind; size?: number }) {
+export function KindIcon({ kind, size = 20 }: { kind: SkyEvent["kind"]; size?: number }) {
   return <Icon name={ICONS[kind]} size={size} />;
 }
 
@@ -31,10 +32,14 @@ export function SunGlyph({ size = 20 }: { size?: number }) {
   return <Icon name="sun" size={size} />;
 }
 
-export function BackLink({ href, label }: { href: string; label: string }) {
-  return <Link href={href} aria-label={label} className="grid h-11 w-11 shrink-0 place-items-center rounded-full border border-border bg-surface transition hover:bg-surface-muted" data-evening-back>
-    <Icon name="caret-left" size={16} className="rtl:rotate-180" />
-  </Link>;
+const TABS = [["evening", "/journal"], ["notebook", "/journal/carnet"], ["year", "/journal/annee"]] as const;
+
+/** The three pages of the journal. */
+export function JournalTabs({ current }: { current: (typeof TABS)[number][0] }) {
+  const { t } = useLanguage();
+  return <nav aria-label={t("evening.tabs.label")} className="grid grid-cols-3 gap-1 rounded-2xl border border-border bg-surface p-1" data-evening-tabs>
+    {TABS.map(([key, href]) => <Link key={key} href={href} aria-current={key === current ? "page" : undefined} className="grid min-h-11 place-items-center truncate rounded-xl text-sm font-semibold text-foreground-muted transition-colors aria-[current]:bg-foreground aria-[current]:text-background" data-evening-tab={key}>{t(`evening.tabs.${key}`)}</Link>)}
+  </nav>;
 }
 
 /** The label and value of one module's figure, written for the person. */
@@ -62,9 +67,12 @@ export function useFactText() {
 }
 
 const noop = () => () => {};
-/** "21:34" in the phone's own time zone; empty until the page runs on the phone. */
-export function useClock(iso: string | null) {
-  return useSyncExternalStore(noop, () => (iso ? new Date(iso).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }) : ""), () => "");
+/** "21:34" in the phone's own time zone: only for what is drawn once the page runs on the phone. */
+export const clockOf = (iso: string) => new Date(iso).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+
+/** The hour and minutes on the phone, 21.5 for half past nine (null on the server, so the first render matches). */
+export function useNow() {
+  return useSyncExternalStore(noop, () => { const now = new Date(); return now.getHours() + now.getMinutes() / 60; }, () => null);
 }
 
 /** The hour on the phone (null on the server, so the first render matches). */

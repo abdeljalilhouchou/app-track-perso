@@ -21,25 +21,33 @@ export function notesKey(raw: string | undefined = process.env.NOTES_ENCRYPTION_
 }
 
 /** Ties the text to its note and its owner: copied to another row, it can no longer be opened. */
-const boundTo = (userId: string, noteId: string) => Buffer.from(`${userId}:${noteId}`.toLowerCase());
+const boundTo = (userId: string, noteId: string) => `${userId}:${noteId}`;
 
-export function encryptNote(content: NoteContent, userId: string, noteId: string, key: Buffer): string {
+/** Encrypts a value for one place only (`boundTo`): it can be opened nowhere else. Also used by the journal. */
+export function encryptJson(value: unknown, boundTo: string, key: Buffer): string {
   const iv = randomBytes(12);
   const cipher = createCipheriv("aes-256-gcm", key, iv);
-  cipher.setAAD(boundTo(userId, noteId));
-  const { title, body, tags, items } = content;
-  const data = Buffer.concat([cipher.update(JSON.stringify({ title, body, tags, items }), "utf8"), cipher.final()]);
+  cipher.setAAD(Buffer.from(boundTo.toLowerCase()));
+  const data = Buffer.concat([cipher.update(JSON.stringify(value), "utf8"), cipher.final()]);
   return [VERSION, iv.toString("base64url"), cipher.getAuthTag().toString("base64url"), data.toString("base64url")].join(".");
 }
 
-/** Throws when the key is wrong or the text was changed. */
-export function decryptNote(secret: string, userId: string, noteId: string, key: Buffer): NoteContent {
+/** Throws when the key or the place is wrong, or the text was changed. */
+export function decryptJson(secret: string, boundTo: string, key: Buffer): unknown {
   const [version, iv, tag, data] = secret.split(".");
-  if (version !== VERSION || !iv || !tag || !data) throw new Error("unknown note format");
+  if (version !== VERSION || !iv || !tag || !data) throw new Error("unknown encrypted format");
   const decipher = createDecipheriv("aes-256-gcm", key, Buffer.from(iv, "base64url"), { authTagLength: 16 });
-  decipher.setAAD(boundTo(userId, noteId));
+  decipher.setAAD(Buffer.from(boundTo.toLowerCase()));
   decipher.setAuthTag(Buffer.from(tag, "base64url"));
   return JSON.parse(Buffer.concat([decipher.update(Buffer.from(data, "base64url")), decipher.final()]).toString("utf8"));
+}
+
+export function encryptNote({ title, body, tags, items }: NoteContent, userId: string, noteId: string, key: Buffer): string {
+  return encryptJson({ title, body, tags, items }, boundTo(userId, noteId), key);
+}
+
+export function decryptNote(secret: string, userId: string, noteId: string, key: Buffer): NoteContent {
+  return decryptJson(secret, boundTo(userId, noteId), key) as NoteContent;
 }
 
 /** The columns to write for this content. Without a key they stay readable, as before migration 0040. */

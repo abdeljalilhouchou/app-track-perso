@@ -306,7 +306,12 @@ if (eveningMode) {
     { entry_date: day(2), rating: 3, prompt: "good", body: "Journée longue, mais j’ai appelé ma mère.", intention: "", intention_done: false, facts: { spent: { amount: 420, currency: "MAD", categories: ["groceries"], at: null }, water: { ml: 1200, goal: 2000 } } },
     ...Array.from({ length: 36 }, (_, i) => i + 4).map((offset) => ({ entry_date: day(offset), rating: [4, 5, 3, 4, 2, 4, 5, 3, 4][offset % 9], prompt: "good", body: offset % 4 === 0 ? "" : bodies[offset % bodies.length], intention: "", intention_done: true, facts: offset % 3 === 0 ? sport : {} })),
     { entry_date: yearAgo, rating: 5, prompt: "good", body: "Première séance à la salle. J’avais peur d’y aller, finalement j’ai adoré.", intention: "", intention_done: true, facts: sport },
-  ].map((entry) => ({ user_id: uid, created_at: `${entry.entry_date}T21:30:00Z`, updated_at: `${entry.entry_date}T21:30:00Z`, ...entry }));
+  ].map((entry, index) => ({ user_id: uid, created_at: `${entry.entry_date}T21:30:00Z`, updated_at: `${entry.entry_date}T21:30:00Z`, moments: [], starred: index === 1, closed: true, secret: null, ...entry }));
+  tables.evening_entries[0].moments = [{ id: "m-1", at: `${day(1)}T10:10:00Z`, text: "Café avec les collègues avant la réunion" }, { id: "m-2", at: `${day(1)}T16:35:00Z`, text: "5 km sous la pluie" }];
+  tables.sleep_logs = Array.from({ length: 20 }, (_, i) => ({ id: `c7c7c7c7-0000-4000-8000-${String(i).padStart(12, "0")}`, user_id: uid, wake_date: day(i + 1), bedtime: "23:30", wake_time: "07:00", duration_minutes: i % 3 ? 450 : 350, quality: 4, tags: [], created_at: user.created_at, updated_at: user.created_at }));
+  // Encrypted as in production, except one page from before migration 0044, still readable.
+  const { sealPage } = sourceLoader()("src/lib/evening-crypto.ts");
+  tables.evening_entries.forEach((entry, index) => { if (index !== 2) Object.assign(entry, sealPage(entry, uid, entry.entry_date, Buffer.alloc(32, 7))); });
 }
 let fixtureState = "normal";
 const mock = http.createServer((request, response) => {
@@ -334,8 +339,24 @@ const mock = http.createServer((request, response) => {
   if (url.pathname.startsWith("/api/v2/product/")) { const known = url.pathname.includes("3017620422003"); response.end(JSON.stringify(known ? { status: 1, product: { code: "3017620422003", product_name: "Pâte à tartiner QA", brands: "QA Foods", serving_quantity: 15, nutriments: { "energy-kcal_100g": 539, proteins_100g: 6.3, carbohydrates_100g: 57.5, fat_100g: 30.9, sugars_100g: 56.3, fiber_100g: 0, sodium_100g: 0.04 } } } : { status: 0 })); return; }
   // The reset-email request succeeds so the confirmation screen can be checked; nothing is stored.
   if (url.pathname === "/auth/v1/recover" && request.method === "POST") { response.end("{}"); return; }
+  // The journal's pages are stored for real: a page is read again after each save.
+  if (eveningMode && url.pathname === "/rest/v1/evening_entries" && ["POST", "PATCH"].includes(request.method)) {
+    const chunks = [];
+    request.on("data", (chunk) => chunks.push(chunk));
+    request.on("end", () => {
+      const body = JSON.parse(Buffer.concat(chunks).toString("utf8"));
+      if (request.method === "POST") {
+        tables.evening_entries.unshift({ intention_done: false, facts: {}, starred: false, closed: true, secret: null, created_at: new Date().toISOString(), ...body });
+        response.writeHead(201); response.end(); return;
+      }
+      const found = tables.evening_entries.filter((row) => [...url.searchParams].every(([key, filter]) => !filter.startsWith("eq.") || String(row[key]) === filter.slice(3)));
+      found.forEach((row) => Object.assign(row, body));
+      response.end(JSON.stringify(found.map(({ entry_date }) => ({ entry_date }))));
+    });
+    return;
+  }
   // The Budget campaign saves movements and settings: answered with a new id, nothing is stored.
-  if ((budgetMode && request.method === "POST" && /^\/rest\/v1\/budget_[a-z_]+$/.test(url.pathname)) || (notesMode && request.method === "POST" && /^\/rest\/v1\/notes(_settings)?$/.test(url.pathname)) || (eveningMode && request.method === "POST" && /^\/rest\/v1\/evening_(entries|settings)$/.test(url.pathname))) {
+  if ((budgetMode && request.method === "POST" && /^\/rest\/v1\/budget_[a-z_]+$/.test(url.pathname)) || (notesMode && request.method === "POST" && /^\/rest\/v1\/notes(_settings)?$/.test(url.pathname)) || (eveningMode && request.method === "POST" && /^\/rest\/v1\/evening_settings$/.test(url.pathname))) {
     if (notesMode && url.pathname === "/rest/v1/notes") {
       const chunks = [];
       request.on("data", (chunk) => chunks.push(chunk));
@@ -347,7 +368,7 @@ const mock = http.createServer((request, response) => {
     return;
   }
   // Editing or deleting a movement and reordering cards: answered with the row asked for, nothing is stored.
-  if (((budgetMode && /^\/rest\/v1\/budget_[a-z_]+$/.test(url.pathname)) || (notesMode && /^\/rest\/v1\/notes(_settings)?$/.test(url.pathname)) || (eveningMode && /^\/rest\/v1\/evening_(entries|settings)$/.test(url.pathname))) && (request.method === "PATCH" || request.method === "DELETE")) {
+  if (((budgetMode && /^\/rest\/v1\/budget_[a-z_]+$/.test(url.pathname)) || (notesMode && /^\/rest\/v1\/notes(_settings)?$/.test(url.pathname)) || (eveningMode && /^\/rest\/v1\/evening_settings$/.test(url.pathname))) && (request.method === "PATCH" || request.method === "DELETE")) {
     request.resume();
     const id = url.searchParams.get("id")?.replace(/^eq\./, "") ?? null;
     response.end(JSON.stringify(id ? [{ id }] : []));
@@ -410,7 +431,7 @@ const output = path.resolve(".next/qa");
 const designSystem = process.argv.includes("--design-system");
 await mkdir(output, { recursive: true });
 const browserProfile = await mkdtemp(path.join(output, "edge-"));
-const env = { ...process.env, NOTES_ENCRYPTION_KEY: notesMode ? Buffer.alloc(32, 7).toString("base64") : "", NEXT_PUBLIC_SUPABASE_URL: `http://127.0.0.1:${mockPort}`, NEXT_PUBLIC_SUPABASE_ANON_KEY: "local-fixture-key", CALISTHENICS_SCHEMA_READY: sportModules ? "true" : "false", RUNNING_SCHEMA_READY: sportModules ? "true" : "false", NEXT_PUBLIC_PERFORMANCE_DEBUG: "true", PERFORMANCE_DEBUG: "true", OPENFOODFACTS_BASE_URL: `http://127.0.0.1:${mockPort}`, ...(analyticsMode ? { NEXT_PUBLIC_POSTHOG_KEY: "phc_qa_fixture", NEXT_PUBLIC_POSTHOG_HOST: `http://127.0.0.1:${mockPort}` } : { NEXT_PUBLIC_POSTHOG_KEY: "" }) };
+const env = { ...process.env, NOTES_ENCRYPTION_KEY: notesMode || eveningMode ? Buffer.alloc(32, 7).toString("base64") : "", NEXT_PUBLIC_SUPABASE_URL: `http://127.0.0.1:${mockPort}`, NEXT_PUBLIC_SUPABASE_ANON_KEY: "local-fixture-key", CALISTHENICS_SCHEMA_READY: sportModules ? "true" : "false", RUNNING_SCHEMA_READY: sportModules ? "true" : "false", NEXT_PUBLIC_PERFORMANCE_DEBUG: "true", PERFORMANCE_DEBUG: "true", OPENFOODFACTS_BASE_URL: `http://127.0.0.1:${mockPort}`, ...(analyticsMode ? { NEXT_PUBLIC_POSTHOG_KEY: "phc_qa_fixture", NEXT_PUBLIC_POSTHOG_HOST: `http://127.0.0.1:${mockPort}` } : { NEXT_PUBLIC_POSTHOG_KEY: "" }) };
 if (designSystem) env.SPORT_UI_PREVIEW = "true";
 let appLog = "";
 const log = (data) => { appLog = (appLog + data).slice(-150000); };

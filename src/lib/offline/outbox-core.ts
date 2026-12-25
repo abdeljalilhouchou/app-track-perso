@@ -20,6 +20,8 @@ export type OutboxEntry =
   | { id: string; at: number; kind: "note"; input: Record<string, unknown> & { id: string; note_date: string } }
   /** A day closed in the journal: one entry per day, the last version wins. */
   | { id: string; at: number; kind: "evening"; input: Record<string, unknown> & { entry_date: string } }
+  /** A line noted during the day in the journal: its id comes from the phone, so sending it twice keeps one. */
+  | { id: string; at: number; kind: "moment"; date: string; moment: { id: string; at: string; text: string } }
   /** A strength session finished at the gym without network; the server ignores a second copy. */
   | { id: string; at: number; kind: "strength"; input: StrengthPayload };
 
@@ -58,6 +60,7 @@ export function addEntry(list: readonly OutboxEntry[], entry: NewEntry, id: stri
     const same = next.findIndex((e) => e.kind === "evening" && e.input.entry_date === entry.input.entry_date);
     if (same >= 0) next.splice(same, 1);
   }
+  if (entry.kind === "moment" && next.some((e) => e.kind === "moment" && e.moment.id === entry.moment.id)) return next;
   next.push({ ...entry, id, at } as OutboxEntry);
   return next.slice(-MAX_ENTRIES);
 }
@@ -79,6 +82,11 @@ export function pendingEvening(list: readonly OutboxEntry[], date: string) {
   return list.filter((e): e is Extract<OutboxEntry, { kind: "evening" }> => e.kind === "evening" && e.input.entry_date === date).map((e) => e.input).pop() ?? null;
 }
 
+/** The moments of a day still on the phone. */
+export function pendingMoments(list: readonly OutboxEntry[], date: string) {
+  return list.filter((e): e is Extract<OutboxEntry, { kind: "moment" }> => e.kind === "moment" && e.date === date).map((e) => e.moment);
+}
+
 /** Only well-formed entries survive a read from storage. */
 export function parseOutbox(raw: unknown): OutboxEntry[] {
   if (!Array.isArray(raw)) return [];
@@ -91,6 +99,7 @@ export function parseOutbox(raw: unknown): OutboxEntry[] {
     if (e.kind === "sleep") return !!e.input && date(e.input.wakeDate);
     if (e.kind === "note") return !!e.input && typeof e.input === "object" && typeof e.input.id === "string" && date(e.input.note_date);
     if (e.kind === "evening") return !!e.input && typeof e.input === "object" && date(e.input.entry_date);
+    if (e.kind === "moment") return date(e.date) && !!e.moment && typeof e.moment === "object" && [e.moment.id, e.moment.at, e.moment.text].every((v) => typeof v === "string");
     if (e.kind === "strength") return !!e.input && typeof e.input === "object" && date(e.input.date) && Array.isArray(e.input.exercises);
     return false;
   });

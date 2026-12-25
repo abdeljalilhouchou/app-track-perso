@@ -10,6 +10,8 @@ import { isLanguage } from "@/lib/language";
 import { BUDGET_KINDS, DEFAULT_SETTINGS, EVENING_KINDS, dueKinds, kindsOfModules, localNow, messageFor, parseSettings, STREAK_MIN, type DayFacts, type NotifyKind } from "@/lib/notifications";
 import { parseModulesOff } from "@/lib/modules";
 import { notesKey, openNote, sealNote } from "@/lib/notes-crypto";
+import { openPage, sealPage } from "@/lib/evening-crypto";
+import { toEntry } from "@/lib/evening";
 import type { Json } from "@/types/database";
 import { pushReady, sendPush } from "@/lib/push";
 import { formatMoney, sanitizeSettings, toAccount, toMovement } from "@/lib/budget";
@@ -143,13 +145,15 @@ async function factsFor(supabase: Admin, userId: string, date: string, kinds: No
     facts.water = { ml: (water?.ml ?? 0) + (drinks ?? []).reduce((sum, d) => sum + d.quantity_grams, 0), goal: waterGoal };
   }
   if (kinds.includes("evening")) {
-    const { data, error } = await supabase.from("evening_entries").select("entry_date").eq("user_id", userId).eq("entry_date", date).limit(1);
+    // All columns: "closed" does not exist before migration 0044. A day with only moments is still open.
+    const { data, error } = await supabase.from("evening_entries").select("*").eq("user_id", userId).eq("entry_date", date).limit(1);
     // No journal table yet: say nothing rather than nag.
-    facts.eveningWritten = !!error || !!data?.length;
+    facts.eveningWritten = !!error || !!data?.some((row) => row.closed !== false);
   }
   if (kinds.includes("intention")) {
-    const { data } = await supabase.from("evening_entries").select("intention, intention_done").eq("user_id", userId).eq("entry_date", addDays(date, -1)).maybeSingle();
-    facts.intention = data && data.intention && !data.intention_done ? data.intention : null;
+    const { data } = await supabase.from("evening_entries").select("*").eq("user_id", userId).eq("entry_date", addDays(date, -1)).maybeSingle();
+    // Unreadable without the right key: no reminder.
+    try { facts.intention = data && !data.intention_done ? openPage(data, notesKey()).intention || null : null; } catch { facts.intention = null; }
   }
   return facts;
 }
@@ -200,6 +204,22 @@ async function encryptOldNotes(supabase: Admin): Promise<number> {
     const sealed = sealNote({ title: row.title, body: row.body, tags: row.tags, items: Array.isArray(row.items) ? row.items : [] }, row.user_id, row.id, key);
     const { data: changed } = await supabase.from("notes").update({ ...sealed, items: sealed.items as Json })
       .eq("id", row.id).eq("updated_at", row.updated_at).is("secret", null).select("id");
+    if (changed?.length) done += 1;
+  }
+  return done;
+}
+
+/** The same for the journal's pages written before migration 0044. */
+async function encryptOldPages(supabase: Admin): Promise<number> {
+  const key = notesKey();
+  if (!key) return 0;
+  const { data: rows, error } = await supabase.from("evening_entries").select("*").is("secret", null).limit(100);
+  if (error || !rows?.length) return 0;
+  let done = 0;
+  for (const row of rows) {
+    const { moments, ...sealed } = sealPage(toEntry(row), row.user_id, row.entry_date, key);
+    const { data: changed } = await supabase.from("evening_entries").update({ ...sealed, moments: moments as Json })
+      .eq("user_id", row.user_id).eq("entry_date", row.entry_date).eq("updated_at", row.updated_at).is("secret", null).select("entry_date");
     if (changed?.length) done += 1;
   }
   return done;
@@ -262,6 +282,7 @@ export async function GET(request: NextRequest) {
   let incomesAdded = 0;
   try { incomesAdded = await addAutoIncomes(createAdminClient(), new Date()); } catch {}
   try { await encryptOldNotes(createAdminClient()); } catch { console.error("[notes] old notes not encrypted: check NOTES_ENCRYPTION_KEY"); }
+  try { await encryptOldPages(createAdminClient()); } catch { console.error("[journal] old pages not encrypted: check NOTES_ENCRYPTION_KEY"); }
   if (!pushReady()) return NextResponse.json({ error: "push is not configured" }, { status: 500 });
 
   // Missing column (migration 0035 not run yet): no reminders, the rest goes on.

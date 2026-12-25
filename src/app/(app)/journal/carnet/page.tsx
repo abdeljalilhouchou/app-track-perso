@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { getT } from "@/lib/i18n/get-dictionary";
-import { eveningAccess, loadEntries, localDay } from "@/lib/evening-data";
+import { eveningAccess, JournalLocked, loadEntries, localDay } from "@/lib/evening-data";
+import { isDay } from "@/lib/evening";
 import { EveningNotebook } from "@/components/evening/evening-notebook";
 import { EveningSchema } from "../schema";
 
@@ -9,12 +10,14 @@ export default async function JournalNotebookPage({ searchParams }: { searchPara
   if (access.state === "schema") return <EveningSchema title={t("evening.notebook.title")} text={t("evening.schema")} />;
   if (access.state === "off") redirect("/profil/modules");
   const today = await localDay(access.supabase, access.userId);
-  const asked = typeof params.mois === "string" && /^\d{4}-(0[1-9]|1[0-2])$/.test(params.mois) ? params.mois : null;
+  // From the year: a word to look for, or the page of a day.
+  const query = typeof params.q === "string" ? params.q.slice(0, 60) : "";
+  const day = isDay(params.jour) ? params.jour : null;
   let entries;
   try {
     entries = await loadEntries(access.supabase, access.userId);
-  } catch {
-    return <EveningSchema title={t("evening.notebook.title")} text={t("evening.schema")} />;
+  } catch (error) {
+    return <EveningSchema title={t("evening.notebook.title")} text={t(error instanceof JournalLocked ? "evening.locked" : "evening.schema")} />;
   }
-  return <EveningNotebook month={asked ?? today.slice(0, 7)} today={today} entries={entries} />;
+  return <EveningNotebook key={`${query}|${day}`} today={today} entries={entries} query={query} day={day} />;
 }

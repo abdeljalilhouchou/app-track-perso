@@ -1,118 +1,134 @@
 "use client";
 
-import type { CSSProperties } from "react";
+import { Fragment, useEffect, useState, type CSSProperties } from "react";
 import Link from "next/link";
 import { useLanguage } from "@/components/language-provider";
-import { addDays, isEditable, monthGrid, shiftMonth, sportEffect, yearAgo, type EveningEntry, type FactKind } from "@/lib/evening";
-import { BackLink, Face, ratingStyle, RATING_COLORS, useFactText, useLongDay } from "@/components/evening/evening-ui";
+import { useToast } from "@/components/toast/toast-provider";
+import { setPageStarred } from "@/lib/actions/evening";
+import { addDays, EDIT_DAYS, FACT_KINDS, filterPages, isEditable, markParts, yearAgo, type EveningEntry } from "@/lib/evening";
+import { clockOf, Face, JournalTabs, ratingStyle, useFactText, useLongDay, useNow } from "@/components/evening/evening-ui";
 import { Icon } from "@/components/ui/icon";
 
-const CHIPS: FactKind[] = ["sport", "spent", "habits", "water"];
+/** Pages drawn at first, then added each time more are asked for. */
+const STEP = 30;
 
-function Chevron({ back = false }: { back?: boolean }) {
-  return <Icon name={back ? "caret-left" : "caret-right"} size={16} className="rtl:rotate-180" />;
+function Marked({ text, query }: { text: string; query: string }) {
+  if (!query.trim()) return text;
+  return markParts(text, query.trim()).map((part, i) => part.hit ? <mark key={i} className="ev-mark">{part.text}</mark> : part.text);
 }
 
-export function RatingLegend() {
-  const { t } = useLanguage();
-  return <div className="flex flex-wrap gap-x-3 gap-y-1 text-[11.5px] text-foreground-muted">
-    {[5, 4, 3, 2, 1].map((value) => <span key={value} className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-[3px]" style={{ background: RATING_COLORS[value] }} />{t(`evening.rating.labels.${value}`)}</span>)}
+function DateTile({ day, rating }: { day: string; rating?: number | null }) {
+  const longDay = useLongDay();
+  return <div className={`ev-date ${rating === undefined ? "is-empty" : rating ? "is-rated" : ""}`} style={ratingStyle(rating ?? null)} aria-hidden>
+    <b>{Number(day.slice(8))}</b><span>{longDay(day, { weekday: "short" })}</span>
   </div>;
 }
 
-function EntryCard({ entry, today, index }: { entry: EveningEntry; today: string; index: number }) {
+function Page({ entry, today, open, query, onOpen, onStar }: { entry: EveningEntry; today: string; open: boolean; query: string; onOpen: () => void; onStar: () => void }) {
   const { t } = useLanguage();
   const n = (key: string, vars?: Record<string, string | number>) => t(`evening.notebook.${key}`, vars);
   const longDay = useLongDay();
   const fact = useFactText();
-  const chips = CHIPS.filter((kind) => entry.facts[kind]);
-  return <article id={`soir-${entry.entry_date}`} className="ev-card ev-in space-y-2.5 !p-4" style={{ ["--i" as string]: index } as CSSProperties} data-evening-entry={entry.entry_date}>
-    <div className="flex items-center justify-between gap-2">
-      <h3 className="text-sm font-extrabold first-letter:uppercase">{longDay(entry.entry_date, { weekday: "long", day: "numeric", month: "short" })}</h3>
-      {entry.rating && <span className="flex items-center gap-1 rounded-full py-1 pe-2.5 ps-1.5 text-xs font-extrabold text-[#16161f]" style={{ background: RATING_COLORS[entry.rating] }}><Face rating={entry.rating} size={16} />{t(`evening.rating.labels.${entry.rating}`)}</span>}
+  // The hours are the phone's: shown once the page runs on it.
+  const onPhone = useNow() !== null;
+  const wide = open || !!query.trim();
+  const count = entry.moments.length;
+  const facts = FACT_KINDS.filter((kind) => kind !== "mood" && entry.facts[kind]).map((kind) => { const { label, value } = fact(kind, entry.facts); return `${label} ${value}`; });
+  return <article id={`soir-${entry.entry_date}`} className="ev-page" data-evening-entry={entry.entry_date}>
+    <DateTile day={entry.entry_date} rating={entry.rating} />
+    <div className="min-w-0">
+      <h3 className="sr-only">{longDay(entry.entry_date)}</h3>
+      <button type="button" onClick={onOpen} aria-expanded={wide} className="relative block w-full text-start leading-normal after:absolute after:inset-x-0 after:-inset-y-2.5" data-evening-open-page>
+        <span className={`whitespace-pre-line [overflow-wrap:anywhere] ${wide ? "block" : "line-clamp-3"} ${entry.body ? "" : "text-foreground-muted"}`} dir="auto">{entry.body ? <Marked text={wide ? entry.body : entry.body.replace(/\n{2,}/g, "\n")} query={query} /> : n(entry.closed ? "noText" : "notClosed")}</span>
+      </button>
+      {wide && <div className="mt-2.5 space-y-2 text-sm" data-evening-page-detail>
+        {entry.moments.map((moment) => <p key={moment.id} className="flex gap-2.5"><time className="shrink-0 font-semibold tabular-nums ev-accent" dir="ltr">{onPhone ? clockOf(moment.at) : ""}</time><span className="min-w-0 [overflow-wrap:anywhere]" dir="auto"><Marked text={moment.text} query={query} /></span></p>)}
+        {entry.intention && <p className="text-foreground-muted [overflow-wrap:anywhere]" dir="auto">{n("intention", { text: entry.intention })}</p>}
+        {facts.length > 0 && <p className="text-foreground-muted" dir="auto">{facts.join(" · ")}</p>}
+        {isEditable(entry.entry_date, today) && <Link href={`/journal?jour=${entry.entry_date}`} className="inline-flex min-h-11 items-center font-semibold ev-accent">{n(entry.closed ? "edit" : "finish")}</Link>}
+      </div>}
+      <div className="mt-0.5 flex items-center justify-between gap-2 text-sm text-foreground-muted">
+        <span>{[entry.rating ? t(`evening.rating.labels.${entry.rating}`) : entry.closed ? n("noRating") : null, count ? n(count === 1 ? "momentsOne" : "moments", { count }) : null].filter(Boolean).join(", ")}</span>
+        <button type="button" onClick={onStar} aria-pressed={entry.starred} aria-label={`${n("star")}, ${longDay(entry.entry_date)}`} className={`-me-2.5 grid h-11 w-11 shrink-0 place-items-center rounded-xl ${entry.starred ? "ev-star-on" : ""}`} data-evening-star={entry.entry_date}><Icon name={entry.starred ? "star-fill" : "star"} size={20} /></button>
+      </div>
     </div>
-    {entry.body && <p className="whitespace-pre-line text-[15px] leading-relaxed" dir="auto">« {entry.body} »</p>}
-    {entry.intention && <p className="text-[13px] text-foreground-muted" dir="auto">{n("intention", { text: entry.intention })}</p>}
-    <div className="flex flex-wrap gap-1.5 text-xs">
-      {chips.map((kind) => { const text = fact(kind, entry.facts); return <span key={kind} className={`ev-pill ev-k-${kind} !py-1 !text-xs !font-bold`} dir="auto">{kind === "sport" || kind === "spent" ? `${text.label} · ${text.value}` : `${text.label} ${text.value}`}</span>; })}
-      {!entry.facts.sport && <span className="rounded-full bg-[var(--ev-field)] px-2.5 py-1 font-semibold text-foreground-muted">{n("noSport")}</span>}
-    </div>
-    {isEditable(entry.entry_date, today) && <Link href={`/journal?jour=${entry.entry_date}`} className="inline-flex min-h-9 items-center text-[13px] font-bold ev-accent">{n("open")}</Link>}
   </article>;
 }
 
-/** The notebook: the month in colours, the evenings one by one, forgotten ones still open, one year ago. */
-export function EveningNotebook({ month, today, entries }: { month: string; today: string; entries: EveningEntry[] }) {
-  const { t, language } = useLanguage();
+/** The notebook: every page, newest first, found again by a word, a face or the star; forgotten evenings still open; one year ago. */
+export function EveningNotebook({ today, entries, query: asked, day }: { today: string; entries: EveningEntry[]; query: string; day: string | null }) {
+  const { t } = useLanguage();
   const n = (key: string, vars?: Record<string, string | number>) => t(`evening.notebook.${key}`, vars);
   const longDay = useLongDay();
-  const byDay = new Map(entries.map((entry) => [entry.entry_date, entry]));
-  const grid = monthGrid(month);
-  const inMonth = entries.filter((entry) => entry.entry_date.startsWith(month));
-  const locale = language === "ar" ? "ar-MA" : language === "en" ? "en-GB" : "fr-FR";
-  const monthName = new Intl.DateTimeFormat(locale, { month: "long", year: "numeric", numberingSystem: "latn" }).format(new Date(`${month}-15T12:00:00`));
-  const weekdays = Array.from({ length: 7 }, (_, i) => new Intl.DateTimeFormat(locale, { weekday: "narrow" }).format(new Date(Date.UTC(2024, 0, 1 + i, 12))));
-  const forgotten = Array.from({ length: 7 }, (_, i) => addDays(today, -(i + 1))).filter((day) => day.startsWith(month) && !byDay.has(day));
-  const memory = month === today.slice(0, 7) ? byDay.get(yearAgo(today)) : undefined;
-  const effect = sportEffect(entries.slice(0, 120));
-  const isCurrent = month >= today.slice(0, 7);
+  const toast = useToast();
+  const [query, setQuery] = useState(asked);
+  const [rating, setRating] = useState(0);
+  const [starred, setStarred] = useState(false);
+  const [open, setOpen] = useState<string | null>(day);
+  const [stars, setStars] = useState<Record<string, boolean>>({});
+  const [limit, setLimit] = useState(() => Math.max(STEP, entries.findIndex((entry) => entry.entry_date === day) + 5));
 
-  return <div className="mx-auto max-w-xl space-y-4" data-evening-notebook={month}>
-    <div className="flex items-center gap-3">
-      <BackLink href="/journal" label={t("evening.title")} />
-      <div className="min-w-0 flex-1">
-        <h1 className="text-[26px] font-black leading-tight tracking-tight">{n("title")}</h1>
-        <p className="text-[13px] text-foreground-muted">{n("subtitle")}</p>
-      </div>
+  useEffect(() => { if (day) document.getElementById(`soir-${day}`)?.scrollIntoView({ block: "center" }); }, [day]);
+
+  const all = entries.map((entry) => entry.entry_date in stars ? { ...entry, starred: stars[entry.entry_date] } : entry);
+  const plain = !query.trim() && !rating && !starred;
+  const pages = filterPages(all, { query: query.trim(), rating, starred });
+  const known = new Set(entries.map((entry) => entry.entry_date));
+  const first = entries.at(-1)?.entry_date ?? today;
+  // Evenings forgotten since the first page, while they can still be written.
+  const forgotten = plain ? Array.from({ length: EDIT_DAYS }, (_, i) => addDays(today, -(i + 1))).filter((date) => date > first && !known.has(date)) : [];
+  const rows: { date: string; entry?: EveningEntry }[] = [...pages.slice(0, limit).map((entry) => ({ date: entry.entry_date, entry })), ...forgotten.map((date) => ({ date }))]
+    .sort((a, b) => b.date.localeCompare(a.date));
+  const memory = plain ? entries.find((entry) => entry.entry_date === yearAgo(today) && entry.closed) : undefined;
+
+  const star = (entry: EveningEntry) => {
+    const next = !entry.starred;
+    setStars((now) => ({ ...now, [entry.entry_date]: next }));
+    const undo = () => { setStars((now) => ({ ...now, [entry.entry_date]: !next })); toast.error(t("evening.error")); };
+    void setPageStarred(entry.entry_date, next).then((result) => { if (result.error) undo(); }, undo);
+  };
+
+  return <div className="mx-auto max-w-xl" data-evening-notebook>
+    <JournalTabs current="notebook" />
+    <div className="mt-5 flex items-baseline justify-between gap-3">
+      <h1 className="text-[27px] font-extrabold leading-tight tracking-tight">{n("title")}</h1>
+      <p className="text-sm text-foreground-muted" data-evening-count={entries.length}>{entries.length === 1 ? n("countOne") : n("count", { count: entries.length })}</p>
     </div>
 
-    <section className="ev-card space-y-3 !p-4" aria-label={monthName}>
-      <div className="flex items-center gap-2">
-        <Link href={`/journal/carnet?mois=${shiftMonth(month, -1)}`} aria-label={n("previous")} className="grid h-11 w-11 place-items-center rounded-full bg-[var(--ev-field)]" data-evening-month-prev><Chevron back /></Link>
-        <div className="min-w-0 flex-1 text-center">
-          <h2 className="text-[15px] font-extrabold first-letter:uppercase">{monthName}</h2>
-          <p className="text-xs font-bold ev-accent" data-evening-month-count={inMonth.length}>{inMonth.length === 1 ? n("writtenOne") : n("written", { count: inMonth.length })}</p>
-        </div>
-        {isCurrent ? <span className="h-11 w-11" /> : <Link href={`/journal/carnet?mois=${shiftMonth(month, 1)}`} aria-label={n("next")} className="grid h-11 w-11 place-items-center rounded-full bg-[var(--ev-field)]"><Chevron /></Link>}
+    {entries.length > 0 && <>
+      <div className="relative mt-4">
+        <Icon name="magnifying-glass" size={18} className="pointer-events-none absolute start-4 top-[15px] text-foreground-muted" />
+        <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} maxLength={60} placeholder={n("search")} aria-label={n("search")} dir={query ? "auto" : undefined} className="ev-field !ps-11" data-evening-search />
       </div>
-      <div className="grid grid-cols-7 gap-1.5 text-center text-[11px] font-bold text-foreground-muted" aria-hidden>{weekdays.map((day, i) => <span key={i}>{day}</span>)}</div>
-      <div className="grid grid-cols-7 gap-1.5" data-evening-month-grid>
-        {Array.from({ length: grid.blanks }, (_, i) => <span key={`b${i}`} />)}
-        {grid.days.map((day) => {
-          const entry = byDay.get(day);
-          const className = `ev-day ${entry?.rating ? "is-rated" : ""} ${day === today ? "is-today" : ""} ${entry && !entry.rating ? "!bg-[var(--ev-soft)] !text-foreground" : ""}`;
-          const label = `${longDay(day)}${entry?.rating ? ` · ${t(`evening.rating.labels.${entry.rating}`)}` : ""}`;
-          const number = Number(day.slice(8));
-          if (entry) return <a key={day} href={`#soir-${day}`} className={className} style={ratingStyle(entry.rating)} aria-label={label} data-evening-cell={day}>{number}</a>;
-          if (isEditable(day, today)) return <Link key={day} href={`/journal?jour=${day}`} className={className} aria-label={label} data-evening-cell={day}>{number}</Link>;
-          return <span key={day} className={`${className} ${day > today ? "opacity-40" : ""}`} aria-label={label}>{number}</span>;
-        })}
+      <div className="mt-2.5 grid grid-cols-6 gap-2" role="group" aria-label={n("filter")}>
+        {[1, 2, 3, 4, 5].map((value) => <button key={value} type="button" aria-pressed={rating === value} aria-label={t(`evening.rating.labels.${value}`)} onClick={() => setRating(rating === value ? 0 : value)} className="ev-face !h-11 !rounded-[14px]" style={ratingStyle(value)} data-evening-filter={value}><Face rating={value} size={24} /></button>)}
+        <button type="button" aria-pressed={starred} aria-label={n("starred")} onClick={() => setStarred(!starred)} className="ev-face !h-11 !rounded-[14px]" style={{ "--r": "var(--ev-star)" } as CSSProperties} data-evening-filter="starred"><Icon name={starred ? "star-fill" : "star"} size={22} /></button>
       </div>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <RatingLegend />
-        <Link href={`/journal/annee?an=${month.slice(0, 4)}`} className="text-[13px] font-bold ev-accent" data-evening-year-link>{n("year")}</Link>
-      </div>
-    </section>
+    </>}
 
-    {memory && <section className="ev-card !p-4" style={{ background: "linear-gradient(135deg, color-mix(in srgb, #818cf8 14%, var(--ev-card)), color-mix(in srgb, #f472b6 10%, var(--ev-card)))" }} data-evening-year-ago>
-      <p className="text-[11px] font-extrabold uppercase tracking-[.1em] ev-accent">{n("yearAgo")}</p>
-      <p className="mt-1.5 text-[15px] leading-relaxed" dir="auto">« {memory.body || t(`evening.rating.labels.${memory.rating ?? 3}`)} »</p>
+    {memory && <section className="ev-ago" data-evening-year-ago>
+      <p className="text-sm font-semibold text-[#dbe6f6]">{n("yearAgo")}</p>
+      <p className="mt-1 whitespace-pre-line leading-relaxed [overflow-wrap:anywhere]" dir="auto">{memory.body || t(`evening.rating.labels.${memory.rating ?? 3}`)}</p>
     </section>}
 
-    {forgotten.map((day) => <div key={day} className="flex items-center gap-3 rounded-[22px] border border-dashed border-[var(--ev-line)] bg-[var(--ev-card)] p-4" data-evening-forgotten={day}>
-      <div className="min-w-0 flex-1">
-        <p className="text-sm font-extrabold first-letter:uppercase">{longDay(day)} · {n("forgotten")}</p>
-        <p className="text-[13px] text-foreground-muted">{n("forgottenHint")}</p>
-      </div>
-      <Link href={`/journal?jour=${day}`} className="rounded-full bg-[var(--ev-soft)] px-4 py-2 text-[13px] font-bold ev-accent">{n("write")}</Link>
-    </div>)}
-
-    {inMonth.length ? <div className="space-y-3">{inMonth.map((entry, index) => <EntryCard key={entry.entry_date} entry={entry} today={today} index={index} />)}</div>
-      : <p className="rounded-[22px] border border-dashed border-[var(--ev-line)] p-5 text-center text-sm text-foreground-muted" data-evening-month-empty>{n("empty")}</p>}
-
-    {effect && <section className="ev-card space-y-1.5 !p-4" data-evening-sport-effect>
-      <h2 className="text-[15px] font-extrabold">{n("says")}</h2>
-      <p className="text-sm leading-relaxed text-foreground-muted">{n("sport", { with: String(effect.with).replace(".", language === "en" ? "." : ","), without: String(effect.without).replace(".", language === "en" ? "." : ",") })}</p>
-    </section>}
+    <div className="mt-1" data-evening-pages>
+      {rows.map(({ date, entry }, index) => {
+        const month = date.slice(0, 7);
+        const left = EDIT_DAYS - Math.round((Date.parse(today) - Date.parse(date)) / 86_400_000);
+        return <Fragment key={date}>
+          {index > 0 && month !== rows[index - 1].date.slice(0, 7) && <h2 className="pb-1 pt-7 text-[17px] font-bold tracking-tight first-letter:uppercase">{longDay(`${month}-15`, { month: "long", year: "numeric" })}</h2>}
+          {entry ? <Page entry={entry} today={today} open={open === date} query={query} onOpen={() => setOpen(open === date ? null : date)} onStar={() => star(entry)} />
+            : <div className="ev-page items-center" data-evening-forgotten={date}>
+              <DateTile day={date} />
+              <div className="flex min-w-0 items-center justify-between gap-3">
+                <p className="text-sm text-foreground-muted">{left > 0 ? n("openDays", { count: left }) : n("openDay")}</p>
+                <Link href={`/journal?jour=${date}`} aria-label={`${n("write")}, ${longDay(date)}`} className="inline-flex min-h-11 shrink-0 items-center rounded-[14px] bg-[var(--ev-field)] px-4 text-sm font-semibold">{n("write")}</Link>
+              </div>
+            </div>}
+        </Fragment>;
+      })}
+    </div>
+    {pages.length > limit && <button type="button" onClick={() => setLimit(limit + STEP)} className="mt-4 min-h-12 w-full rounded-2xl bg-[var(--ev-field)] text-[15px] font-semibold" data-evening-more>{n("more")}</button>}
+    {!pages.length && !forgotten.length && <p className="px-3 py-12 text-center text-foreground-muted" data-evening-none>{n(entries.length ? "none" : "empty")}</p>}
   </div>;
 }

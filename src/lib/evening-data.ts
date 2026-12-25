@@ -7,6 +7,8 @@ import { addDays as habitAddDays, dayState, indexLogs, isFlexible, isResting, ke
 import { readDaysOff, withDaysOff } from "@/lib/days-off";
 import { convert, isCurrency, isLoanMovement, sanitizeSettings, toMovement, type Currency } from "@/lib/budget";
 import { addDays, currentStreak, toEntry, type EveningEntry, type EveningFacts } from "@/lib/evening";
+import { openPage } from "@/lib/evening-crypto";
+import { notesKey } from "@/lib/notes-crypto";
 
 type Client = Awaited<ReturnType<typeof createClient>>;
 
@@ -101,14 +103,32 @@ export async function eveningAccess(): Promise<EveningState> {
   return { state: "ok", userId: user.id, supabase: await createClient() };
 }
 
-/** Every entry of the person, newest first. */
+/** The pages exist but cannot be opened: never shown as empty, they could be written over. */
+export class JournalLocked extends Error {}
+
+/** Every page of the person, newest first. A day whose moments were all removed is not a page. */
 export async function loadEntries(supabase: Client, userId: string, from?: string): Promise<EveningEntry[]> {
   const rows = await fetchAllRows<Record<string, unknown>>((start, end) => {
     let query = supabase.from("evening_entries").select("*").eq("user_id", userId);
     if (from) query = query.gte("entry_date", from);
     return query.order("entry_date", { ascending: false }).range(start, end);
   });
-  return rows.map(toEntry);
+  try {
+    const key = notesKey();
+    return rows.map((row) => toEntry(openPage(row, key))).filter((entry) => entry.closed || entry.moments.length);
+  } catch {
+    console.error("[journal] encrypted pages cannot be read: check NOTES_ENCRYPTION_KEY");
+    throw new JournalLocked();
+  }
+}
+
+/** Minutes slept per wake-up day of a year; empty when the Sleep module is off or cannot be read. */
+export async function loadSleepOfYear(supabase: Client, userId: string, year: string): Promise<Map<string, number>> {
+  const [{ data: profile }, { data }] = await Promise.all([
+    supabase.from("profiles").select("modules_off").eq("id", userId).maybeSingle(),
+    supabase.from("sleep_logs").select("wake_date, duration_minutes").eq("user_id", userId).gte("wake_date", `${year}-01-01`).lte("wake_date", `${year}-12-31`).limit(400),
+  ]);
+  return new Map(parseModulesOff(profile?.modules_off).includes("sommeil") ? [] : (data ?? []).map((night) => [night.wake_date, night.duration_minutes]));
 }
 
 /** The person's day by their own clock: the time zone of their notifications, else Paris. */
@@ -129,7 +149,8 @@ export async function loadEveningSummary(today: string): Promise<EveningSummary 
   if (access.state !== "ok") return null;
   try {
     const entries = await loadEntries(access.supabase, access.userId, addDays(today, -400));
-    return { recent: entries.filter((entry) => entry.entry_date >= addDays(today, -2)), days: entries.map((entry) => entry.entry_date), streak: currentStreak(entries.map((entry) => entry.entry_date), today) };
+    const days = entries.filter((entry) => entry.closed).map((entry) => entry.entry_date);
+    return { recent: entries.filter((entry) => entry.entry_date >= addDays(today, -2)), days, streak: currentStreak(days, today) };
   } catch {
     return null;
   }

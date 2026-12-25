@@ -467,6 +467,7 @@ export type Database = {
         Row: {
           user_id: string; entry_date: string; rating: number | null; prompt: string; body: string; intention: string;
           intention_done: boolean; facts: Json; created_at: string; updated_at: string;
+          moments: Json; starred: boolean; closed: boolean; secret: string | null;
         };
         Insert: Partial<Database["public"]["Tables"]["evening_entries"]["Row"]> & { user_id: string; entry_date: string };
         Update: Partial<Database["public"]["Tables"]["evening_entries"]["Row"]>;
