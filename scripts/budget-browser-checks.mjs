@@ -332,7 +332,7 @@ export async function checkBudget({ send, evaluate, navigatePage, ready, until: 
 
   // The + menu: Money first, and a tile opens the income sheet on the wallet.
   await go("/dashboard");
-  await until(() => evaluate("!!document.querySelector('[data-home-tile=budget]')"), "home tile");
+  await until(() => evaluate("document.querySelectorAll('[data-home-tile=budget]').length === 1"), "one home tile");
   await evaluate("document.querySelector('[data-home-tile=budget]').scrollIntoView({ block: 'center' })");
   assert.equal(await evaluate("document.querySelector('[data-home-tile=budget]').getAttribute('href')"), "/budget/mois", "the tile opens the month when budgets are set");
   assert.match(await text("[data-home-tile=budget]"), /Reste à dépenser ce mois/, "what is left this month");

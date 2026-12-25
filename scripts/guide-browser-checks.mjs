@@ -38,9 +38,9 @@ export async function checkGuide({ send, evaluate, navigatePage, ready, until: w
   await until(() => evaluate("!document.querySelector('[data-guide-welcome]')"), "welcome closed");
   assert.deepEqual(await evaluate("JSON.parse(Object.entries(localStorage).find(([k]) => k.startsWith('tp-guide:'))[1]).focus"), ["sommeil", "sport"], "focus remembered");
 
-  // The home tour starts by itself; the first steps put sleep and sport first.
+  // The home tour starts by itself; the first steps show only the next one (sleep and sport, picked, are done).
   await until(() => evaluate("document.querySelector('[data-guided-tour]')?.dataset.guidedTour === 'dashboard'"), "home tour");
-  assert.deepEqual(await evaluate("[...document.querySelectorAll('[data-first-step]')].slice(0, 2).map((e) => e.dataset.firstStep)"), ["sleep", "workout"], "chosen modules first in the first steps");
+  assert.deepEqual(await evaluate("[...document.querySelectorAll('[data-first-step]')].map((e) => e.dataset.firstStep)"), ["meal"], "only the next first step");
   await until(() => evaluate("!!document.querySelector('[data-tour-spot]')"), "spotlight on the day");
   await shot("tour-home-1-fr-dark-390");
   await click("[data-tour-next]");

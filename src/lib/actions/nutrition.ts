@@ -115,6 +115,42 @@ export async function logMeal(formData: FormData): Promise<ActionResult> {
   return ok;
 }
 
+/** Logs again what was eaten at this meal on an earlier day; `ids` lets the home page undo it. */
+export async function repeatMeal(date: string, mealType: string): Promise<ActionResult & { ids?: string[] }> {
+  if (!isValidIsoDate(date) || !MEAL_TYPES.includes(mealType as MealEntry["meal_type"])) return fail("Repas invalide.");
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return fail(NOT_SIGNED_IN);
+  const meal_type = parseMealType(mealType);
+  const { data: rows, error } = await supabase.from("meal_entries")
+    .select("food_name, icon, quantity_grams, calories, protein, carbs, fat, fiber, sugar, sodium, caffeine, unit")
+    .eq("user_id", user.id).eq("entry_date", date).eq("meal_type", meal_type).order("id").limit(100);
+  if (error) return dbFail(error);
+  if (!rows.length) return fail("Ce repas n’existe plus.");
+  const entry_date = format(new Date(), "yyyy-MM-dd");
+  const { data: added, error: addError } = await supabase.from("meal_entries").insert(rows.map((row) => ({ ...row, user_id: user.id, entry_date, meal_type }))).select("id");
+  if (addError) return dbFail(addError);
+  if (rows.some((row) => row.unit === "ml")) await syncWater(supabase, user.id, entry_date);
+  revalidatePath("/nutrition");
+  revalidatePath("/dashboard");
+  return { error: null, ids: added.map((row) => row.id) };
+}
+
+/** Takes back a meal logged from the home page. */
+export async function deleteMeals(ids: string[]): Promise<ActionResult> {
+  if (!Array.isArray(ids) || !ids.length || ids.length > 100 || !ids.every(isUuid)) return fail("Repas invalide.");
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return fail(NOT_SIGNED_IN);
+  const { data: removed, error } = await supabase.from("meal_entries").delete().eq("user_id", user.id).in("id", ids).select("entry_date, unit");
+  if (error) return dbFail(error);
+  const drink = removed.find((row) => row.unit === "ml");
+  if (drink) await syncWater(supabase, user.id, drink.entry_date);
+  revalidatePath("/nutrition");
+  revalidatePath("/dashboard");
+  return ok;
+}
+
 export async function deleteMeal(id: string): Promise<ActionResult> {
   if (!isUuid(id)) return fail("Repas invalide.");
   const supabase = await createClient();

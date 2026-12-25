@@ -35,7 +35,8 @@ export async function checkModules({ send, evaluate, navigatePage, ready, until,
   assert.equal(await evaluate("[...document.querySelectorAll('[data-core-switch]')].filter((b) => b.getAttribute('aria-checked') === 'true').length"), 4, "all on by default");
   await shot("on-fr-dark-390");
   await go("/dashboard");
-  for (const selector of ["[data-home-tile=meals]", "[data-home-tile=mood]", "[data-home-review]"]) assert.ok(await has(selector), `${selector} when on`);
+  for (const selector of ["[data-home-week-mood]", "[data-home-review]"]) assert.ok(await has(selector), `${selector} when on`);
+  assert.equal(await evaluate("document.querySelectorAll('.sky-counter').length"), 4, "four counters when on");
 
   // Off, one after the other.
   await go("/profil/modules");
@@ -45,8 +46,8 @@ export async function checkModules({ send, evaluate, navigatePage, ready, until,
   await shot("off-fr-dark-390");
 
   await go("/dashboard");
-  for (const selector of ["[data-home-tile=meals]", "[data-home-tile=mood]", "[data-home-review]", "main a[href^='/nutrition']", "main a[href^='/humeur']", "main a[href^='/sommeil']", "aside a[href='/nutrition']", "aside a[href='/humeur']", "aside a[href='/sommeil']", "aside a[href='/bilan']"]) assert.ok(!(await has(selector)), `${selector} when off`);
-  assert.ok(await has("[data-home-tile=habits]") && await has("[data-home-tile=sport]"), "the others stay");
+  for (const selector of ["[data-home-week-mood]", "[data-home-review]", "[data-home-action=mood]", "[data-home-action=meal]", "[data-home-action=water]", "main a[href^='/nutrition']", "main a[href^='/humeur']", "main a[href^='/sommeil']", "aside a[href='/nutrition']", "aside a[href='/humeur']", "aside a[href='/sommeil']", "aside a[href='/bilan']"]) assert.ok(!(await has(selector)), `${selector} when off`);
+  assert.ok(await has("[data-home-week]") && await has("[data-home-now]"), "the others stay");
   assert.equal(await evaluate("document.querySelectorAll('.sky-counter').length"), 1, "only habits in the day");
   await noOverflow("home");
   await shot("home-off-fr-dark-390");
@@ -81,7 +82,7 @@ export async function checkModules({ send, evaluate, navigatePage, ready, until,
   for (const key of ["nutrition", "humeur", "sommeil"]) await toggle(key, true);
   assert.deepEqual(profile.modules_off, []);
   await go("/dashboard");
-  assert.ok(await evaluate("document.querySelector('[data-home-tile=meals]').textContent.includes('kcal')"), "the meals are back");
+  assert.ok(await evaluate("document.querySelector('[data-home-day]').textContent.includes('kcal')"), "the meals are back");
   await go("/sommeil");
   assert.ok(await has("[data-sleep-links]"), "sleep and mood back");
 

@@ -5,7 +5,7 @@ import { sourceLoader } from "./test-source-loader.mjs";
 
 const load = sourceLoader();
 const { CORE_MODULES, parseModulesOff, withModule } = load("src/lib/modules.ts");
-const { dayProgress, nextActions } = load("src/lib/home.ts");
+const { dayProgress, homeTasks } = load("src/lib/home.ts");
 const n = load("src/lib/notifications.ts");
 const { buildWeeklyReview, goalIsOff } = load("src/lib/weekly-review.ts");
 const { coreModulesFr, coreModulesEn, coreModulesAr } = load("src/lib/i18n/modules/core-modules.ts");
@@ -43,10 +43,10 @@ test("the day can be complete without the modules turned off", () => {
 });
 
 test("nothing is asked for a module turned off", () => {
-  const input = { hour: 15, isoWeekday: 2, habits: [], moodLogged: false, waterMl: 0, waterGoal: 2000, mealsLogged: 0, sportDone: 3, sportGoal: 3 };
-  assert.deepEqual(nextActions(input).map((a) => a.type), ["mood", "water", "meals"]);
-  assert.deepEqual(nextActions({ ...input, off: ["humeur"] }).map((a) => a.type), ["water", "meals"]);
-  assert.deepEqual(nextActions({ ...input, off: ["nutrition"] }).map((a) => a.type), ["mood"]);
+  const input = { hour: 15, isoWeekday: 2, habits: [], moodLogged: false, waterMl: 0, waterGoal: 2000, meals: [], usualMeals: [], sportDone: 3, sportGoal: 3, journal: null };
+  assert.deepEqual(homeTasks(input).map((a) => a.type), ["mood", "meal", "water"]);
+  assert.deepEqual(homeTasks({ ...input, off: ["humeur"] }).map((a) => a.type), ["meal", "water"]);
+  assert.deepEqual(homeTasks({ ...input, off: ["nutrition"] }).map((a) => a.type), ["mood"]);
 });
 
 test("their reminders stop, and take no place under the daily cap", () => {

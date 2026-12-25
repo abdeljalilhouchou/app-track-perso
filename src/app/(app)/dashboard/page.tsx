@@ -1,15 +1,13 @@
-import Link from "next/link";
-import type { CSSProperties } from "react";
 import { format, getISODay, startOfWeek, subDays, subWeeks } from "date-fns";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentUser, getDaysOff, getModulesOff, getNewYear } from "@/lib/supabase/read-context";
 import { buildInsights } from "@/lib/dashboard";
 import { computeProfileStats, summarizeProgress } from "@/lib/profile-stats";
-import { BADGES } from "@/lib/gamification";
-import { addDays, currentStreak, dayState, indexLogs, isFlexible, isResting, jokerLeftThisWeek, keptDates, weekStart as habitWeekStart, weekTarget, withCountsFrom } from "@/lib/habits-v2";
+import { addDays, currentStreak, dayState, indexLogs, isFlexible, isResting, keptDates, weekStart as habitWeekStart, weekTarget, withCountsFrom } from "@/lib/habits-v2";
 import { withDaysOff } from "@/lib/days-off";
-import { dayProgress, type PendingHabit } from "@/lib/home";
-import { ModuleTiles, NextActions, QuickActions, type DayBar, type TilesData } from "@/components/dashboard/home-view";
+import { dayProgress, usualMeals, type WeekDay } from "@/lib/home";
+import { HomeNow, type DayBar, type HomeHabit } from "@/components/dashboard/home-view";
+import { HomeWeek } from "@/components/dashboard/home-week";
 import { SkyHero } from "@/components/dashboard/sky-hero";
 import { PushInvite } from "@/components/notifications/push-invite";
 import { FirstSteps } from "@/components/onboarding/first-steps";
@@ -20,7 +18,6 @@ import { BudgetTile } from "@/components/budget/budget-tile";
 import { loadNotesSummary } from "@/lib/notes-data";
 import { NotesTile } from "@/components/notes/notes-tile";
 import { loadEveningSummary } from "@/lib/evening-data";
-import { EveningTile } from "@/components/evening/evening-tile";
 import { loadNewYear } from "@/lib/new-year-data";
 import { NewYearDialog } from "@/components/new-year/new-year-dialog";
 import { Icon } from "@/components/ui/icon";
@@ -80,7 +77,7 @@ export default async function DashboardPage() {
     ),
     fetchAllRows((from, to) =>
       supabase.from("meal_entries")
-        .select("entry_date, calories, protein, carbs, fat, sugar, caffeine, unit, quantity_grams, id")
+        .select("entry_date, meal_type, food_name, calories, protein, carbs, fat, sugar, caffeine, unit, quantity_grams, id")
         .eq("user_id", user.id).gte("entry_date", since30)
         .order("entry_date").order("id").range(from, to)
     ),
@@ -140,9 +137,13 @@ export default async function DashboardPage() {
   });
   const habitDone = (id: string) => kept.get(id)?.has(todayStr) ?? false;
   const habitsDone = dueToday.filter((h) => habitDone(h.id)).length;
-  const pendingHabits: PendingHabit[] = dueToday
-    .filter((h) => !habitDone(h.id) && (h.kind ?? "check") !== "avoid")
-    .map((h) => ({ id: h.id, name: h.name, icon: h.icon, color: h.color, kind: h.kind ?? "check", moment: h.moment ?? "any", streak: currentStreak(h, logIndex.get(h.id), todayStr), weekly: isFlexible(h) }));
+  const homeHabits: HomeHabit[] = dueToday
+    .filter((h) => (h.kind ?? "check") !== "avoid")
+    .map((h) => ({
+      id: h.id, name: h.name, icon: h.icon, color: h.color, kind: h.kind ?? "check", moment: h.moment ?? "any",
+      streak: currentStreak(h, logIndex.get(h.id), todayStr), weekly: isFlexible(h), done: habitDone(h.id),
+      value: logIndex.get(h.id)?.get(todayStr)?.value ?? 0, goal: h.goal_value ?? undefined, auto: h.auto_source,
+    }));
 
   // Meals, water and mood today.
   const todayMeals = meals.filter((m) => m.entry_date === todayStr);
@@ -163,18 +164,18 @@ export default async function DashboardPage() {
   const weekWorkouts = workouts.filter((w) => w.workout_date >= weekStartStr);
   const sportGoal = profile?.sport_weekly_goal ?? 3;
 
-  // Mood over the last 7 days, oldest first.
-  const last7 = Array.from({ length: 7 }, (_, i) => format(subDays(today, 6 - i), "yyyy-MM-dd"));
+  // The week, Monday first: what was planned and kept, workouts and mood.
   const moodByDate = new Map(moodEntries.map((e) => [e.entry_date, e.mood_score]));
-  const moodDays = last7.map((date) => moodByDate.get(date) ?? null);
-  const moodScores = moodDays.filter((score): score is number => score !== null);
-
-  const tiles: TilesData = {
-    habits: { done: habitsDone, total: dueToday.length, joker: habits.some((h) => jokerLeftThisWeek(h, logIndex.get(h.id), todayStr)) },
-    meals: { kcal, goal: kcalGoal, protein, proteinGoal, logged: todayMeals.length },
-    sport: { done: weekWorkouts.length, goal: sportGoal, days: Array.from({ length: 7 }, (_, i) => weekWorkouts.some((w) => w.workout_date === addDays(weekStartStr, i))), last: workouts[0]?.activity ?? null },
-    mood: { average: moodScores.length ? Math.round((moodScores.reduce((a, b) => a + b, 0) / moodScores.length) * 10) / 10 : null, days: moodDays },
-  };
+  const week: WeekDay[] = Array.from({ length: 7 }, (_, i) => {
+    const date = addDays(weekStartStr, i);
+    const planned = date === todayStr ? dueToday : date > todayStr ? [] : habits.filter((h) => kept.get(h.id)?.has(date) || dayState(h, logIndex.get(h.id)?.get(date), date, todayStr) !== "off");
+    return {
+      date,
+      habits: planned.length ? { done: planned.filter((h) => kept.get(h.id)?.has(date)).length, total: planned.length } : null,
+      sport: weekWorkouts.filter((w) => w.workout_date === date).length,
+      mood: moodByDate.get(date) ?? null,
+    };
+  });
 
   const progress = summarizeProgress(stats);
   const insights = buildInsights(
@@ -208,62 +209,32 @@ export default async function DashboardPage() {
       />
 
       <div className="home-columns">
-      <div className="space-y-5" data-home-main>
-      {!isNew && <PushInvite />}
-      <FirstSteps done={{ habit: habits.length > 0, mood: everMood, workout: everWorkout, meal: everMeal, sleep: everSleep, reminders: everPush }} />
-      {!isNew && (
-        <>
-          <NextActions today={todayStr} habits={pendingHabits} moodLogged={moodToday !== null} waterMl={waterMl} waterGoal={waterGoal} mealsLogged={todayMeals.length} sportDone={weekWorkouts.length} sportGoal={sportGoal} isoWeekday={isoDay} />
-        </>
-      )}
-
-      </div>
-      <div className="space-y-5" data-home-side>
-      <QuickActions />
-      <ModuleTiles data={tiles} />
-      {budget && <BudgetTile summary={budget} />}
-      {eveningSummary && <EveningTile summary={eveningSummary} />}
-      {notesSummary && <NotesTile summary={notesSummary} />}
-      {!isNew && !off.includes("bilan") && (
-        // Monday and Tuesday the review opens as a story; the rest of the week, as the page.
-        <Link href={isoDay <= 2 ? "/bilan?story=1" : "/bilan"} className="glass-card glow-left flex items-center gap-3.5 p-4 transition hover:brightness-105" style={{ "--glow": "var(--accent)" } as CSSProperties} data-home-review>
-          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-accent-soft text-accent" aria-hidden>
-            <Icon name="chart-bar" className="h-5 w-5" />
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="block text-sm font-bold">{isoDay <= 2 ? t("review.home.ready") : t("review.home.title")}</span>
-            <span className="block truncate text-xs text-foreground-muted">{t("review.home.hint")}</span>
-          </span>
-          <span className="shrink-0 text-sm font-bold text-accent">{t("review.home.open")}</span>
-        </Link>
-      )}
-      </div>
-      </div>
-
-      {isNew ? (
-        <p className="rounded-3xl border border-border bg-surface p-4 text-sm leading-relaxed text-foreground-muted">{t("home.start.later")}</p>
-      ) : (
-        <>
-          {tip && (
-            <section className="space-y-1.5 rounded-3xl border p-4" style={{ borderColor: `color-mix(in srgb, ${tip.color} 35%, var(--border))`, background: `color-mix(in srgb, ${tip.color} 9%, var(--surface))` }} data-home-tip>
-              <p className="text-xs font-semibold uppercase tracking-wide" style={{ color: tip.color }}>{t("home.tip")} · {tip.title}</p>
-              <p className="text-sm leading-relaxed">{tip.text}</p>
-            </section>
+        <div className="space-y-7" data-home-main>
+          {!isNew && <HomeNow today={todayStr} isoWeekday={isoDay} habits={homeHabits} mood={moodToday} waterMl={waterMl} waterGoal={waterGoal} meals={todayMeals.map((m) => m.meal_type)} usual={usualMeals(meals, todayStr)} sportDone={weekWorkouts.length} sportGoal={sportGoal} evening={eveningSummary} />}
+          {!isNew && <PushInvite />}
+          <FirstSteps full={isNew} done={{ habit: habits.length > 0, mood: everMood, workout: everWorkout, meal: everMeal, sleep: everSleep, reminders: everPush }} />
+          {isNew && <p className="hm-card p-4 text-sm leading-relaxed text-foreground-muted">{t("home.start.later")}</p>}
+        </div>
+        <div className="space-y-7" data-home-side>
+          {!isNew && (
+            // Monday and Tuesday the review opens as a story; the rest of the week, as the page.
+            <HomeWeek days={week} today={todayStr} review={off.includes("bilan") ? null : { href: isoDay <= 2 ? "/bilan?story=1" : "/bilan", ready: isoDay <= 2 }}
+              tip={tip && <p className="hm-tip" data-home-tip><Icon name="lightbulb" size={22} color={tip.color} className="mt-px shrink-0" /><span>{tip.text}</span></p>} />
           )}
-          <a href="/profil/badges" className="flex items-center gap-3.5 rounded-3xl border border-border bg-surface p-4 transition hover:bg-surface-muted" data-home-level>
-            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-accent-soft text-lg font-bold text-accent">{progress.level}</span>
-            <span className="min-w-0 flex-1 space-y-1.5">
-              <span className="flex justify-between gap-2 text-sm"><span className="font-semibold">{t("home.level.title", { level: progress.level })}</span><span className="text-foreground-muted tabular-nums">{t("home.level.points", { into: progress.pointsIntoLevel, next: progress.pointsForNextLevel })}</span></span>
-              <span className="block h-1.5 overflow-hidden rounded-full bg-surface-muted"><span className="block h-full rounded-full bg-accent" style={{ width: `${progress.progressPct}%` }} /></span>
-              <span className="block truncate text-xs text-foreground-muted">
-                {progress.locked[0]
-                  ? t("home.level.badge", { name: t(`profile.badges.${progress.locked[0].id}.title`), count: progress.unlocked.length, total: BADGES.length })
-                  : t("home.level.noBadge", { count: progress.unlocked.length, total: BADGES.length })}
-              </span>
+          {(budget || notesSummary) && <section className="hm-card" aria-label={t("home.more.label")}>
+            {budget && <BudgetTile summary={budget} today={todayStr} />}
+            {notesSummary && <NotesTile summary={notesSummary} />}
+          </section>}
+          {!isNew && <a href="/profil/badges" className="flex items-center gap-3.5 rounded-2xl px-1.5 py-1" data-home-level>
+            <Icon name="medal" size={30} color="var(--mood)" className="shrink-0" />
+            <span className="min-w-0 flex-1">
+              <span className="flex flex-wrap items-baseline justify-between gap-x-3"><span className="font-semibold">{t("home.level.title", { level: progress.level })}</span><span className="text-sm tabular-nums text-foreground-muted">{t("home.level.left", { count: progress.pointsForNextLevel - progress.pointsIntoLevel })}</span></span>
+              <span className="mb-1.5 mt-2 block h-1.5 overflow-hidden rounded-full bg-surface-muted"><span className="block h-full rounded-full bg-mood" style={{ width: `${progress.progressPct}%` }} /></span>
+              <span className="block text-sm leading-snug text-foreground-muted">{progress.locked[0] ? t("home.level.badge", { name: t(`profile.badges.${progress.locked[0].id}.title`) }) : t("home.level.noBadge")}</span>
             </span>
-          </a>
-        </>
-      )}
+          </a>}
+        </div>
+      </div>
     </div>
   );
 }

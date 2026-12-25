@@ -50,6 +50,7 @@ const habitsMode = process.argv.includes("--habits") || daysOffMode || home || r
 // The habits campaign ticks days for real: check-ins and habits are kept on the fixture tables.
 const habitWrites = process.argv.includes("--habits") || toastsMode || daysOffMode;
 const isHabitWrite = (method, resource) => habitWrites && ["POST", "PATCH", "DELETE"].includes(method) && /^\/rest\/v1\/habit(s|_logs)$/.test(resource);
+const isHomeWrite = (method, resource) => process.argv.includes("--home") && ["POST", "PATCH", "DELETE"].includes(method) && /^\/rest\/v1\/(habit_logs|mood_entries|water_logs|meal_entries)$/.test(resource);
 const exerciseExperienceV3 = process.argv.includes("--exercise-experience-v3");
 const exerciseMediaV3 = process.argv.includes("--exercise-media-v3") || exerciseExperienceV3;
 const exerciseMediaV2 = process.argv.includes("--exercise-media-v2") || exerciseMediaV3;
@@ -352,6 +353,29 @@ const mock = http.createServer((request, response) => {
       const found = tables.evening_entries.filter((row) => [...url.searchParams].every(([key, filter]) => !filter.startsWith("eq.") || String(row[key]) === filter.slice(3)));
       found.forEach((row) => Object.assign(row, body));
       response.end(JSON.stringify(found.map(({ entry_date }) => ({ entry_date }))));
+    });
+    return;
+  }
+  // The home campaign ticks, drinks, eats and notes a mood for real: kept on the fixture tables.
+  if (isHomeWrite(request.method, url.pathname)) {
+    const name = url.pathname.split("/").pop();
+    const chunks = [];
+    request.on("data", (chunk) => chunks.push(chunk));
+    request.on("end", () => {
+      const body = chunks.length ? JSON.parse(Buffer.concat(chunks).toString("utf8")) : null;
+      const matches = (row) => [...url.searchParams].every(([key, filter]) => filter.startsWith("eq.") ? String(row[key]) === filter.slice(3) : !filter.startsWith("in.(") || filter.slice(4, -1).split(",").includes(String(row[key])));
+      const table = tables[name] ??= [];
+      let changed = [];
+      if (request.method === "POST") changed = [body].flat().map((values, index) => {
+        const keys = url.searchParams.get("on_conflict")?.split(",");
+        const same = keys && table.find((row) => keys.every((key) => row[key] === values[key]));
+        if (same) return Object.assign(same, values);
+        const row = { id: `abababab-0000-4000-8000-${String(requests.length * 10 + index).padStart(12, "0")}`, value: null, is_joker: false, note: null, created_at: new Date().toISOString(), ...values };
+        table.push(row);
+        return row;
+      });
+      else { changed = table.filter(matches); if (request.method === "PATCH") changed.forEach((row) => Object.assign(row, body)); else tables[name] = table.filter((row) => !changed.includes(row)); }
+      response.writeHead(request.method === "POST" ? 201 : 200); response.end(JSON.stringify(changed));
     });
     return;
   }
@@ -743,7 +767,7 @@ try {
   }
   if (home) {
     const { checkHome } = await import("./home-browser-checks.mjs");
-    await checkHome({ send, evaluate, navigatePage, ready, until, pause, results, profile, output, appPort, setFixture: (value) => { fixtureState = value; } });
+    await checkHome({ send, evaluate, navigatePage, ready, until, pause, results, profile, tables, today, output, appPort, setFixture: (value) => { fixtureState = value; } });
   } else if (daysOffMode) {
     const { checkDaysOff } = await import("./days-off-browser-checks.mjs");
     await checkDaysOff({ send, evaluate, navigatePage, ready, until, pause, results, profile, tables, output, appPort });
@@ -819,7 +843,7 @@ try {
     const { checkExerciseExperience } = await import("./exercise-experience-v3-browser-checks.mjs");
     await checkExerciseExperience({ send, evaluate, navigatePage, ready, until, pause, results, profile, requests, networkRequests, output, appPort });
   }
-  results.writes = requests.filter((request) => !["GET", "HEAD"].includes(request.method) && !isHabitWrite(request.method, request.resource) && !(analyticsMode && /^\/(e|i|batch|flags|decide|s)(\/|$)/.test(request.resource)) && !(authIntro && ["/auth/v1/logout", "/auth/v1/token", "/auth/v1/recover"].includes(request.resource)) && !((guideMode || budgetMode || modulesMode || newYearMode || daysOffMode) && request.method === "PATCH" && request.resource === "/rest/v1/profiles") && !(budgetMode && ["POST", "PATCH", "DELETE"].includes(request.method) && /^\/rest\/v1\/budget_/.test(request.resource)) && !(notesMode && ["POST", "PATCH", "DELETE"].includes(request.method) && /^\/rest\/v1\/notes(_settings)?$/.test(request.resource)) && !(eveningMode && ["POST", "PATCH"].includes(request.method) && /^\/rest\/v1\/evening_(entries|settings)$/.test(request.resource)));
+  results.writes = requests.filter((request) => !["GET", "HEAD"].includes(request.method) && !isHabitWrite(request.method, request.resource) && !isHomeWrite(request.method, request.resource) && !(analyticsMode && /^\/(e|i|batch|flags|decide|s)(\/|$)/.test(request.resource)) && !(authIntro && ["/auth/v1/logout", "/auth/v1/token", "/auth/v1/recover"].includes(request.resource)) && !((guideMode || budgetMode || modulesMode || newYearMode || daysOffMode) && request.method === "PATCH" && request.resource === "/rest/v1/profiles") && !(budgetMode && ["POST", "PATCH", "DELETE"].includes(request.method) && /^\/rest\/v1\/budget_/.test(request.resource)) && !(notesMode && ["POST", "PATCH", "DELETE"].includes(request.method) && /^\/rest\/v1\/notes(_settings)?$/.test(request.resource)) && !(eveningMode && ["POST", "PATCH"].includes(request.method) && /^\/rest\/v1\/evening_(entries|settings)$/.test(request.resource)));
   assert.deepEqual(results.writes, []);
   if (!sportModules && !reviewMode) assert.ok(!requests.some((request) => /calisthenics_|running_/.test(request.resource)), "Disabled disciplines queried their schema");
   assert.deepEqual(results.consoleErrors, []);

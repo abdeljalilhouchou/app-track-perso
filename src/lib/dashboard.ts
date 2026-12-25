@@ -71,12 +71,7 @@ export function computeWeekRecap(input: {
 
 export type Insight = { icon: string; title: string; text: string; color: string };
 
-/**
- * `moodDiffText` (in mood-insights.ts, out of scope for i18n) still returns a hardcoded French
- * sentence built around the `withLabel`/`without` phrases below — translating just those two
- * phrases would produce mixed-language text, so they're intentionally left in French to keep
- * the sentence grammatical until that helper itself is localized.
- */
+/** What the person's own data says: sport and mood, protein and mood, then the weight. */
 export function buildInsights(
   input: {
     moods: { entry_date: string; mood_score: number }[];
@@ -99,7 +94,7 @@ export function buildInsights(
       icon: "🏃",
       color: "var(--sport)",
       title: t("dashboard.insights.sportMoodTitle"),
-      text: moodDiffText("les jours de sport", "les autres jours", meanMood(onSport)!, meanMood(offSport)!),
+      text: moodDiffText(t, t("mood.insights.sport.with"), t("mood.insights.sport.without"), meanMood(onSport)!, meanMood(offSport)!),
     });
   }
 
@@ -120,8 +115,9 @@ export function buildInsights(
         color: "var(--nutrition)",
         title: t("dashboard.insights.proteinMoodTitle"),
         text: moodDiffText(
-          "les jours où tu atteins ton objectif de protéines",
-          "les jours où tu ne l'atteins pas",
+          t,
+          t("mood.insights.protein.with"),
+          t("mood.insights.protein.without"),
           meanMood(hit)!,
           meanMood(miss)!
         ),

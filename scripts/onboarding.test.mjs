@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { sourceLoader } from "./test-source-loader.mjs";
 
 const load = sourceLoader();
-const { MODULES, TOURS, FOCUS, moduleFor, sanitizeOnboarding, mergeOnboarding, orderedFirstSteps, orderedTiles, FIRST_STEPS } = load("src/lib/onboarding.ts");
+const { MODULES, TOURS, FOCUS, moduleFor, sanitizeOnboarding, mergeOnboarding, orderedFirstSteps, FIRST_STEPS } = load("src/lib/onboarding.ts");
 const { guideFr, guideEn, guideAr } = load("src/lib/i18n/modules/guide.ts");
 
 test("a tour only on a module's own page", () => {
@@ -29,8 +29,8 @@ test("every tour step and every module has its text in the three languages", () 
 });
 
 test("tour targets exist in the code", () => {
-  const sources = ["src/components/dashboard/home-view.tsx", "src/components/dashboard/sky-hero.tsx", "src/components/quick-add-menu.tsx", "src/components/onboarding/first-steps.tsx", "src/components/mood/mood-checkin.tsx", "src/components/nutrition-tabs.tsx", "src/components/nutrition/nutrition-today.tsx", "src/app/(app)/profil/page.tsx"].map((file) => readFileSync(file, "utf8")).join("\n");
-  for (const attr of ["data-home-sky", "data-quick-add", "data-home-tiles", "data-first-steps", "data-mood-levels", "data-mood-tags", "data-nutrition-tabs", "data-meal-add", "data-calorie-hero", "data-profile-links", "data-profile-guide"]) {
+  const sources = ["src/components/dashboard/home-view.tsx", "src/components/dashboard/home-week.tsx", "src/components/dashboard/sky-hero.tsx", "src/components/quick-add-menu.tsx", "src/components/onboarding/first-steps.tsx", "src/components/mood/mood-checkin.tsx", "src/components/nutrition-tabs.tsx", "src/components/nutrition/nutrition-today.tsx", "src/app/(app)/profil/page.tsx"].map((file) => readFileSync(file, "utf8")).join("\n");
+  for (const attr of ["data-home-sky", "data-quick-add", "data-home-now", "data-home-week", "data-first-steps", "data-mood-levels", "data-mood-tags", "data-nutrition-tabs", "data-meal-add", "data-calorie-hero", "data-profile-links", "data-profile-guide"]) {
     assert.ok(sources.includes(attr), attr);
   }
 });
@@ -46,5 +46,4 @@ test("stored values are cleaned, and merging keeps anything seen", () => {
 test("chosen modules come first", () => {
   assert.deepEqual(orderedFirstSteps(["sommeil", "sport"]).map((s) => s.key).slice(0, 2), ["sleep", "workout"]);
   assert.equal(orderedFirstSteps().length, 6);
-  assert.deepEqual(orderedTiles(["habits", "meals", "sport", "mood"], ["humeur", "nutrition"]), ["mood", "meals", "habits", "sport"]);
 });

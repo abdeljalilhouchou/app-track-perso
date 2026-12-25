@@ -32,7 +32,7 @@ export const guideFr = {
     dashboard: {
       day: { title: "Ta journée en un coup d’œil", body: "Ce qui est fait et ce qui reste aujourd’hui : habitudes, repas, eau et humeur." },
       add: { title: "Tout s’ajoute ici", body: "Un repas, une séance, une habitude ou ton humeur : ajoute-les en un geste depuis ce bouton." },
-      tiles: { title: "Tes modules", body: "Chaque carte ouvre son module. Celles que tu as choisies passent en premier." },
+      week: { title: "Ta semaine", body: "Habitudes, sport et humeur jour par jour. Touche un jour pour le détail." },
       steps: { title: "Tes premiers pas", body: "Quelques gestes pour bien démarrer. Coche-les à ton rythme, la jauge avance avec toi." },
       guide: { title: "Le guide reste là", body: "Tu peux revoir chaque visite et les astuces dans Profil › Guide de l’app." },
     },
@@ -154,7 +154,7 @@ export const guideEn: typeof guideFr = {
     dashboard: {
       day: { title: "Your day at a glance", body: "What’s done and what’s left today: habits, meals, water and mood." },
       add: { title: "Add everything here", body: "A meal, a workout, a habit or your mood: add it in one tap from this button." },
-      tiles: { title: "Your sections", body: "Each card opens its section. The ones you picked come first." },
+      week: { title: "Your week", body: "Habits, sport and mood day by day. Tap a day for the details." },
       steps: { title: "Your first steps", body: "A few actions to get started. Tick them at your pace; the gauge moves with you." },
       guide: { title: "The guide stays here", body: "Replay any tour and read the tips in Profile › App guide." },
     },
@@ -276,7 +276,7 @@ export const guideAr: typeof guideFr = {
     dashboard: {
       day: { title: "يومك في لمحة", body: "ما أنجزته وما تبقّى اليوم: العادات والوجبات والماء والمزاج." },
       add: { title: "أضف كل شيء من هنا", body: "وجبة أو حصة أو عادة أو مزاجك: أضفها بلمسة واحدة من هذا الزر." },
-      tiles: { title: "أقسامك", body: "كل بطاقة تفتح قسمها. الأقسام التي اخترتها تظهر أولًا." },
+      week: { title: "أسبوعك", body: "العادات والرياضة والمزاج يومًا بيوم. المس يومًا لرؤية التفاصيل." },
       steps: { title: "خطواتك الأولى", body: "بعض الخطوات للبداية. أنجزها على مهلك، والمؤشر يتقدّم معك." },
       guide: { title: "الدليل باقٍ هنا", body: "يمكنك إعادة أي جولة وقراءة النصائح في الملف › دليل التطبيق." },
     },

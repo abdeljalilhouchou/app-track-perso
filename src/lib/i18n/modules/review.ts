@@ -94,7 +94,6 @@ export const reviewFr = {
     go: "C’est parti",
   },
   disciplines: { running: "Course", strength: "Musculation", calisthenics: "Calisthenics", general: "Autre" },
-  home: { ready: "Ton bilan de la semaine est prêt", title: "Bilan de la semaine", hint: "Score, ce qui a marché et ton objectif", open: "Voir" },
 };
 
 export const reviewEn: typeof reviewFr = {
@@ -193,7 +192,6 @@ export const reviewEn: typeof reviewFr = {
     go: "Let's go",
   },
   disciplines: { running: "Running", strength: "Strength", calisthenics: "Calisthenics", general: "Other" },
-  home: { ready: "Your weekly review is ready", title: "Weekly review", hint: "Score, what worked and your goal", open: "Open" },
 };
 
 export const reviewAr: typeof reviewFr = {
@@ -292,5 +290,4 @@ export const reviewAr: typeof reviewFr = {
     go: "هيا بنا",
   },
   disciplines: { running: "الجري", strength: "كمال الأجسام", calisthenics: "كاليستنكس", general: "أخرى" },
-  home: { ready: "حصيلة أسبوعك جاهزة", title: "حصيلة الأسبوع", hint: "النتيجة، ما نجح وهدفك", open: "عرض" },
 };

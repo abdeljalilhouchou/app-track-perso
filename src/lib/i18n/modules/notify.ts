@@ -47,7 +47,6 @@ export const notifyFr = {
   invite: {
     title: "Un petit rappel au bon moment",
     body: "Seulement quand il reste quelque chose à faire. Jamais la nuit. Au plus 3 par jour.",
-    points: ["Tes habitudes du soir et tes séries", "Ta nuit le matin, ton humeur le soir", "Ton bilan chaque lundi"],
     enable: "Activer les notifications",
     later: "Plus tard",
     installTitle: "D’abord, ajoute l’app à ton écran d’accueil",
@@ -121,7 +120,6 @@ export const notifyEn: typeof notifyFr = {
   invite: {
     title: "A small reminder at the right time",
     body: "Only when something is left to do. Never at night. At most 3 a day.",
-    points: ["Your evening habits and streaks", "Your night in the morning, your mood in the evening", "Your review every Monday"],
     enable: "Turn on notifications",
     later: "Later",
     installTitle: "First, add the app to your Home Screen",
@@ -195,7 +193,6 @@ export const notifyAr: typeof notifyFr = {
   invite: {
     title: "تذكير صغير في الوقت المناسب",
     body: "فقط عندما يبقى شيء لإنجازه. أبدًا في الليل. 3 في اليوم كحد أقصى.",
-    points: ["عاداتك المسائية وسلاسلك", "ليلتك في الصباح، مزاجك في المساء", "حصيلتك كل اثنين"],
     enable: "تفعيل الإشعارات",
     later: "لاحقًا",
     installTitle: "أولًا، أضف التطبيق إلى الشاشة الرئيسية",

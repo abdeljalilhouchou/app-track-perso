@@ -178,22 +178,35 @@ export async function checkEvening({ send, evaluate, navigatePage, ready, until:
   const [closedPage] = tables.evening_entries.splice(page0, 1);
   await evaluate("localStorage.setItem('qa-hour', '9'); localStorage.removeItem('evening-intention-later')");
   await go("/dashboard");
-  await until(() => evaluate("document.querySelector('[data-home-tile=evening]')?.dataset.eveningTile === 'morning'"), "morning intention");
-  await evaluate("document.querySelector('[data-home-tile=evening]').scrollIntoView({ block: 'center' })");
+  await until(() => evaluate("document.querySelector('[data-home-journal]')?.dataset.homeJournal === 'morning' && document.querySelector('[data-home-card]').dataset.homeCard === 'intention'"), "morning intention");
+  await evaluate("document.querySelector('[data-home-now]').scrollIntoView({ block: 'start' })");
   await shot("tile-morning-fr-dark-390", 900);
   await click("[data-evening-intention-done]");
-  await until(async () => !(await has("[data-evening-tile=morning]")) && stored(day(1)).row.intention_done === true, "intention done");
+  await until(async () => !(await has("[data-home-journal=morning]")) && stored(day(1)).row.intention_done === true, "intention done");
   result.saved.push("intention");
   for (const [hour, tile] of [["14", "day"], ["21", "evening"]]) {
     await evaluate(`localStorage.setItem('qa-hour', '${hour}')`);
     await go("/dashboard");
-    await until(() => evaluate(`document.querySelector('[data-home-tile=evening]')?.dataset.eveningTile === '${tile}'`), `tile: ${tile}`);
-    await evaluate("document.querySelector('[data-home-tile=evening]').scrollIntoView({ block: 'center' })");
+    await until(() => evaluate(`document.querySelector('[data-home-journal]')?.dataset.homeJournal === '${tile}'`), `journal: ${tile}`);
+    // The journal comes last: it is opened from its row, under "for later" if needed.
+    await evaluate("document.querySelector('[data-home-more][aria-expanded=false]')?.click()");
+    await until(() => has("[data-home-action=journal]"), "journal row");
+    await click("[data-home-action=journal] button");
+    await until(() => has("[data-home-card=journal]"), "journal card");
+    await evaluate("document.querySelector('[data-home-now]').scrollIntoView({ block: 'start' })");
     await shot(`tile-${tile}-fr-dark-390`, 900);
   }
-  tables.evening_entries.unshift(closedPage);
+  // The day is closed from the home page: what is typed there is the page's own draft.
+  await type("[data-home-page]", "Une phrase depuis l’accueil");
+  await until(() => evaluate("Object.keys(localStorage).some((key) => key.startsWith('track-perso:journal:'))"), "the draft is kept");
+  await click("[data-home-close-day]");
+  await until(() => evaluate("document.querySelector('[data-home-journal]').dataset.homeJournal === 'closed' && !!document.querySelector('[data-home-chip=journal]')"), "closed from home");
+  assert.equal(stored(today).page.body, "Une phrase depuis l’accueil", "stored encrypted, readable with the key");
+  assert.equal(stored(today).row.closed, true);
+  result.saved.push("closed from home");
+  tables.evening_entries.splice(tables.evening_entries.findIndex((entry) => entry.entry_date === today), 1, closedPage);
   await go("/dashboard");
-  await until(() => evaluate("document.querySelector('[data-home-tile=evening]')?.dataset.eveningTile === 'closed'"), "tile: closed");
+  await until(() => evaluate("document.querySelector('[data-home-journal]')?.dataset.homeJournal === 'closed'"), "journal: closed");
   await evaluate("localStorage.removeItem('qa-hour')");
 
   // Notifications: the evening reminder and the morning intention are offered with the module on.
@@ -240,7 +253,7 @@ export async function checkEvening({ send, evaluate, navigatePage, ready, until:
   await size(390); await go("/journal", "/profil/modules");
   assert.equal(await evaluate("document.querySelector('[data-evening-switch]').getAttribute('aria-checked')"), "false", "off");
   await go("/dashboard");
-  assert.ok(!(await has("[data-home-tile=evening]")), "no tile when off");
+  assert.ok(!(await has("[data-home-journal]")), "nothing on home when off");
   assert.ok(!(await has("a[href=\"/journal\"]")), "no link when off");
   await go("/profil/notifications");
   assert.ok(!(await has("[data-switch=evening]")), "no journal notifications when off");

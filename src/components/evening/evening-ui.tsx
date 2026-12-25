@@ -24,14 +24,6 @@ export function KindIcon({ kind, size = 20 }: { kind: SkyEvent["kind"]; size?: n
   return <Icon name={ICONS[kind]} size={size} />;
 }
 
-export function MoonGlyph({ size = 26, className }: { size?: number; className?: string }) {
-  return <Icon name="moon-stars" size={size} color="#fde68a" className={className} />;
-}
-
-export function SunGlyph({ size = 20 }: { size?: number }) {
-  return <Icon name="sun" size={size} />;
-}
-
 const TABS = [["evening", "/journal"], ["notebook", "/journal/carnet"], ["year", "/journal/annee"]] as const;
 
 /** The three pages of the journal. */

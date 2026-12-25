@@ -14,22 +14,9 @@ export const MIN_COMPARE_DAYS = 4;
 export const MOOD_COMPARE_WINDOW = 30;
 /** One decimal, rounded half up, the same on every screen. */
 export const round1 = (n: number) => Math.round(n * 10) / 10;
-/** French text (the Home builder is French-only): one decimal with a comma. */
-const oneDecimalFr = (n: number) => round1(n).toFixed(1).replace(".", ",");
-
-// Used by src/lib/dashboard.ts's own (still-French, out of scope) insights builder — keep this
-// signature untouched so that call site keeps compiling. The mood page uses `moodDiffTextT` below.
-export function moodDiffText(withLabel: string, without: string, a: number, b: number) {
-  const diff = a - b;
-  const scores = `${oneDecimalFr(a)}/5 vs ${oneDecimalFr(b)}/5`;
-  if (diff > 0.3) return `Ton humeur est plus haute ${withLabel} (${scores}). Continue comme ça !`;
-  if (diff < -0.3) return `Ton humeur est un peu plus basse ${withLabel} (${scores}) que ${without}.`;
-  return `Pas de lien net pour l'instant entre ton humeur et ce critère (${scores}).`;
-}
-
 /** `habit` is "bad" for criteria to keep low (too much sugar, caffeine): a higher mood
  * on those days is stated plainly, never cheered on. */
-function moodDiffTextT(t: Translator, withLabel: string, withoutLabel: string, a: number, b: number, habit: "good" | "bad" = "good") {
+export function moodDiffText(t: Translator, withLabel: string, withoutLabel: string, a: number, b: number, habit: "good" | "bad" = "good") {
   const diff = a - b;
   // t() writes the decimals the reader's way ("4,3" in French, "4.3" in English).
   const scores = t("mood.insights.scores", { a: round1(a), b: round1(b) });
@@ -126,7 +113,7 @@ export function buildMoodInsights(input: {
       icon,
       title: t(titleKey),
       color,
-      text: `${moodDiffTextT(t, withLabel, withoutLabel, avg(yes)!, avg(no)!, habit)} ${t("mood.insights.daysCompared", {
+      text: `${moodDiffText(t, withLabel, withoutLabel, avg(yes)!, avg(no)!, habit)} ${t("mood.insights.daysCompared", {
         yes: yes.length,
         no: no.length,
       })}`,

@@ -19,47 +19,42 @@ function Cards({ styles }: { styles: CardStyle[] }) {
   </span>;
 }
 
-const Arrow = () => <Icon name="caret-right" size={16} className="shrink-0 bk-in-text rtl:rotate-180" />;
-
-/** The home tile of the Budget module, as in the mockup: two cards and what matters this month. */
-export function BudgetTile({ summary }: { summary: BudgetSummary }) {
+/** The Budget line of the home page: two cards, what is left this month and what it makes a day. */
+export function BudgetTile({ summary, today }: { summary: BudgetSummary; today: string }) {
   const { t, language } = useLanguage();
   const [hidden] = useHiddenAmounts();
   const money = (value: number, sign = false) => formatMoney(value, summary.currency, language, { sign, decimals: false });
-  const label = "flex items-center gap-1.5 text-[13px] font-semibold bk-in-text";
 
-  if (!summary.accounts) return <Link href="/budget/nouveau-compte" className="bk-home-tile is-new" data-home-tile="budget">
+  if (!summary.accounts) return <Link href="/budget/nouveau-compte" className="hm-line" data-home-tile="budget">
     <Cards styles={["emerald", "indigo"]} />
-    <span className="min-w-0 flex-1">
-      <span className={label}>{t("budget.tile.title")}<span className="rounded-full bg-[#34d399] px-[7px] py-px text-[10px] font-extrabold uppercase text-[#022c22]">{t("budget.tile.badge")}</span></span>
-      <span className="mt-0.5 block text-base font-bold">{t("budget.tile.first")}</span>
-      <span className="block text-xs text-foreground-muted">{t("budget.tile.firstHint")}</span>
-    </span>
-    <Arrow />
+    <span className="min-w-0 flex-1"><b>{t("budget.tile.first")}</b><small>{t("budget.tile.firstHint")}</small></span>
+    <Icon name="caret-right" size={18} className="shrink-0 text-foreground-muted rtl:rotate-180" />
   </Link>;
 
   const month = summary.month;
-  return <Link href={month ? "/budget/mois" : "/budget"} className="bk-home-tile" data-home-tile="budget">
+  // The days left, today included.
+  const last = new Date(Date.UTC(Number(today.slice(0, 4)), Number(today.slice(5, 7)), 0, 12));
+  const daysLeft = last.getUTCDate() - Number(today.slice(8, 10)) + 1;
+  const lastLabel = new Intl.DateTimeFormat(language === "ar" ? "ar-MA" : language === "en" ? "en-US" : "fr-FR", { day: "numeric", month: "long", timeZone: "UTC" }).format(last);
+  return <Link href={month ? "/budget/mois" : "/budget"} className="hm-line" data-home-tile="budget">
     <Cards styles={summary.cards} />
     <span className="min-w-0 flex-1">
-      <span className={label}>{t("budget.tile.title")}</span>
-      <Amount hidden={hidden} className={`mt-0.5 block truncate text-[22px] font-bold leading-tight ${month && month.left < 0 ? "bk-out-text" : ""}`}>
-        <Odometer text={money(month ? month.left : summary.total)} />
-      </Amount>
-      <span className="block truncate text-xs text-foreground-muted">{t(month ? "budget.tile.left" : "budget.tile.onAccounts")}</span>
+      <span className="flex flex-wrap items-baseline justify-between gap-x-3">
+        <b>{t(month ? "budget.tile.left" : "budget.tile.onAccounts")}</b>
+        <Amount hidden={hidden} className={`text-xl font-bold leading-tight ${month && month.left < 0 ? "bk-out-text" : ""}`}><Odometer text={money(month ? month.left : summary.total)} /></Amount>
+      </span>
       {month
-        ? <span className="mt-1.5 flex items-center gap-2" title={t("budget.tile.used", { share: Math.round(month.share * 100) })}>
-            <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-[color-mix(in_srgb,var(--foreground)_10%,transparent)]" aria-hidden>
+        ? <>
+            <span className="mb-1.5 mt-2 block h-1.5 overflow-hidden rounded-full bg-surface-muted" title={t("budget.tile.used", { share: Math.round(month.share * 100) })} aria-hidden>
               <span className="bk-grow block h-full rounded-full" style={{ width: `${Math.min(100, month.share * 100)}%`, background: month.share > 1 ? "#fb7185" : month.share >= 0.8 ? "#fb923c" : "#34d399" }} />
             </span>
-            <span className="shrink-0 text-xs font-semibold text-foreground-muted">{Math.round(month.share * 100)} %</span>
-          </span>
-        : <span className="block truncate text-xs text-foreground-muted">
+            <small>{month.left < 0 ? t("home.more.over") : hidden ? t("budget.tile.used", { share: Math.round(month.share * 100) }) : t("home.more.perDay", { amount: money(Math.floor(month.left / daysLeft)), day: lastLabel })}</small>
+          </>
+        : <small>
             <Amount hidden={hidden} className="bk-in-text font-semibold">{money(summary.income, true)}</Amount>
             {" · "}
             <Amount hidden={hidden} className="bk-out-text font-semibold">{money(-summary.expense)}</Amount>
-          </span>}
+          </small>}
     </span>
-    <Arrow />
   </Link>;
 }

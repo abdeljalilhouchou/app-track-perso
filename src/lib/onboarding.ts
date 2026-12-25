@@ -28,8 +28,8 @@ export type TourStep = { key: string; target?: string };
 export const TOURS: Record<ModuleKey, { path: string; steps: TourStep[] }> = {
   dashboard: { path: "/dashboard", steps: [
     { key: "day", target: "[data-home-sky]" },
-    { key: "add", target: "[data-quick-add], [data-home-quick]" },
-    { key: "tiles", target: "[data-home-tiles]" },
+    { key: "add", target: "[data-quick-add], [data-home-now]" },
+    { key: "week", target: "[data-home-week]" },
     { key: "steps", target: "[data-first-steps]" },
     { key: "guide" },
   ] },
@@ -136,11 +136,4 @@ export type FirstStepKey = (typeof FIRST_STEPS)[number]["key"];
 export function orderedFirstSteps(focus: readonly FocusKey[] = []) {
   const rank = (module: string | null) => { const i = module ? focus.indexOf(module as FocusKey) : -1; return i < 0 ? 99 : i; };
   return [...FIRST_STEPS].sort((a, b) => rank(a.module) - rank(b.module));
-}
-
-/** The home tiles in the order the person chose. */
-export function orderedTiles<T extends string>(tiles: readonly T[], focus: readonly FocusKey[] = []): T[] {
-  const tileFocus: Record<string, FocusKey> = { habits: "habits", meals: "nutrition", sport: "sport", mood: "humeur" };
-  const rank = (tile: T) => { const i = focus.indexOf(tileFocus[tile]); return i < 0 ? 99 : i; };
-  return [...tiles].sort((a, b) => rank(a) - rank(b));
 }
