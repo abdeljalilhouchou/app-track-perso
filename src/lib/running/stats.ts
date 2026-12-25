@@ -78,6 +78,24 @@ export function parseDuration(text: string): number | null {
   return total > 0 && total <= 168 * 3600 ? total : null;
 }
 
+/** Every time run over a distance: runs of about that distance, and the fastest stretch of it inside a longer GPS run. */
+function distanceEfforts(runs: RunningRun[], targetKm: number): RunningRun[] {
+  const toleranceKm = targetKm * 0.01;
+  const stretches = runs.flatMap((run): RunningRun[] => {
+    if (!run.gps_route || run.distance_km < targetKm) return [];
+    const seconds = bestEffort(run.gps_route, targetKm * 1000);
+    return seconds ? [{ ...run, distance_km: targetKm, duration_seconds: seconds }] : [];
+  });
+  return [...runs.filter((run) => Math.abs(run.distance_km - targetKm) <= toleranceKm), ...stretches];
+}
+
+/** The best time over a distance before the day of its record, in seconds; null when it was the first one. */
+export function previousBest(runs: RunningRun[], targetKm: number, record: RunningRun) {
+  const earlier = distanceEfforts(runs.filter((run) => run.workout_date < record.workout_date), targetKm).map((run) => run.duration_seconds);
+  const best = earlier.length ? Math.min(...earlier) : null;
+  return best !== null && best > record.duration_seconds ? best : null;
+}
+
 const dateKey = (date: Date) => format(date, "yyyy-MM-dd");
 const weekKey = (date: Date) => dateKey(startOfWeek(date, { weekStartsOn: 1 }));
 
@@ -123,17 +141,7 @@ export function computeRunningStats(runs: RunningRun[], goals: RunningGoals | nu
     if (!runWeeks.has(dateKey(subWeeks(startOfWeek(now, { weekStartsOn: 1 }), offset)))) break;
     weekStreak += 1;
   }
-  const comparableRecord = (targetKm: number) => {
-    const toleranceKm = targetKm * 0.01;
-    // A run of about the target distance, or the fastest stretch of that distance inside a GPS run.
-    const efforts = validRuns.flatMap((run): RunningRun[] => {
-      if (!run.gps_route || run.distance_km < targetKm) return [];
-      const seconds = bestEffort(run.gps_route, targetKm * 1000);
-      return seconds ? [{ ...run, distance_km: targetKm, duration_seconds: seconds }] : [];
-    });
-    return [...validRuns.filter((run) => Math.abs(run.distance_km - targetKm) <= toleranceKm), ...efforts]
-      .sort((a, b) => a.duration_seconds - b.duration_seconds)[0] ?? null;
-  };
+  const comparableRecord = (targetKm: number) => distanceEfforts(validRuns, targetKm).sort((a, b) => a.duration_seconds - b.duration_seconds)[0] ?? null;
 
   return {
     runCount: validRuns.length,

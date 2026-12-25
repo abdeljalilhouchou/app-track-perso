@@ -710,7 +710,7 @@ try {
   }
   if (sportModules) {
     const { checkSportModules } = await import("./sport-modules-browser-checks.mjs");
-    await checkSportModules({ send, evaluate, navigatePage, ready, until, pause, results, profile, requests, output, appPort, setFixture: (value) => { fixtureState = value; } });
+    await checkSportModules({ send, evaluate, navigatePage, ready, until, pause, results, profile, tables, uid, requests, output, appPort, setFixture: (value) => { fixtureState = value; } });
   }
   if (accountMenu) {
     const { checkMobileAccountMenu } = await import("./mobile-account-menu-browser-checks.mjs");
@@ -785,7 +785,7 @@ try {
   }
   if (musculation) {
     const { checkMusculation } = await import("./musculation-browser-checks.mjs");
-    await checkMusculation({ send, evaluate, navigatePage, ready, until, pause, results, profile, requests, output, appPort });
+    await checkMusculation({ send, evaluate, navigatePage, ready, until, pause, results, profile, tables, uid, requests, output, appPort });
   }
   if (exerciseExperienceV3) {
     const { checkExerciseExperience } = await import("./exercise-experience-v3-browser-checks.mjs");

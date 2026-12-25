@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { sourceLoader } from "./test-source-loader.mjs";
 
 const load = sourceLoader();
-const { parseDuration, computeRunningStats } = load("src/lib/running/stats.ts");
+const { parseDuration, computeRunningStats, previousBest } = load("src/lib/running/stats.ts");
 
 test("durations are read as h:mm:ss, mm:ss or plain minutes", () => {
   assert.equal(parseDuration("37:12"), 37 * 60 + 12);
@@ -24,4 +24,12 @@ test("the week streak counts consecutive weeks with a run, a quiet current week 
   assert.equal(computeRunningStats([run("2026-11-10"), run("2026-11-03")], null, now).weekStreak, 2);
   assert.equal(computeRunningStats([run("2026-11-17"), run("2026-10-27")], null, now).weekStreak, 1);
   assert.equal(computeRunningStats([], null, now).weekStreak, 0);
+});
+
+test("what a record improved: the best time over the distance before its day", () => {
+  const run = (workout_date, distance_km, duration_seconds) => ({ workout_date, distance_km, duration_seconds });
+  const runs = [run("2026-11-20", 5, 1518), run("2026-11-10", 5.02, 1549), run("2026-10-01", 4.98, 1600), run("2026-11-12", 8, 1000), run("2026-11-25", 5, 1530)];
+  assert.equal(previousBest(runs, 5, runs[0]), 1549);
+  assert.equal(previousBest(runs, 5, runs[2]), null, "the first time has nothing before it");
+  assert.equal(previousBest(runs, 10, runs[0]), null);
 });

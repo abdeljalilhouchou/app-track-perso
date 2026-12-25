@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import path from "node:path";
 import sharp from "sharp";
+import { addLongHistory } from "./sport-history-fixture.mjs";
 
 /**
  * Running and Calisthenics redesign campaign: Edge headless against the
@@ -8,7 +9,7 @@ import sharp from "sharp";
  * rejects writes and the harness asserts none happened.
  * `--shots-prefix=before|after` names the screenshots for comparison.
  */
-export async function checkSportModules({ send, evaluate, navigatePage, ready, until: waitUntil, pause, results, profile, requests, output, appPort, setFixture }) {
+export async function checkSportModules({ send, evaluate, navigatePage, ready, until: waitUntil, pause, results, profile, tables, uid, requests, output, appPort, setFixture }) {
   const prefix = (process.argv.find((value) => value.startsWith("--shots-prefix=")) ?? "--shots-prefix=after").split("=")[1];
   const result = results.sportModules = { prefix, cases: [], screenshots: [], mode: "Actual application, Edge headless, local fixtures only" };
   const until = (check, label, timeout = 20000) => waitUntil(check, label, timeout);
@@ -18,6 +19,15 @@ export async function checkSportModules({ send, evaluate, navigatePage, ready, u
     await pause(300);
     const file = `modules-${prefix}-${name}.webp`;
     const { data } = await send("Page.captureScreenshot", { format: "png", captureBeyondViewport: false });
+    await sharp(Buffer.from(data, "base64")).webp({ quality: 86 }).toFile(path.join(output, file));
+    result.screenshots.push(file);
+  };
+  /** The whole page, with the blocks that wait for the scroll already in place. */
+  const full = async (name) => {
+    await evaluate("document.querySelectorAll('[data-reveal=wait]').forEach((block) => { block.dataset.reveal = 'in'; })");
+    await pause(900);
+    const file = `modules-${prefix}-${name}-full.webp`;
+    const { data } = await send("Page.captureScreenshot", { format: "png", captureBeyondViewport: true });
     await sharp(Buffer.from(data, "base64")).webp({ quality: 86 }).toFile(path.join(output, file));
     result.screenshots.push(file);
   };
@@ -88,10 +98,16 @@ export async function checkSportModules({ send, evaluate, navigatePage, ready, u
   assert.ok(await evaluate("!!document.querySelector('[data-run-row] svg[role=img] path') && document.querySelectorAll('[data-run-splits] li').length === 6"), "GPS route and km splits in the details");
   await shot("running-sessions-fr-dark-375");
   await runTab("progress");
-  await until(() => evaluate("!!document.querySelector('[data-run-record=\"1k\"]')"), "1 km record visible");
-  assert.ok(await evaluate("document.querySelectorAll('[data-run-kpis] > div').length === 4"), "four period figures");
-  assert.ok(await evaluate("document.querySelectorAll('[data-run-weeks] .rounded-md').length === 12"), "12 weeks of distance");
+  await until(() => evaluate("!!document.querySelector('[data-record=\"1k\"]')"), "1 km record visible");
+  assert.equal(await evaluate("document.querySelectorAll('[data-progress-bars] > span').length"), 13, "one bar per week over three months");
+  assert.ok(await evaluate("!!document.querySelector('[data-progress-bars] > u')"), "weekly goal line");
+  assert.equal(await evaluate("document.querySelectorAll('[data-progress-facts] > div').length"), 3, "three period figures");
+  assert.ok(await evaluate("/Meilleure/.test(document.querySelector('[data-progress-duel]').innerText) && document.querySelectorAll('[data-progress-duel] li').length === 4"), "best week against the weakest");
+  assert.ok(await evaluate("/pour ton 5\\skm en 25:00/.test(document.querySelector('[data-progress-next]').innerText) || /pour une sortie de/.test(document.querySelector('[data-progress-next]').innerText)"), "next target");
+  assert.ok(await evaluate("!!document.querySelector('[data-run-pace] [role=img]') && !!document.querySelector('[data-run-types-split] li')"), "pace curve and kinds of runs");
+  await noOverflow("running progress");
   await shot("running-progress-fr-dark-375");
+  await full("running-progress-fr-dark-375");
   await evaluate("document.querySelector('[data-run-goals-link]').click()");
   await until(() => evaluate("!!document.querySelector('[data-run-goals]')"), "goals page");
   assert.equal(await evaluate("[...document.querySelectorAll('form label')].filter((l) => /Minutes|Secondes/.test(l.textContent)).length"), 4, "mm:ss fields for both targets");
@@ -197,10 +213,31 @@ export async function checkSportModules({ send, evaluate, navigatePage, ready, u
   await noOverflow("calisthenics skill timer");
   await shot("calisthenics-skill-timer-fr-dark-375");
   await evaluate("document.querySelector('[data-cali-timer]').click()");
-  assert.equal(await evaluate("document.querySelectorAll('[data-cali-kpis] .grid > div').length"), 4, "four key figures");
+  assert.equal(await evaluate("document.querySelectorAll('[data-progress-facts] > div').length"), 3, "three key figures");
+  assert.ok(await evaluate("/étape validée/.test(document.querySelector('[data-progress-next]').innerText)"), "the mastered step comes first");
+  assert.ok(await evaluate("document.querySelectorAll('[data-progress-exercises] li').length >= 2"), "exercises with their best set");
   assert.ok(await evaluate("!!document.querySelector('[data-cali-week-balance]')"), "week balance");
   await noOverflow("calisthenics progress");
   await shot("calisthenics-progress-fr-dark-375");
+  await full("calisthenics-progress-fr-dark-375");
+  // Both progress pages with thirty weeks behind, in every language, theme and width.
+  const histories = ["running", "calisthenics"].map((discipline) => addLongHistory({ tables, uid, discipline }));
+  for (const [discipline, tab] of [["running", "[data-run-tab=progress]"], ["calisthenics", "[data-cali-tab=progress]"]]) {
+    for (const [language, theme, width] of [["fr", "dark", 390], ["fr", "light", 320], ["ar", "dark", 390], ["en", "light", 1440]]) {
+      profile.language = language; profile.theme = theme;
+      await size(width); await go(`/sport/${discipline}`);
+      await until(() => evaluate(`!!document.querySelector('${tab}')`), "tabs");
+      await evaluate(`document.querySelector('${tab}').click()`);
+      await until(() => evaluate("!!document.querySelector('[data-progress-view]')"), `${discipline} progress`);
+      await noOverflow(`${discipline} progress ${language}/${theme}/${width}`);
+      assert.ok(await evaluate("!/progressUi|\\{\\w+\\}/.test(document.querySelector('[data-progress-view]').innerText)"), `every text is there (${discipline} ${language})`);
+      await full(`${discipline}-progress-long-${language}-${theme}-${width}`);
+    }
+  }
+  histories.forEach((history) => history.undo());
+  profile.language = "fr"; profile.theme = "dark";
+  await size(375); await go("/sport/calisthenics");
+  await until(() => evaluate("document.querySelectorAll('[data-cali-tab]').length === 4"), "calisthenics again");
   await evaluate("document.querySelector('[data-cali-tab=history]').click()");
   await until(() => evaluate("document.querySelectorAll('[data-cali-history-session]').length >= 1"), "history sessions");
   await evaluate("document.querySelector('[data-cali-history-session] button').click()");

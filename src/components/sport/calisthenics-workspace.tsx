@@ -10,6 +10,7 @@ import { CaliSkills } from "@/components/sport/calisthenics/cali-skills";
 import { CaliFocus, type FinishPayload } from "@/components/sport/calisthenics/cali-focus";
 import { CaliBefore } from "@/components/sport/calisthenics/cali-before";
 import { CaliHistory } from "@/components/sport/calisthenics/cali-history";
+import { CaliProgress } from "@/components/sport/calisthenics/cali-progress";
 import { ModuleCard, ModuleChips } from "@/components/sport/ui/module-kit";
 import { exerciseRecords, weekBalance } from "@/lib/calisthenics/insights";
 import { categoryColor } from "@/lib/calisthenics/focus";
@@ -119,7 +120,6 @@ export function CalisthenicsWorkspace({ data, initialSessionId }: { data: Calist
   const [exerciseForm, setExerciseForm] = useState<ExerciseForm | null>(null);
   const [programForm, setProgramForm] = useState<ProgramForm | null>(null);
   const [skillForm, setSkillForm] = useState<SkillForm | null>(null);
-  const [period, setPeriod] = useState<"30" | "90" | "all">("90");
 
   const c = (key: string) => t(`sport.calisthenicsUi.${key}`);
   const sectionId = useId();
@@ -310,7 +310,6 @@ export function CalisthenicsWorkspace({ data, initialSessionId }: { data: Calist
   const programBalance = (["push", "pull", "legs", "core", "skills"] as const).map((category) => ({ category, sets: programTotals.get(category) ?? 0 }));
   const programMost = Math.max(1, ...programBalance.map((item) => item.sets));
   const programLow = programBalance.filter((item) => item.category !== "skills" && item.sets < programMost / 3);
-  const weekAxis = Math.max(4, ...balanceRows.flatMap((row) => [row.sets + 1, row.last + 1]));
   const sessionName = data.programs.flatMap((program) => program.sessions).find((session) => session.id === programSessionId)?.name ?? v("freeSessionTitle");
   const inSession = focusOpen || draftItems.length > 0;
   const startFree = () => { setProgramSessionId(""); setStartedAt((value) => value ?? Date.now()); setFocusOpen(true); setSection("exercises"); };
@@ -326,20 +325,6 @@ export function CalisthenicsWorkspace({ data, initialSessionId }: { data: Calist
     }
     setDraftItems(items); setProgramSessionId(workout.calisthenics_program_session_id ?? ""); setStartedAt(Date.now()); setDurationTouched(false); setFocusOpen(true); setSection("session");
   };
-
-  // Progress figures over the chosen period, against the period before.
-  const periodDays = period === "30" ? 28 : period === "90" ? 91 : 365;
-  const sinceKey = localDateOf(daysAgo(periodDays - 1));
-  const beforeKey = localDateOf(daysAgo(periodDays * 2 - 1));
-  const inPeriod = data.workouts.filter((workout) => workout.workout_date >= sinceKey && workout.workout_date <= todayKey);
-  const inBefore = data.workouts.filter((workout) => workout.workout_date >= beforeKey && workout.workout_date < sinceKey);
-  const sumOf = (rows: CalisthenicsData["workouts"], field: "reps" | "hold_seconds") => rows.reduce((total, workout) => total + (setsByWorkout.get(workout.id) ?? []).reduce((sum, set) => sum + (set[field] ?? 0), 0), 0);
-  const kpis = [
-    { label: w("kpiSessions"), value: String(inPeriod.length), change: inPeriod.length - inBefore.length as number | null, unit: "" },
-    { label: w("kpiReps"), value: new Intl.NumberFormat(language).format(sumOf(inPeriod, "reps")), change: sumOf(inPeriod, "reps") - sumOf(inBefore, "reps") as number | null, unit: "" },
-    { label: w("kpiHold"), value: holdText(sumOf(inPeriod, "hold_seconds")), change: Math.round((sumOf(inPeriod, "hold_seconds") - sumOf(inBefore, "hold_seconds")) / 60) as number | null, unit: " min" },
-    { label: w("kpiRecords"), value: String(records.filter((record) => record.date >= sinceKey).length), change: null as number | null, unit: "" },
-  ];
 
   const tabs: { id: Section; label: string }[] = [{ id: "session", label: w("tabSession") }, { id: "program", label: w("tabProgram") }, { id: "progress", label: w("tabProgress") }, { id: "history", label: w("tabHistory") }];
   const statusMessage = feedback ? <SportStatusMessage onDismiss={() => setFeedback("")} dismissLabel={t("sport.ui.dismissStatus")}>{feedback}</SportStatusMessage> : null;
@@ -498,9 +483,16 @@ export function CalisthenicsWorkspace({ data, initialSessionId }: { data: Calist
       </section>}
     </div>}
 
-    {section === "progress" && <div className="space-y-6" data-cali-progress>
-      <section className="space-y-2.5">
-        <div className="flex items-baseline justify-between gap-3"><h2 className="text-[15px] font-semibold">{w("skills")}</h2><button type="button" onClick={() => setSkillForm(blankSkill())} className="min-h-10 text-[13px] font-semibold" style={{ color: ink }}>{w("newSkill")}</button></div>
+    {section === "progress" && <div data-cali-progress><CaliProgress
+      data={data}
+      setsByWorkout={setsByWorkout}
+      nameOf={(set) => { const exercise = set.exercise_id ? exercisesById.get(set.exercise_id) : undefined; return exercise ? localeName(exercise, language) : set.exercise_name; }}
+      categoryOf={(set) => set.exercise_id ? exercisesById.get(set.exercise_id)?.category : undefined}
+      categoryLabel={(category) => c(`categories.${category}`)}
+      balance={balanceRows}
+      today={todayKey}
+      skills={<section className="space-y-2.5" data-cali-skills-block>
+        <div className="flex items-baseline justify-between gap-3"><h2 className="hd-title">{w("skills")}</h2><button type="button" onClick={() => setSkillForm(blankSkill())} className="min-h-10 text-[13px] font-semibold" style={{ color: ink }}>{w("newSkill")}</button></div>
         {data.skills.length > 0 && <CaliSkills
           skills={data.skills}
           busy={busy}
@@ -520,36 +512,8 @@ export function CalisthenicsWorkspace({ data, initialSessionId }: { data: Calist
             <span className="mt-auto pt-1 text-[13px] font-semibold" style={{ color: ink }}>{w("ideas.add", { count: preset.steps[language].length })}</span>
           </button>)}</div>
         </div>}
-      </section>
-
-      <section className="space-y-2.5" data-cali-kpis>
-        <div role="radiogroup" aria-label={w("period")} className="flex gap-1.5">
-          {([["30", w("period4w")], ["90", w("period3m")], ["all", w("period1y")]] as const).map(([value, label]) => <button key={value} type="button" role="radio" aria-checked={period === value} onClick={() => setPeriod(value)} className="min-h-10 rounded-full px-3.5 text-[13px] font-semibold" style={period === value ? { background: "var(--foreground)", color: "var(--background)" } : { border: "1px solid var(--border)", color: "var(--foreground-muted)" }}>{label}</button>)}
-        </div>
-        <div className="grid grid-cols-2 gap-2">
-          {kpis.map((kpi) => <div key={kpi.label} className="rounded-[18px] border border-border bg-surface p-3.5"><p className="text-xs text-foreground-muted">{kpi.label}</p><p className="mt-1 text-[22px] font-extrabold tabular-nums">{kpi.value}</p>{kpi.change !== null && <p className={`mt-0.5 text-[11px] font-semibold ${kpi.change > 0 ? "text-success" : "text-foreground-muted"}`}>{kpi.change === 0 ? w("samePeriod") : <><Icon name={kpi.change > 0 ? "caret-up-fill" : "caret-down-fill"} inline /> {`${Math.abs(kpi.change)}${kpi.unit} ${w("vsBefore")}`}</>}</p>}</div>)}
-        </div>
-      </section>
-
-      <section className="space-y-2.5" data-cali-records>
-        <h2 className="text-[15px] font-semibold">{w("recordsTitle")}</h2>
-        {records.length ? <div className="space-y-2">{records.slice(0, 6).map((record) => { const exercise = exercisesById.get(record.key); const color = categoryColor(exercise?.category); return <div key={`${record.key}-${record.kind}`} className="flex items-center gap-3 rounded-[18px] border px-3.5 py-3" style={{ background: `linear-gradient(135deg, color-mix(in srgb, ${color} 18%, var(--surface)), color-mix(in srgb, ${color} 6%, var(--surface)))`, borderColor: `color-mix(in srgb, ${color} 35%, var(--border))` }}>
-          <span className="min-w-0 flex-1"><span className="block truncate text-sm font-bold">{record.label}</span><span className="mt-0.5 flex items-center gap-1.5">{exercise && <span className="rounded-full px-1.5 py-px text-[10px] font-bold" style={{ background: `color-mix(in srgb, ${color} 26%, transparent)`, color: `color-mix(in srgb, ${color} 70%, var(--foreground))` }}>{c(`categories.${exercise.category}`)}</span>}<span className="text-[11px] text-foreground-muted">{formatDate(record.date, language)}</span></span></span>
-          <span className="text-end"><span className="block text-[17px] font-extrabold tabular-nums">{record.kind === "hold" ? `${record.value} s` : `${record.value} ${w("reps")}`}</span>{record.isNew && <span className="block text-[10px] font-bold" style={{ color: "var(--mood)" }}>{w("recordNew")}</span>}</span>
-        </div>; })}</div> : <p className="rounded-3xl border border-dashed border-border p-5 text-center text-sm text-foreground-muted">{w("noRecords")}</p>}
-      </section>
-
-      <section className="space-y-2.5" data-cali-week-balance>
-        <div className="flex items-baseline justify-between gap-3"><h2 className="text-[15px] font-semibold">{w("balanceWeek")}</h2><span className="text-xs text-foreground-muted">{w("balanceWeekScope")} · <span className="text-foreground">▮</span> {w("lastWeek")}</span></div>
-        <div className="space-y-3 rounded-3xl border border-border bg-surface p-3.5">
-          {balanceRows.map((row) => { const diff = row.sets - row.last; const color = categoryColor(row.category); return <div key={row.category} className="grid grid-cols-[76px_minmax(0,1fr)_36px] items-center gap-2.5">
-            <span className="flex items-center gap-1.5 text-[13px] font-semibold"><span aria-hidden className="h-2 w-2 rounded-full" style={{ background: color }} />{c(`categories.${row.category}`)}</span>
-            <span aria-hidden className="relative h-3 rounded-md bg-surface-muted"><span className="absolute inset-y-0.5 start-0.5 rounded" style={{ width: `calc(${(row.sets / weekAxis) * 100}% - 4px)`, background: color }} />{row.last > 0 && <span className="absolute -inset-y-[3px] w-0.5 rounded-sm bg-foreground" style={{ insetInlineStart: `calc(${(row.last / weekAxis) * 100}% - 1px)`, boxShadow: "0 0 0 2px var(--surface)" }} />}</span>
-            <span className="text-end leading-tight"><span className="block text-[15px] font-extrabold tabular-nums">{row.sets}</span><span className="block text-[11px] font-semibold" style={{ color: diff > 0 ? "var(--success)" : diff < 0 ? "color-mix(in srgb, var(--nutrition) 80%, var(--foreground))" : "var(--foreground-muted)" }}>{diff === 0 ? "=" : `${diff > 0 ? "+" : "−"}${Math.abs(diff)}`}</span></span>
-          </div>; })}
-        </div>
-      </section>
-    </div>}
+      </section>}
+    /></div>}
 
     {section === "history" && <CaliHistory
       workouts={data.workouts.filter((workout) => workout.workout_date <= todayKey)}
@@ -658,17 +622,6 @@ function localDateOf(date: Date) {
   const local = new Date(date);
   local.setMinutes(local.getMinutes() - local.getTimezoneOffset());
   return local.toISOString().slice(0, 10);
-}
-
-
-function formatDate(value: string, language: string) {
-  return new Intl.DateTimeFormat(language, { dateStyle: "medium" }).format(new Date(`${value}T12:00:00`));
-}
-
-
-
-function holdText(seconds: number) {
-  return seconds >= 60 ? `${Math.floor(seconds / 60)} min${seconds % 60 ? ` ${seconds % 60} s` : ""}` : `${seconds} s`;
 }
 
 function daysAgo(days: number) {

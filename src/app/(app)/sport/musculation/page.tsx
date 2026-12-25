@@ -10,6 +10,7 @@ import { ProgressView } from "@/components/strength/progress-view";
 import { HistoryView } from "@/components/strength/history-view";
 import type { SessionItem } from "@/components/strength/types";
 import type { CatalogItem, TemplateView } from "@/components/strength/types";
+import type { SportSession } from "@/lib/sport-progress";
 import { computeSportStats } from "@/lib/sport-stats";
 import { computeStrengthData, suggestNextTemplate } from "@/lib/strength-stats";
 import { muscleGroupI18nPath } from "@/lib/strength";
@@ -136,7 +137,12 @@ export default async function SportPage({ searchParams }: { searchParams: Promis
   const templateIdByWorkout = Object.fromEntries(here.map((w) => [w.id, w.template_id]));
   const strengthWorkouts = here
     .filter((w) => w.discipline === "strength" || w.template_id || strength.details[w.id])
-    .map((w) => ({ date: w.workout_date, minutes: w.duration_minutes, volume: strength.details[w.id]?.volume ?? null }));
+    .map((w): SportSession => {
+      const detail = strength.details[w.id];
+      const groups: Record<string, number> = {};
+      for (const exercise of detail?.exercises ?? []) groups[exercise.muscle] = (groups[exercise.muscle] ?? 0) + exercise.sets.length;
+      return { date: w.workout_date, name: w.activity, value: detail?.volume ?? 0, seconds: w.duration_minutes * 60, sets: detail?.totalSets ?? 0, hold: 0, groups };
+    });
   // Exercises whose top load beat every earlier session, per workout.
   const recordsByWorkout: Record<string, string[]> = {};
   for (const exercise of strength.exercises) {
@@ -220,7 +226,7 @@ export default async function SportPage({ searchParams }: { searchParams: Promis
       />
     ),
     program: <ProgramManager templates={templates} catalog={catalog} suggestedId={suggestedId} />,
-    progress: <ProgressView workouts={strengthWorkouts} exercises={strength.exercises} weeklyMuscles={strength.weeklyMuscles} weeklyGoal={weeklyGoal} />,
+    progress: <ProgressView sessions={strengthWorkouts} exercises={strength.exercises} weeklyMuscles={strength.weeklyMuscles} weeklyGoal={weeklyGoal} today={today} />,
     history: <HistoryView sessions={historySessions} details={strength.details} records={recordsByWorkout} openDate={isValidIsoDate(requestedDate) ? requestedDate : null} today={today} templateIds={templateIdByWorkout} />,
   };
 

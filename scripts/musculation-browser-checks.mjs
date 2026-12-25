@@ -1,12 +1,13 @@
 import assert from "node:assert/strict";
 import path from "node:path";
 import { writeFile } from "node:fs/promises";
+import { addLongHistory } from "./sport-history-fixture.mjs";
 
 /**
  * Musculation, Session tab: the before-session hero and the focus-mode session (set,
  * steppers, plates, rest, options, finish). Read-only: the session is never saved.
  */
-export async function checkMusculation({ send, evaluate, navigatePage, ready, until: waitUntil, pause, results, profile, output, appPort }) {
+export async function checkMusculation({ send, evaluate, navigatePage, ready, until: waitUntil, pause, results, profile, tables, uid, output, appPort }) {
   const result = results.musculation = { cases: [], screenshots: [] };
   const until = (check, label, timeout = 20000) => waitUntil(check, label, timeout);
   const size = (width, height = width < 768 ? 844 : 1000) => send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: width < 768 });
@@ -142,19 +143,59 @@ export async function checkMusculation({ send, evaluate, navigatePage, ready, un
 
   // Progress.
   await until(() => evaluate("!!document.querySelector('[data-progress-view]')"), "progress view");
-  assert.equal(await evaluate("document.querySelectorAll('[data-progress-kpis] > div').length"), 4);
-  const kpis = await evaluate("document.querySelector('[data-progress-kpis]').innerText.replace(/\\s+/g, ' ')");
-  assert.ok(/Séances 3/.test(kpis) && /Records battus 1/.test(kpis), `key figures (${kpis})`);
-  assert.ok(await evaluate("document.querySelector('[data-progress-curve]').innerText.includes('+2,5 kg')"), "gain over the period");
-  assert.equal(await evaluate("document.querySelectorAll('[data-progress-regularity] ol > li').length"), 12, "twelve weekly bars");
-  assert.ok(await evaluate("document.querySelector('[data-progress-muscles]').innerText.includes('zone conseillée 10–20')"), "advised zone legend");
-  assert.ok(await evaluate("document.querySelector('[data-progress-untrained]').innerText.includes('Pectoraux') && document.querySelector('[data-progress-untrained]').innerText.includes('4 la sem. passée')"), "untrained muscles with last week's sets");
-  assert.ok(await evaluate("document.querySelector('[data-progress-regularity]').innerText.includes('objectif 3')"), "goal line labelled");
-  assert.ok(await evaluate("document.querySelector('[data-progress-records]').innerText.includes('60 kg × 8')"), "personal record");
-  await evaluate("document.querySelector('[role=radiogroup] [role=radio]').click()");
-  await until(() => evaluate("document.querySelector('[role=radiogroup] [role=radio]').getAttribute('aria-checked') === 'true'"), "four weeks");
+  const text = (selector) => evaluate(`document.querySelector(${JSON.stringify(selector)})?.innerText.replace(/\\s+/g, ' ') ?? ''`);
+  const has = async (selector, pattern, label) => { const found = await text(selector); assert.ok(pattern.test(found), `${label} (${found})`); };
+  assert.equal(await evaluate("document.querySelectorAll('[data-progress-bars] > span').length"), 13, "one bar per week over three months");
+  await has("[data-progress-facts]", /^3 séances .*1 record$/, "key figures");
+  // Two finished weeks: 60 kg × 8 × 4 against the lighter one before.
+  await has("[data-progress-duel]", /Meilleure 1,9 t .*La plus faible/, "best week against the weakest");
+  await has("[data-progress-duel]", /Séances.*Séries.*Temps/, "what made the difference");
+  await has("[data-progress-next]", /Encore 10 kg pour atteindre 70 kg/, "next round load");
+  assert.equal(await evaluate("document.querySelectorAll('[data-progress-marks] dl > div').length"), 4, "four landmarks");
+  await has("[data-exercise='Développé couché barre']", /\+2,5 kg/, "gain over the period");
+  await has("[data-progress-curve]", /Record 60 kg × 8.*Maximum estimé/, "record of the open exercise");
+  // A bar opens its week; Escape goes back to the whole period.
+  await evaluate("(() => { const row = document.querySelector('[data-progress-bars]'); row.focus(); row.dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true })); })()");
+  await until(async () => /^Cette semaine : 0,3 t/.test(await text("[data-progress-say]")), "the week in progress is open");
+  await evaluate("document.querySelector('[data-progress-bars]').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))");
+  await until(async () => /par semaine en moyenne/.test(await text("[data-progress-say]")), "back to the average");
+  assert.equal(await evaluate("document.querySelectorAll('[data-progress-regularity] ol > li').length"), 12, "twelve weeks");
+  await has("[data-progress-regularity]", /Objectif de 3 par semaine, atteint 0 fois sur 3/, "weeks before the first session are not missed weeks");
+  await has("[data-progress-muscles]", /zone conseillée, 10 à 20/, "advised zone legend");
+  await has("[data-progress-untrained]", /Pectoraux 4 séries la semaine d’avant/, "untrained muscles with last week's sets");
+  await has("[data-progress-records]", /60 kg × 8 \+2,5 kg/, "personal record");
   await noOverflow("progress 390");
   await shot("progress-fr-dark-390");
+  for (const period of [4, 52]) {
+    await click(`[data-progress-period="${period}"]`);
+    await until(() => evaluate(`document.querySelectorAll('[data-progress-bars] > span').length === ${period === 52 ? 12 : 4}`), `period ${period}`);
+    await noOverflow(`progress ${period} weeks`);
+  }
+  // Then with thirty weeks behind: weeks without a session, a stalled exercise, a week that dropped.
+  const history = addLongHistory({ tables, uid, discipline: "strength" });
+  for (const [language, theme, width] of [["fr", "dark", 390], ["fr", "light", 320], ["ar", "dark", 390], ["en", "light", 1280]]) {
+    profile.language = language; profile.theme = theme;
+    await size(width);
+    await navigatePage(`http://127.0.0.1:${appPort}/sport/musculation?tab=progress`); await ready("/sport/musculation");
+    await until(() => evaluate("!!document.querySelector('[data-progress-view]')"), `progress ${language}`);
+    await noOverflow(`progress ${language}/${theme}/${width}`);
+    assert.ok(await evaluate("!/progressUi|\\{\\w+\\}/.test(document.querySelector('[data-progress-view]').innerText)"), `every text is there (${language})`);
+    await evaluate("document.querySelectorAll('[data-reveal=wait]').forEach((block) => { block.dataset.reveal = 'in'; })");
+    await pause(900);
+    await shot(`progress-long-${language}-${theme}-${width}`);
+    if (language !== "fr") continue;
+    await has("[data-progress-total]", /par rapport aux 3 mois d’avant/, "compared with the period before");
+    await has("[data-progress-duel]", /séances et \d+ séries de plus\..*1 semaine sans séance/, "why, and the empty week apart");
+    await has("[data-exercise='Développé militaire'][data-weak]", /Pas de mieux depuis/, "stalled exercise");
+    await has("[data-exercise='Squat']:not([data-weak])", /\+[\d,]+ kg/, "rising exercise");
+    // The curve of another exercise replaces the open one, with its advice.
+    await evaluate("document.querySelector(\"[data-exercise='Développé militaire'] > button\").click()");
+    await until(() => evaluate("document.querySelectorAll('[data-progress-curve]').length === 1 && /une répétition de plus/.test(document.querySelector('[data-progress-curve]').innerText)"), "advice for the stalled exercise");
+  }
+  history.undo();
+  profile.language = "fr"; profile.theme = "dark";
+  await size(390);
+  await navigatePage(`http://127.0.0.1:${appPort}/sport/musculation?tab=progress`); await ready("/sport/musculation");
 
   // Program.
   await evaluate("document.getElementById('sport-tab-program').click()");

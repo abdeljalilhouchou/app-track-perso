@@ -1,10 +1,12 @@
 "use client";
 
-import { useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
+import { useState, type CSSProperties, type ReactNode } from "react";
 import { motion } from "framer-motion";
 import { RevealBlock } from "@/components/habits/reveal-block";
 import { useLanguage } from "@/components/language-provider";
 import { EmojiIcon, Icon } from "@/components/ui/icon";
+import { MarkSlider } from "@/components/ui/mark-slider";
+import { Ring } from "@/components/ui/ring";
 import { formatLocalizedDate, formatLocalizedNumber } from "@/lib/format-date";
 import { weekdaySlug } from "@/lib/habit-categories";
 import { daysCounted, habitStrip, habitsOfDay, nextBadge, periodLength, progressMarks, weakestWeekday, type ProgressMark, type ProgressPeriod } from "@/lib/habits-progress";
@@ -105,7 +107,19 @@ function Overview({ habits, index, today, period }: { habits: Habit[]; index: In
         </span>
       </div>
 
-      <Marks marks={marks} picked={picked} onPick={setPicked} before={before} label={p("marks")} describe={(item) => `${nameOf(item)}, ${rateOf(item)}, ${count(item)}`} />
+      <MarkSlider count={marks.length} picked={picked} onPick={setPicked} label={p("marks")} describe={(i) => `${nameOf(marks[i])}, ${rateOf(marks[i])}, ${count(marks[i])}`}
+        style={{ "--gap": marks.length > 12 ? "3px" : marks.length > 7 ? "7px" : "10px" } as CSSProperties} data-habits-marks>
+        {marks.map((item, i) => {
+          const share = item.expected ? item.done / item.expected : 0;
+          const fill = share === 1 ? 100 : share ? Math.round(30 + share * 42) : 0;
+          return (
+            <span key={item.from} data-on={picked === i || undefined} data-empty={!item.expected || undefined}>
+              <i style={{ height: `max(5px, ${share * 100}%)`, "--fill": `${fill}%`, animationDelay: `${i * 14}ms` } as CSSProperties} />
+            </span>
+          );
+        })}
+        {before !== null && <u style={{ bottom: `${before}%` }} />}
+      </MarkSlider>
       <div className="hp-ends" aria-hidden>
         <span className="first-letter:uppercase">{date(marks[0].from, period === 365 ? { month: "long" } : { day: "numeric", month: "short" })}</span>
         {before !== null && <span className="hp-before">{p("before", { rate: percent(before) })}</span>}
@@ -121,65 +135,6 @@ function Overview({ habits, index, today, period }: { habits: Habit[]; index: In
         <div><dd>{streak.streak ? t(`habits.v2.card.${streak.weekly ? "streakWeeks" : "streakDays"}`, { count: streak.streak }) : "—"}</dd><dt>{p("streak")}{streak.streak > 0 && <span className="block truncate">{streak.name}</span>}</dt></div>
         <div><dd>{one(stats.done / daysCounted(habits, today, days))}</dd><dt>{p("perDay")}</dt></div>
       </dl>
-    </div>
-  );
-}
-
-/**
- * One mark per day, or per month. They are too thin to be buttons: the whole row is one slider, so a finger
- * can slide over it, the arrows move from mark to mark, and a second tap goes back to the whole period.
- */
-function Marks({ marks, picked, onPick, before, label, describe }: {
-  marks: ProgressMark[];
-  picked: number | null;
-  onPick: (index: number | null) => void;
-  before: number | null;
-  label: string;
-  describe: (mark: ProgressMark) => string;
-}) {
-  const { dir } = useLanguage();
-  const start = useRef<number | null>(null);
-  const slid = useRef(false);
-  const last = marks.length - 1;
-  const at = (event: { clientX: number; currentTarget: HTMLElement }) => {
-    const box = event.currentTarget.getBoundingClientRect();
-    const share = (event.clientX - box.left) / box.width;
-    return Math.max(0, Math.min(last, Math.floor((dir === "rtl" ? 1 - share : share) * marks.length)));
-  };
-  const slide = (event: PointerEvent<HTMLDivElement>) => {
-    // A few pixels are still a tap.
-    if (!event.buttons || start.current === null || (!slid.current && Math.abs(event.clientX - start.current) < 6)) return;
-    slid.current = true;
-    onPick(at(event));
-  };
-  const key = (event: KeyboardEvent) => {
-    const [forward, back] = dir === "rtl" ? ["ArrowLeft", "ArrowRight"] : ["ArrowRight", "ArrowLeft"];
-    let next: number | null;
-    if (event.key === forward || event.key === "ArrowUp") next = Math.min(last, (picked ?? last) + 1);
-    // The first press opens today.
-    else if (event.key === back || event.key === "ArrowDown") next = picked === null ? last : Math.max(0, picked - 1);
-    else if (event.key === "Home") next = 0;
-    else if (event.key === "End") next = last;
-    else if (event.key === "Escape" && picked !== null) next = null;
-    else return;
-    event.preventDefault();
-    onPick(next);
-  };
-  return (
-    <div role="slider" tabIndex={0} aria-label={label} aria-valuemin={0} aria-valuemax={last} aria-valuenow={picked ?? last} aria-valuetext={describe(marks[picked ?? last])}
-      className="hp-marks" style={{ "--gap": marks.length > 12 ? "3px" : marks.length > 7 ? "7px" : "10px" } as CSSProperties} data-picked={picked ?? undefined} data-habits-marks
-      onPointerDown={(event) => { start.current = event.clientX; slid.current = false; }} onPointerMove={slide}
-      onClick={(event) => { if (slid.current) return; const next = at(event); onPick(next === picked ? null : next); }} onKeyDown={key}>
-      {marks.map((mark, i) => {
-        const share = mark.expected ? mark.done / mark.expected : 0;
-        const fill = share === 1 ? 100 : share ? Math.round(30 + share * 42) : 0;
-        return (
-          <span key={mark.from} data-on={picked === i || undefined} data-empty={!mark.expected || undefined}>
-            <i style={{ height: `max(5px, ${share * 100}%)`, "--fill": `${fill}%`, animationDelay: `${i * 14}ms` } as CSSProperties} />
-          </span>
-        );
-      })}
-      {before !== null && <u style={{ bottom: `${before}%` }} />}
     </div>
   );
 }
@@ -386,14 +341,3 @@ function Badges({ habits, index, today }: { habits: Habit[]; index: Index; today
 const Medal = ({ icon, children }: { icon: string; children?: ReactNode }) => (
   <span className="hp-medal" aria-hidden>{children}<EmojiIcon emoji={icon} color="var(--medal)" /></span>
 );
-
-/** A circle filled up to `share`. */
-function Ring({ share, width }: { share: number; width: number }) {
-  const r = 18 - width / 2;
-  return (
-    <svg className="hp-ring" viewBox="0 0 36 36" aria-hidden>
-      <circle cx="18" cy="18" r={r} strokeWidth={width} />
-      {share > 0 && <circle cx="18" cy="18" r={r} strokeWidth={width} pathLength={100} strokeDasharray={`${share * 100} 100`} data-on />}
-    </svg>
-  );
-}

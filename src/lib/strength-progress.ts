@@ -1,13 +1,8 @@
-import { addDays, format, startOfWeek, subDays, subWeeks } from "date-fns";
+import { addDays, format, startOfWeek, subWeeks } from "date-fns";
 
-/**
- * The Progress tab: key figures over a period against the period before, records beaten,
- * an exercise's curve over the period and the last twelve weeks of regularity.
- */
+/** Records beaten, and the last twelve weeks of regularity. */
 
-export type ProgressWorkout = { date: string; minutes: number; volume: number | null };
 export type ProgressSession = { date: string; topWeight: number; est1RM: number };
-export type ProgressExercise = { key: string; name: string; sessions: ProgressSession[] };
 
 const key = (date: Date) => format(date, "yyyy-MM-dd");
 
@@ -20,37 +15,6 @@ export function recordDates(sessions: ProgressSession[]) {
     best = Math.max(best, session.topWeight);
   });
   return dates;
-}
-
-export function progressFigures(workouts: ProgressWorkout[], exercises: ProgressExercise[], days: number, now = new Date()) {
-  const end = key(now);
-  const start = key(subDays(now, days - 1));
-  const previousStart = key(subDays(now, days * 2 - 1));
-  const inRange = (date: string, from: string, to: string) => date >= from && date <= to;
-  const current = workouts.filter((workout) => inRange(workout.date, start, end));
-  const previous = workouts.filter((workout) => inRange(workout.date, previousStart, key(subDays(now, days))));
-  const volume = (rows: ProgressWorkout[]) => rows.reduce((sum, row) => sum + (row.volume ?? 0), 0);
-  const average = (rows: ProgressWorkout[]) => (rows.length ? Math.round(rows.reduce((sum, row) => sum + row.minutes, 0) / rows.length) : 0);
-  const records = exercises.flatMap((exercise) => recordDates(exercise.sessions)).filter((date) => inRange(date, start, end)).length;
-  const currentVolume = volume(current);
-  const previousVolume = volume(previous);
-  return {
-    sessions: current.length,
-    sessionsChange: current.length - previous.length,
-    volume: currentVolume,
-    volumeChange: previousVolume > 0 ? Math.round(((currentVolume - previousVolume) / previousVolume) * 100) : null,
-    averageMinutes: average(current),
-    averageChange: previous.length ? average(current) - average(previous) : null,
-    records,
-  };
-}
-
-/** An exercise's sessions within the period, oldest first, with the gain over the period. */
-export function exerciseCurve(exercise: ProgressExercise, days: number, now = new Date()) {
-  const start = key(subDays(now, days - 1));
-  const points = exercise.sessions.filter((session) => session.date >= start && session.topWeight > 0);
-  const gain = points.length >= 2 ? Math.round((points[points.length - 1].topWeight - points[0].topWeight) * 100) / 100 : null;
-  return { points, gain };
 }
 
 /** Twelve weeks × seven days of sessions (oldest week first), and the weeks reaching the goal. */

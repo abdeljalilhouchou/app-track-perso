@@ -8,6 +8,7 @@
 import { runningExtraAr, runningExtraEn, runningExtraFr } from "./running";
 import { sportUiAr, sportUiEn, sportUiFr } from "./sport-ui";
 import { sportHubAr, sportHubEn, sportHubFr } from "./sport-hub";
+import { sportProgressAr, sportProgressEn, sportProgressFr } from "./sport-progress";
 import { strengthFocusAr, strengthFocusEn, strengthFocusFr } from "./strength-focus";
 import { caliFocusAr, caliFocusEn, caliFocusFr } from "./cali-focus";
 import { exerciseLibraryAr, exerciseLibraryEn, exerciseLibraryFr } from "./exercise-library";
@@ -47,6 +48,7 @@ export const sportFr = {
   library: exerciseLibraryFr,
   hubDashboard: sportHubFr,
   focus: strengthFocusFr,
+  progressUi: sportProgressFr,
   ui: sportUiFr,
   runningUi: runningExtraFr,
   calisthenicsUi: {
@@ -410,6 +412,7 @@ export const sportEn = {
   library: exerciseLibraryEn,
   hubDashboard: sportHubEn,
   focus: strengthFocusEn,
+  progressUi: sportProgressEn,
   ui: sportUiEn,
   runningUi: runningExtraEn,
   calisthenicsUi: {
@@ -773,6 +776,7 @@ export const sportAr = {
   library: exerciseLibraryAr,
   hubDashboard: sportHubAr,
   focus: strengthFocusAr,
+  progressUi: sportProgressAr,
   ui: sportUiAr,
   runningUi: runningExtraAr,
   calisthenicsUi: {

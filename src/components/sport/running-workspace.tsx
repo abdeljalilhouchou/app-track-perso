@@ -251,7 +251,7 @@ export function RunningWorkspace({ initialRuns, initialGoals, language, initialD
 
       {section === "progress" && (runs.length === 0
         ? <SportEmptyState icon="running" title={r("noRuns")} description={r("noRunsBody")} action={<SportButton onClick={openNewRun}>{r("startRun")}</SportButton>} />
-        : <RunningProgress runs={runs} stats={stats} goals={goals} language={language} />)}
+        : <RunningProgress runs={runs} stats={stats} goals={goals} />)}
 
       {section === "goals" && <form onSubmit={onSaveGoals} className="space-y-5" data-run-goals>
         <section className="space-y-2.5">
