@@ -275,12 +275,14 @@ export async function checkAnatomy({ send, evaluate, navigatePage, ready, until,
   await evaluate(`document.querySelector('${stage} canvas').getContext('webgl2').getExtension('WEBGL_lose_context').loseContext()`);
   await until(()=>evaluate("document.querySelector('[data-anatomy-status]')?.dataset.anatomyStatus==='fallback'"),"lost context fallback");
   assert.ok(!await evaluate("!!document.querySelector('[data-anatomy-viewer] canvas')"));result.contextLossFallback=true;await close();
+  const errorsBefore=results.consoleErrors.length;
   const {identifier}=await send("Page.addScriptToEvaluateOnNewDocument",{source:"(() => {const original=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(kind,...args){if(kind==='webgl'||kind==='webgl2')return null;return original.call(this,kind,...args);};})()"});
   await go("/sport/exercises/strength-rowing-haltere-unilateral");await click("[data-anatomy-open]");
   await until(()=>evaluate("document.querySelector('[data-anatomy-status]')?.dataset.anatomyStatus==='fallback'"),"no WebGL fallback");
   assert.ok(await evaluate("document.querySelector('[data-muscle-dialog]').innerText.includes('2D') && !document.querySelector('[data-anatomy-command=left]')"));
   await click('[data-anatomy-command="front"]');await click('[data-anatomy-muscle="biceps"]');assert.equal(await evaluate("document.querySelector('[data-anatomy-selection]').dataset.anatomySelection"),"biceps");
   await screenshot("anatomy-fallback");result.noWebGLFallback=true;await close();await send("Page.removeScriptToEvaluateOnNewDocument",{identifier});
+  for(const error of results.consoleErrors.splice(errorsBefore))assert.match(error,/Error creating WebGL context/);
   await go("/sport/exercises/strength-curl-halteres");await open();
   assert.equal(await evaluate("document.querySelector('[data-anatomy-selection]').dataset.anatomySelection"),"biceps");
   assert.ok(Math.abs(await azimuth())<.004);await close();result.sharedViewerForCurl=true;

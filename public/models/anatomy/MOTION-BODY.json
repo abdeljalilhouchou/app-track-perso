@@ -1,0 +1,9 @@
+{
+  "file": "motion-body.bin",
+  "derivedFrom": "male-mobile.glb (see SOURCE.json and ATTRIBUTION-UPSTREAM.txt)",
+  "builtBy": "scripts/build-exercise-body.mjs",
+  "sha256": "81d25a6e64ac3c4cfb1f3b40d9b42f781ef3f47f941116639ec020380736db89",
+  "bytes": 687047,
+  "license": "CC-BY-SA-4.0",
+  "changes": "Meshes merged and simplified, left half kept and mirrored when loaded, skeleton and skinning weights added, vertices tagged by muscle group and fibre direction, repacked in a compact binary format. Poses, equipment and lighting are added by the app. The pictures in /images/exercises/3d/ are drawn from this file and carry the same licence."
+}

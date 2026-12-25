@@ -55,3 +55,10 @@ Les textes et traductions d’interface sont originaux. Aucune image ou vidéo p
 Les photos du rowing et des pompes ont été remplacées, à la demande explicite de l’utilisateur, par des hommes générés avec l’outil intégré `image_gen`. Le curl présentait déjà un homme. Les trois fichiers actifs sont dans `public/images/exercises/` ; leur provenance et leurs révisions sont dans [le registre des médias](../exercise-library/media-registry.json) et [les prompts d’édition](../exercise-library/male-media-update.json).
 
 Le fallback 2D est un schéma original avec des repères nommés, explicitement identifié comme tel. Il n’est jamais présenté comme un rendu 3D.
+
+## Corps animé des démonstrations d’exercices
+
+- Fichier : `public/models/anatomy/motion-body.bin` (0,7 Mo), dérivé de `male-mobile.glb` par `scripts/build-exercise-body.mjs`.
+- Images : `public/images/exercises/3d/*.webp`, dessinées par `scripts/render-exercise-3d.mjs --pictures`.
+- Licence : CC BY-SA 4.0, comme le modèle d’origine. Les modifications sont décrites dans `public/models/anatomy/MOTION-BODY.json`.
+- Crédit affiché sous chaque démonstration 3D de l’application.

@@ -13,7 +13,7 @@ const WARM_EVERY_MS = 30 * 60 * 1000;
 const STATIC_MAX = 400;
 // Never kept: sign-in screens, the server's own routes, and the Budget pages (the person's amounts).
 const NO_CACHE = /^\/(api|login|signup|register|auth|reset|forgot|update-password|verification|offline|budget)/;
-const STATIC_FILE = /^\/(_next\/static\/|icons\/|images\/)|\.(?:css|js|woff2?|png|svg|webp|jpg|jpeg|ico)$/;
+const STATIC_FILE = /^\/(_next\/static\/|icons\/|images\/)|\.(?:css|js|woff2?|png|svg|webp|jpg|jpeg|ico|bin)$/;
 
 /** The page on screen, when it came from the copy: url → time of the copy. */
 const servedFromCache = new Map();

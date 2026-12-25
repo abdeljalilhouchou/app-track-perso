@@ -1,0 +1,10 @@
+/** Written by scripts/build-exercise-body.mjs: do not edit. The anatomical body at rest, left side, metres. */
+type P = [number, number, number];
+export const BODY_FILE = { url: "/models/anatomy/motion-body.bin?v=81d25a6e64ac", bytes: 687047, rawBytes: 1543340 };
+export const BONES = ["pelvis", "sp1", "sp2", "sp3", "chest", "neck", "head", "scapL", "uarmL", "f0L", "f1L", "f2L", "f3L", "handL", "thighL", "shinL", "footL", "toeL", "g00L", "g01L", "g10L", "g11L", "g12L", "g20L", "g21L", "g22L", "g30L", "g31L", "g32L", "g40L", "g41L", "g42L", "scapR", "uarmR", "f0R", "f1R", "f2R", "f3R", "handR", "thighR", "shinR", "footR", "toeR", "g00R", "g01R", "g10R", "g11R", "g12R", "g20R", "g21R", "g22R", "g30R", "g31R", "g32R", "g40R", "g41R", "g42R"];
+export const REST: Record<"shoulder" | "elbow" | "wrist" | "hip" | "knee" | "ankle" | "ball" | "clavicle", P> = {shoulder: [0.1635, 1.38, -0.0204], elbow: [0.2192, 1.103, -0.036], wrist: [0.262, 0.858, 0.02], hip: [0.0726, 0.8663, -0.0084], knee: [0.081, 0.445, -0.02], ankle: [0.086, 0.068, -0.04], ball: [0.1, 0.02, 0.075], clavicle: [0.02, 1.405, 0.03]};
+/** Finger joints (thumb first), then the finger tips. */
+export const KNUCKLES: P[][] = [[[0.316, 0.8133, 0.049], [0.3266, 0.789, 0.0643]], [[0.2991, 0.7684, 0.039], [0.3111, 0.7361, 0.0573], [0.3171, 0.7211, 0.074]], [[0.2751, 0.7688, 0.0403], [0.2813, 0.7318, 0.0641], [0.286, 0.7113, 0.0838]], [[0.2534, 0.7738, 0.0409], [0.2573, 0.7379, 0.0612], [0.2591, 0.7192, 0.0832]], [[0.2356, 0.7817, 0.0434], [0.2316, 0.7528, 0.0593], [0.2293, 0.7348, 0.0713]]];
+export const TIPS: P[] = [[0.3326, 0.7689, 0.0714], [0.3181, 0.7084, 0.0865], [0.2866, 0.6995, 0.0955], [0.2585, 0.7116, 0.0947], [0.2299, 0.7238, 0.0813]];
+export const SPINE = [0.93, 1, 1.07, 1.14, 1.2];
+export const GROUPS = {none: 0, pecs: 1, lats: 2, traps: 3, delts: 4, biceps: 5, triceps: 6, forearms: 7, abs: 8, obliques: 9, lowerBack: 10, glutes: 11, quads: 12, hamstrings: 13, calves: 14, adductors: 15, deltFront: 16, bone: 17, tissue: 18, head: 19, deltRear: 20};

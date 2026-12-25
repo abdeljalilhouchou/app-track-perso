@@ -14,7 +14,7 @@ import { ExerciseVisualSequence, ExerciseVisualTechnique } from "./exercise-visu
 import { ExercisePerformance } from "./exercise-performance";
 import { ExercisePremiumDetail, type ExerciseSheetTab } from "./exercise-premium-detail";
 import { hasExerciseMediaExperience } from "@/lib/exercises/media-experience";
-import { motionFor } from "@/lib/exercises/motion/library";
+import { demonstrationFor } from "@/lib/exercises/motion/catalog";
 import { Exercise3D } from "./exercise-3d";
 
 export function ExerciseDetailContent({ data, initialTab }: { data: Detail; initialTab?: ExerciseSheetTab }) {
@@ -32,7 +32,7 @@ function ClassicExerciseDetail({ data }: { data: Detail }) {
   const primary = data.muscles?.primary ?? exercise.primary.map(muscleLabel), secondary = data.muscles?.secondary ?? exercise.secondary.map(muscleLabel);
   return <div className="exercise-detail space-y-5" data-exercise-detail>
     <ExerciseMuscleButton name={exercise.name} exerciseKey={exercise.key} origin={exercise.origin} discipline={exercise.discipline} showUnavailable />
-    {exercise.origin === "builtin" && motionFor(exercise.key)
+    {exercise.origin === "builtin" && demonstrationFor(exercise.key)
       ? <Exercise3D exerciseKey={exercise.key} name={exercise.name} />
       : <figure className="overflow-hidden rounded-2xl border border-border"><SportMedia image={exercise.image} fallback={<MovementSketch id={exercise.guideId} />} sizes="(max-width: 768px) 100vw, 760px" /><figcaption className="bg-surface-muted px-4 py-2 text-xs text-foreground-muted">{l(exercise.image ? "photoCredit" : "illustration")}</figcaption></figure>}
     {media?.startPositionImage && <ExerciseVisualSequence key={media.exerciseId} media={media} />}
