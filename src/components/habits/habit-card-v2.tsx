@@ -8,7 +8,7 @@ import { useLanguage } from "@/components/language-provider";
 import { useClickOutside } from "@/lib/use-click-outside";
 import { applyHabitJoker, deleteHabit, pauseHabit, setHabitCount, setHabitLogNote, toggleHabitLog } from "@/lib/actions/habits";
 import { CATEGORY_META, categorySlug, weekdaySlug } from "@/lib/habit-categories";
-import { addDays, canUseJoker, countedFrom, currentStreak, dayState, isFlexible, isoWeekday, longestStreak, tally, weekStart, type DayState } from "@/lib/habits-v2";
+import { addDays, canUseJoker, countedFrom, currentStreak, dayState, isFlexible, isoWeekday, isResting, longestStreak, tally, weekStart, weekTarget, type DayState, type HabitDaysOff } from "@/lib/habits-v2";
 import type { Habit } from "@/types/database";
 import { queueable } from "@/lib/offline/outbox";
 import { useHabitLogs, type HabitLogRow } from "@/components/habits/use-habit-logs";
@@ -21,7 +21,7 @@ const mix = (color: string, amount: number, base = "var(--surface)") => `color-m
 
 /** One habit, as on the approved mockup: header, kind-specific body, week, history, note, actions. */
 export function HabitCardV2({ habit, logs: serverLogs, today, closesDay = 0, onEdit, onDragStart }: {
-  habit: Habit;
+  habit: Habit & { days_off?: HabitDaysOff | null };
   logs: Map<string, HabitLogRow>;
   today: string;
   /** The number of habits of the day when this one is the last to check, 0 otherwise. */
@@ -53,7 +53,7 @@ export function HabitCardV2({ habit, logs: serverLogs, today, closesDay = 0, onE
   const start = weekStart(today);
   const week = Array.from({ length: 7 }, (_, i) => addDays(start, i));
   const weekDone = week.filter((date) => dayState(habit, logs.get(date), date, today) === "done").length;
-  const weekTarget = flexible ? habit.target_per_week : week.filter((date) => dayState(habit, logs.get(date), date, today) !== "off").length;
+  const target = flexible ? weekTarget(habit, start) : week.filter((date) => dayState(habit, logs.get(date), date, today) !== "off").length;
   const heatStart = addDays(start, -77);
   const heat = Array.from({ length: 84 }, (_, i) => addDays(heatStart, i));
   const twelve = tally(habit, logs, countedFrom(habit, heatStart), addDays(start, 6), today);
@@ -93,6 +93,7 @@ export function HabitCardV2({ habit, logs: serverLogs, today, closesDay = 0, onE
     if (date === picked) base.outline = "2px solid var(--foreground)";
     return base;
   };
+  const restStyle = { background: mix(habit.color, 9, "transparent"), border: `1.5px dashed ${mix(habit.color, 75, "transparent")}` };
   const mark = (state: DayState) => {
     const icon = state === "done" ? "check" : state === "joker" ? "diamond-fill" : state === "missed" || state === "slip" ? "x" : null;
     return icon ? <Icon name={icon} inline /> : state === "off" ? "·" : "";
@@ -172,7 +173,7 @@ export function HabitCardV2({ habit, logs: serverLogs, today, closesDay = 0, onE
       <div>
         <div className="mb-2 flex justify-between text-xs text-foreground-muted">
           <span>{v("thisWeek")}</span>
-          <span>{kind === "avoid" ? v("cleanWeek", { count: week.filter((date) => date <= today && dayState(habit, logs.get(date), date, today) === "done").length }) : v("weekCount", { done: weekDone, target: weekTarget })}</span>
+          <span>{kind === "avoid" ? v("cleanWeek", { count: week.filter((date) => date <= today && dayState(habit, logs.get(date), date, today) === "done").length }) : !target && habit.days_off ? t("daysOff.restWeek") : v("weekCount", { done: weekDone, target })}</span>
         </div>
         <div className="relative grid grid-cols-7 gap-1">
           {week.map((date) => {
@@ -181,15 +182,16 @@ export function HabitCardV2({ habit, logs: serverLogs, today, closesDay = 0, onE
             // existed: neither is "not planned", and both can be caught up.
             const catchable = state === "off" && date < today && habit.scheduled_days.includes(isoWeekday(date)) && kind !== "avoid";
             const beforeStart = catchable && date < habit.created_at.slice(0, 10);
+            const rests = isResting(habit, logs.get(date), date);
             const tappable = date < today && (state !== "off" || catchable);
-            const label = v("dayLabel", { day: dayName(date), state: v(beforeStart ? "states.beforeStart" : catchable ? "states.notChecked" : `states.${state}`) });
+            const label = v("dayLabel", { day: dayName(date), state: rests ? t("daysOff.single") : v(beforeStart ? "states.beforeStart" : catchable ? "states.notChecked" : `states.${state}`) });
             return (
               <div key={date} className="flex flex-col items-center gap-1.5">
                 <span className="text-[11px]" style={{ color: date === today ? habit.color : "var(--foreground-muted)", fontWeight: date === today ? 700 : 400 }}>{t(`habits.weekdaysShort.${weekdaySlug(isoWeekday(date))}`)}</span>
                 {tappable ? (
-                  <button type="button" aria-label={label} aria-expanded={picked === date} onClick={() => setPicked(picked === date ? null : date)} style={stateStyle(catchable ? "pending" : state, date)} data-habit-day={date} data-state={catchable ? "open" : state}>{catchable ? "" : mark(state)}</button>
+                  <button type="button" aria-label={label} aria-expanded={picked === date} onClick={() => setPicked(picked === date ? null : date)} style={{ ...stateStyle(catchable ? "pending" : state, date), ...(rests ? restStyle : {}) }} data-habit-day={date} data-state={rests ? "rest" : catchable ? "open" : state}>{catchable ? "" : mark(state)}</button>
                 ) : (
-                  <span role="img" aria-label={label} style={stateStyle(state, date)} data-habit-day={date} data-state={state}>{mark(state)}</span>
+                  <span role="img" aria-label={label} style={{ ...stateStyle(state, date), ...(rests ? restStyle : {}) }} data-habit-day={date} data-state={rests ? "rest" : state}>{rests ? "" : mark(state)}</span>
                 )}
               </div>
             );

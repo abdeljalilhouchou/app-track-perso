@@ -2,11 +2,12 @@ import Link from "next/link";
 import type { CSSProperties } from "react";
 import { format, getISODay, startOfWeek, subDays, subWeeks } from "date-fns";
 import { createClient } from "@/lib/supabase/server";
-import { getCurrentUser, getModulesOff, getNewYear } from "@/lib/supabase/read-context";
+import { getCurrentUser, getDaysOff, getModulesOff, getNewYear } from "@/lib/supabase/read-context";
 import { buildInsights } from "@/lib/dashboard";
 import { computeProfileStats, summarizeProgress } from "@/lib/profile-stats";
 import { BADGES } from "@/lib/gamification";
-import { addDays, currentStreak, dayState, indexLogs, isFlexible, jokerLeftThisWeek, keptDates, weekStart as habitWeekStart, withCountsFrom } from "@/lib/habits-v2";
+import { addDays, currentStreak, dayState, indexLogs, isFlexible, isResting, jokerLeftThisWeek, keptDates, weekStart as habitWeekStart, weekTarget, withCountsFrom } from "@/lib/habits-v2";
+import { withDaysOff } from "@/lib/days-off";
 import { dayProgress, type PendingHabit } from "@/lib/home";
 import { ModuleTiles, NextActions, QuickActions, type DayBar, type TilesData } from "@/components/dashboard/home-view";
 import { SkyHero } from "@/components/dashboard/sky-hero";
@@ -96,7 +97,7 @@ export default async function DashboardPage() {
     getNewYear(),
     loadNewYear(todayStr),
   ]);
-  const habits = withCountsFrom(habitRows, newYearSettings?.fresh);
+  const habits = withDaysOff(withCountsFrom(habitRows, newYearSettings?.fresh), await getDaysOff(), todayStr);
   // A module turned off shows nothing here: its data stays, unread.
   const off = modulesOff ?? [];
   const moodEntries = off.includes("humeur") ? [] : moodRows;
@@ -131,11 +132,11 @@ export default async function DashboardPage() {
   const kept = new Map(habits.map((h) => [h.id, keptDates(h, habitLogs, since10w, todayStr, todayStr)]));
   const dueToday = habits.filter((h) => {
     if (dayState(h, logIndex.get(h.id)?.get(todayStr), todayStr, todayStr) !== "off") return true;
-    if (!isFlexible(h)) return false;
+    if (!isFlexible(h) || isResting(h, logIndex.get(h.id)?.get(todayStr), todayStr)) return false;
     const start = habitWeekStart(todayStr);
     let count = 0;
     for (let i = 0; i < 7; i++) if (kept.get(h.id)?.has(addDays(start, i))) count += 1;
-    return count < h.target_per_week;
+    return count < weekTarget(h, start);
   });
   const habitDone = (id: string) => kept.get(id)?.has(todayStr) ?? false;
   const habitsDone = dueToday.filter((h) => habitDone(h.id)).length;

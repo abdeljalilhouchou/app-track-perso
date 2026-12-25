@@ -3,7 +3,8 @@ import { createClient } from "@/lib/supabase/server";
 import { getCurrentUser, getEveningSettings } from "@/lib/supabase/read-context";
 import { parseModulesOff } from "@/lib/modules";
 import { fetchAllRows } from "@/lib/paging";
-import { addDays as habitAddDays, dayState, indexLogs, isFlexible, keptDates, weekStart } from "@/lib/habits-v2";
+import { addDays as habitAddDays, dayState, indexLogs, isFlexible, isResting, keptDates, weekStart, weekTarget } from "@/lib/habits-v2";
+import { readDaysOff, withDaysOff } from "@/lib/days-off";
 import { convert, isCurrency, isLoanMovement, sanitizeSettings, toMovement, type Currency } from "@/lib/budget";
 import { addDays, currentStreak, toEntry, type EveningEntry, type EveningFacts } from "@/lib/evening";
 
@@ -19,8 +20,8 @@ export async function loadDayFacts(supabase: Client, userId: string, day: string
   const safe = async <T>(run: () => PromiseLike<{ data: T | null; error: unknown }>): Promise<T | null> => {
     try { const { data, error } = await run(); return error ? null : data; } catch { return null; }
   };
-  const [profile, water, meals, moods, workouts, habits, logs, budget, modules] = await Promise.all([
-    safe<{ water_goal_ml: number | null }>(() => supabase.from("profiles").select("water_goal_ml").eq("id", userId).maybeSingle()),
+  const [profile, water, meals, moods, workouts, habitRows, logs, budget, modules] = await Promise.all([
+    safe<{ water_goal_ml: number | null; days_off?: unknown }>(() => supabase.from("profiles").select("*").eq("id", userId).maybeSingle()),
     safe<{ ml: number }>(() => supabase.from("water_logs").select("ml").eq("user_id", userId).eq("entry_date", day).maybeSingle()),
     safe(() => supabase.from("meal_entries").select("occurred_at, unit, quantity_grams").eq("user_id", userId).eq("entry_date", day).order("occurred_at").limit(200)),
     safe(() => supabase.from("mood_entries").select("mood_score, created_at").eq("user_id", userId).eq("entry_date", day).order("created_at", { ascending: false }).limit(1)),
@@ -37,16 +38,17 @@ export async function loadDayFacts(supabase: Client, userId: string, day: string
   const waterMl = Math.round((water?.ml ?? 0) + drinks);
   if (waterMl > 0 && !off.includes("nutrition")) facts.water = { ml: waterMl, goal: profile?.water_goal_ml ?? 2000 };
 
-  if (habits?.length) {
+  const habits = withDaysOff(habitRows ?? [], readDaysOff(profile), day);
+  if (habits.length) {
     const all = logs ?? [];
     const index = indexLogs(all);
     const due = habits.filter((habit) => {
       if (dayState(habit, index.get(habit.id)?.get(day), day, day) !== "off") return true;
-      if (!isFlexible(habit)) return false;
+      if (!isFlexible(habit) || isResting(habit, index.get(habit.id)?.get(day), day)) return false;
       const kept = keptDates(habit, all, weekStart(day), day, day);
       let count = 0;
       for (let i = 0; i < 7; i++) if (kept.has(habitAddDays(weekStart(day), i))) count += 1;
-      return count < (habit.target_per_week ?? 7) || kept.has(day);
+      return count < weekTarget(habit, weekStart(day)) || kept.has(day);
     });
     const done = due.filter((habit) => keptDates(habit, all, day, day, day).has(day)).length;
     if (due.length) facts.habits = { done, total: due.length };

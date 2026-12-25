@@ -45,9 +45,10 @@ if (retired.length) {
   console.error(`Retired campaign(s): ${retired.join(", ")}. The strength session is now checked by --musculation.`);
   process.exit(2);
 }
-const habitsMode = process.argv.includes("--habits") || home || reviewMode || notificationsMode || offlineMode || analyticsMode || guideMode || modulesMode || newYearMode || toastsMode;
+const daysOffMode = process.argv.includes("--days-off");
+const habitsMode = process.argv.includes("--habits") || daysOffMode || home || reviewMode || notificationsMode || offlineMode || analyticsMode || guideMode || modulesMode || newYearMode || toastsMode;
 // The habits campaign ticks days for real: check-ins and habits are kept on the fixture tables.
-const habitWrites = process.argv.includes("--habits") || toastsMode;
+const habitWrites = process.argv.includes("--habits") || toastsMode || daysOffMode;
 const isHabitWrite = (method, resource) => habitWrites && ["POST", "PATCH", "DELETE"].includes(method) && /^\/rest\/v1\/habit(s|_logs)$/.test(resource);
 const exerciseExperienceV3 = process.argv.includes("--exercise-experience-v3");
 const exerciseMediaV3 = process.argv.includes("--exercise-media-v3") || exerciseExperienceV3;
@@ -353,7 +354,7 @@ const mock = http.createServer((request, response) => {
     return;
   }
   // The modules campaign turns modules off for real: the list is kept on the fixture profile.
-  if ((modulesMode || newYearMode) && request.method === "PATCH" && url.pathname === "/rest/v1/profiles") {
+  if ((modulesMode || newYearMode || daysOffMode) && request.method === "PATCH" && url.pathname === "/rest/v1/profiles") {
     const chunks = [];
     request.on("data", (chunk) => chunks.push(chunk));
     request.on("end", () => {
@@ -722,6 +723,9 @@ try {
   if (home) {
     const { checkHome } = await import("./home-browser-checks.mjs");
     await checkHome({ send, evaluate, navigatePage, ready, until, pause, results, profile, output, appPort, setFixture: (value) => { fixtureState = value; } });
+  } else if (daysOffMode) {
+    const { checkDaysOff } = await import("./days-off-browser-checks.mjs");
+    await checkDaysOff({ send, evaluate, navigatePage, ready, until, pause, results, profile, tables, output, appPort });
   } else if (habitsMode && !modulesMode && !newYearMode && !reviewMode && !notificationsMode && !offlineMode && !analyticsMode && !guideMode && !toastsMode) {
     const { checkHabits } = await import("./habits-browser-checks.mjs");
     await checkHabits({ send, evaluate, navigatePage, ready, until, pause, results, profile, tables, output, appPort, setFixture: (value) => { fixtureState = value; } });
@@ -794,7 +798,7 @@ try {
     const { checkExerciseExperience } = await import("./exercise-experience-v3-browser-checks.mjs");
     await checkExerciseExperience({ send, evaluate, navigatePage, ready, until, pause, results, profile, requests, networkRequests, output, appPort });
   }
-  results.writes = requests.filter((request) => !["GET", "HEAD"].includes(request.method) && !isHabitWrite(request.method, request.resource) && !(analyticsMode && /^\/(e|i|batch|flags|decide|s)(\/|$)/.test(request.resource)) && !(authIntro && ["/auth/v1/logout", "/auth/v1/token", "/auth/v1/recover"].includes(request.resource)) && !((guideMode || budgetMode || modulesMode || newYearMode) && request.method === "PATCH" && request.resource === "/rest/v1/profiles") && !(budgetMode && ["POST", "PATCH", "DELETE"].includes(request.method) && /^\/rest\/v1\/budget_/.test(request.resource)) && !(notesMode && ["POST", "PATCH", "DELETE"].includes(request.method) && /^\/rest\/v1\/notes(_settings)?$/.test(request.resource)) && !(eveningMode && ["POST", "PATCH"].includes(request.method) && /^\/rest\/v1\/evening_(entries|settings)$/.test(request.resource)));
+  results.writes = requests.filter((request) => !["GET", "HEAD"].includes(request.method) && !isHabitWrite(request.method, request.resource) && !(analyticsMode && /^\/(e|i|batch|flags|decide|s)(\/|$)/.test(request.resource)) && !(authIntro && ["/auth/v1/logout", "/auth/v1/token", "/auth/v1/recover"].includes(request.resource)) && !((guideMode || budgetMode || modulesMode || newYearMode || daysOffMode) && request.method === "PATCH" && request.resource === "/rest/v1/profiles") && !(budgetMode && ["POST", "PATCH", "DELETE"].includes(request.method) && /^\/rest\/v1\/budget_/.test(request.resource)) && !(notesMode && ["POST", "PATCH", "DELETE"].includes(request.method) && /^\/rest\/v1\/notes(_settings)?$/.test(request.resource)) && !(eveningMode && ["POST", "PATCH"].includes(request.method) && /^\/rest\/v1\/evening_(entries|settings)$/.test(request.resource)));
   assert.deepEqual(results.writes, []);
   if (!sportModules && !reviewMode) assert.ok(!requests.some((request) => /calisthenics_|running_/.test(request.resource)), "Disabled disciplines queried their schema");
   assert.deepEqual(results.consoleErrors, []);

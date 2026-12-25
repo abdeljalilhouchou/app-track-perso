@@ -2,8 +2,9 @@ import { timingSafeEqual } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
 import { Resend } from "resend";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { currentStreak, dayState, indexLogs, isFlexible, withCountsFrom } from "@/lib/habits-v2";
+import { currentStreak, dayState, indexLogs, isFlexible, isResting, withCountsFrom } from "@/lib/habits-v2";
 import { readFreshStart } from "@/lib/new-year";
+import { readDaysOff, withDaysOff } from "@/lib/days-off";
 import { fetchAllRows } from "@/lib/paging";
 import { isValidTime, isValidTimezone } from "@/lib/actions/validation";
 
@@ -114,13 +115,13 @@ export async function GET(request: NextRequest) {
         // Every column: naming one that a migration has not added yet would fail.
         supabase.from("profiles").select("*").eq("id", profile.id).maybeSingle(),
       ]);
-      const habits = withCountsFrom(habitRows, readFreshStart(fresh.data));
+      const habits = withDaysOff(withCountsFrom(habitRows, readFreshStart(fresh.data)), readDaysOff(fresh.data), todayLocal);
       if (moodResult.error) throw new Error("Reminder data query failed");
 
-      // Habits to avoid need no reminder; a counter is done at its goal; flexible habits are judged weekly.
+      // Habits to avoid need no reminder; a counter is done at its goal; flexible habits are judged weekly; on a day off nothing is due.
       const logIndex = indexLogs(recentLogs);
       const stateToday = (habit: (typeof habits)[number]) => dayState(habit, logIndex.get(habit.id)?.get(todayLocal), todayLocal, todayLocal);
-      const scheduledToday = habits.filter((habit) => habit.kind !== "avoid" && !isFlexible(habit) && habit.scheduled_days.includes(weekday));
+      const scheduledToday = habits.filter((habit) => habit.kind !== "avoid" && !isFlexible(habit) && habit.scheduled_days.includes(weekday) && !isResting(habit, logIndex.get(habit.id)?.get(todayLocal), todayLocal));
       const pending = scheduledToday.filter((habit) => stateToday(habit) !== "done").sort((a, b) => (a.reminder_time ?? "99").localeCompare(b.reminder_time ?? "99"));
       const doneHabits = scheduledToday.filter((habit) => stateToday(habit) === "done");
       step.pendingCount = pending.length;

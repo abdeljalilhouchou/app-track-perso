@@ -1,17 +1,18 @@
 import { format, subDays } from "date-fns";
 import { createClient } from "@/lib/supabase/server";
-import { getCurrentUser, getNewYear, isModuleOff } from "@/lib/supabase/read-context";
+import { getCurrentUser, getDaysOff, getNewYear, isModuleOff } from "@/lib/supabase/read-context";
 import { HabitsView } from "@/components/habits/habits-view";
 import { getLanguage } from "@/lib/i18n/get-dictionary";
 import { fetchAllRows } from "@/lib/paging";
 import { withCountsFrom } from "@/lib/habits-v2";
+import { withDaysOff } from "@/lib/days-off";
 
 export default async function HabitsPage() {
   const supabase = await createClient();
   const user = await getCurrentUser();
   if (!user) return null;
 
-  const [moodOff, newYear] = await Promise.all([isModuleOff("humeur"), getNewYear()]);
+  const [moodOff, newYear, daysOff] = await Promise.all([isModuleOff("humeur"), getNewYear(), getDaysOff()]);
   const now = new Date();
   const today = format(now, "yyyy-MM-dd");
   const since180 = format(subDays(now, 180), "yyyy-MM-dd");
@@ -33,7 +34,8 @@ export default async function HabitsPage() {
 
   return (
     <HabitsView
-      habits={withCountsFrom([...habits].sort((a, b) => a.position - b.position), newYear?.fresh)}
+      habits={withDaysOff(withCountsFrom([...habits].sort((a, b) => a.position - b.position), newYear?.fresh), daysOff, today)}
+      restingCount={daysOff ? habits.filter((habit) => daysOff.rest.includes(habit.id)).length : null}
       paused={paused}
       logs={logs.map((log) => ({ ...log, value: log.value === null ? null : Number(log.value), is_joker: !!log.is_joker }))}
       moods={moodOff ? null : moods}

@@ -9,8 +9,9 @@ import { HabitCardV2, type HabitLogRow } from "@/components/habits/habit-card-v2
 import { HabitSheet } from "@/components/habits/habit-sheet";
 import { HabitsProgress } from "@/components/habits/habits-progress";
 import { HabitsManage } from "@/components/habits/habits-manage";
+import { RestBanner, RestList } from "@/components/habits/days-off/rest-today";
 import { reorderHabits } from "@/lib/actions/habits";
-import { currentStreak, dayState, isFlexible, jokerLeftThisWeek, weekStart, weeklyReview, addDays } from "@/lib/habits-v2";
+import { currentStreak, dayState, isFlexible, isResting, jokerLeftThisWeek, weekStart, weekTarget, weeklyReview, addDays } from "@/lib/habits-v2";
 import type { HabitIdea } from "@/lib/habit-categories";
 import type { Habit } from "@/types/database";
 import { EmojiIcon, Icon } from "@/components/ui/icon";
@@ -20,13 +21,15 @@ type Sheet = { habit?: Habit; idea?: HabitIdea; key: number } | null;
 const MOMENT_ORDER = ["morning", "afternoon", "evening", "any"] as const;
 const MOMENT_ICON = { morning: "🌅", afternoon: "☀️", evening: "🌙", any: "🕑" };
 
-export function HabitsView({ habits, paused, logs, moods, today, todayLabel }: {
+export function HabitsView({ habits, paused, logs, moods, today, todayLabel, restingCount }: {
   habits: Habit[];
   paused: Habit[];
   logs: HabitLogRow[];
   moods: { entry_date: string; mood_score: number }[] | null;
   today: string;
   todayLabel: string;
+  /** Habits that rest on days off; null before migration 0043. */
+  restingCount: number | null;
 }) {
   const { t } = useLanguage();
   const [tab, setTab] = useState<Tab>("today");
@@ -61,7 +64,7 @@ export function HabitsView({ habits, paused, logs, moods, today, todayLabel }: {
       <div role="tabpanel">
         {tab === "today" && <TodayTab habits={habits} index={index} today={today} onEdit={(habit) => open({ habit })} onOpenProgress={() => setTab("progress")} />}
         {tab === "progress" && <HabitsProgress habits={habits} index={index} moods={moods} today={today} />}
-        {tab === "manage" && <HabitsManage habits={habits} paused={paused} today={today} onIdea={(idea) => open({ idea })} />}
+        {tab === "manage" && <HabitsManage habits={habits} paused={paused} today={today} restingCount={restingCount} onIdea={(idea) => open({ idea })} />}
       </div>
 
       {sheet && <HabitSheet key={sheet.key} open onClose={() => setSheet(null)} habit={sheet.habit} idea={sheet.idea} />}
@@ -87,18 +90,20 @@ function TodayTab({ habits, index, today, onEdit, onOpenProgress }: {
   // Keep new habits (after a create) at the end of the saved order.
   const ids = [...order.filter((id) => byId.has(id)), ...habits.map((habit) => habit.id).filter((id) => !order.includes(id))];
 
+  const restsToday = (habit: Habit) => isResting(habit, index.get(habit.id)?.get(today), today);
   const dueToday = (habit: Habit) => {
     const state = dayState(habit, index.get(habit.id)?.get(today), today, today);
     if (state !== "off") return true;
     // A flexible habit stays on today's list until its weekly target is met.
-    if (!isFlexible(habit)) return false;
+    if (!isFlexible(habit) || restsToday(habit)) return false;
     const start = weekStart(today);
     let kept = 0;
     for (let i = 0; i < 7; i++) if (dayState(habit, index.get(habit.id)?.get(addDays(start, i)), addDays(start, i), today) === "done") kept += 1;
-    return kept < habit.target_per_week;
+    return kept < weekTarget(habit, start);
   };
   const due = ids.map((id) => byId.get(id)!).filter(dueToday);
-  const notToday = ids.map((id) => byId.get(id)!).filter((habit) => !dueToday(habit));
+  const resting = ids.map((id) => byId.get(id)!).filter(restsToday);
+  const notToday = ids.map((id) => byId.get(id)!).filter((habit) => !dueToday(habit) && !restsToday(habit));
   const doneCount = due.filter((habit) => {
     const state = dayState(habit, index.get(habit.id)?.get(today), today, today);
     return state === "done";
@@ -134,6 +139,7 @@ function TodayTab({ habits, index, today, onEdit, onOpenProgress }: {
   return (
     <div className="habits-columns">
       <div className="space-y-5" data-habits-aside>
+      {resting.length > 0 && <RestBanner habits={resting} index={index} today={today} />}
       {review && reviewHidden !== review.start && (
         <section aria-labelledby="habits-review" className="glass-card space-y-3 p-[18px]" style={{ "--glow": "var(--habit)" } as CSSProperties} data-habits-review>
           <div className="flex items-center justify-between gap-2">
@@ -157,6 +163,7 @@ function TodayTab({ habits, index, today, onEdit, onOpenProgress }: {
           <button type="button" onClick={onOpenProgress} className="text-sm font-semibold" style={{ color: "var(--habit)" }}>{t("habits.v2.review.details")} <Icon name="caret-right" inline className="rtl:rotate-180" /></button>
         </section>
       )}
+
 
       <section className="glass-card glow-left flex items-center gap-4 p-[18px]" style={{ "--glow": "var(--habit)" } as CSSProperties} data-habits-summary>
         <div className="relative h-[84px] w-[84px] shrink-0">
@@ -194,6 +201,8 @@ function TodayTab({ habits, index, today, onEdit, onOpenProgress }: {
           );
         })}
       </div>
+
+      {resting.length > 0 && <RestList habits={resting} index={index} today={today} />}
 
       {notToday.length > 0 && (
         <details className="rounded-2xl border border-dashed border-border px-4" data-habits-not-today>

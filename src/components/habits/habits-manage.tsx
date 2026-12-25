@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import Link from "next/link";
 import { useLanguage } from "@/components/language-provider";
 import { useActionToast } from "@/components/toast/use-action-toast";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -10,7 +11,7 @@ import type { Habit } from "@/types/database";
 import { EmojiIcon, Icon } from "@/components/ui/icon";
 
 /** Ideas to start from, paused habits to resume, and how automatic check-ins work. */
-export function HabitsManage({ habits, paused, today, onIdea }: { habits: Habit[]; paused: Habit[]; today: string; onIdea: (idea: HabitIdea) => void }) {
+export function HabitsManage({ habits, paused, today, restingCount, onIdea }: { habits: Habit[]; paused: Habit[]; today: string; restingCount: number | null; onIdea: (idea: HabitIdea) => void }) {
   const { t } = useLanguage();
   const run = useActionToast();
   const [pending, startTransition] = useTransition();
@@ -24,6 +25,15 @@ export function HabitsManage({ habits, paused, today, onIdea }: { habits: Habit[
   return (
     <div className="space-y-6" data-habits-manage>
       <p className="text-sm text-foreground-muted">{m("summary", { active: habits.length, paused: paused.length })}</p>
+
+      <Link href="/habits/jours-off" className="flex items-center gap-3 rounded-2xl border border-border bg-surface p-3.5 transition hover:bg-surface-muted" data-days-off-link>
+        <span aria-hidden className="grid h-11 w-11 shrink-0 place-items-center rounded-[14px]" style={{ background: "color-mix(in srgb, var(--habit) 18%, var(--surface))" }}><Icon name="calendar-dots" size={22} color="var(--habit)" /></span>
+        <span className="min-w-0 flex-1">
+          <span className="block font-semibold">{t("daysOff.open")}</span>
+          <span className="block text-sm text-foreground-muted">{restingCount ? t(`daysOff.openCount.${restingCount === 1 ? "one" : "many"}`, { count: restingCount }) : t("daysOff.openHint")}</span>
+        </span>
+        <Icon name="caret-right" inline className="shrink-0 text-foreground-muted rtl:rotate-180" />
+      </Link>
 
       {ideas.length > 0 && (
         <section aria-labelledby="habits-ideas" className="space-y-3">

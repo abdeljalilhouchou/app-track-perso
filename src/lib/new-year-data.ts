@@ -1,7 +1,8 @@
 import "server-only";
 import { createClient } from "@/lib/supabase/server";
-import { getCurrentUser, getModulesOff, getNewYear } from "@/lib/supabase/read-context";
+import { getCurrentUser, getDaysOff, getModulesOff, getNewYear } from "@/lib/supabase/read-context";
 import { fetchAllRows } from "@/lib/paging";
+import { withDaysOff } from "@/lib/days-off";
 import { freshStartItems, freshStartOf, newYearToShow, yearRecap, type FreshStartItem, type YearRecap } from "@/lib/new-year";
 
 /**
@@ -17,7 +18,7 @@ export async function loadNewYear(today: string): Promise<{ year: number; recap:
     const supabase = await createClient();
     const off = (await getModulesOff()) ?? [];
     const [first, last] = [`${year - 1}-01-01`, `${year - 1}-12-31`];
-    const [habits, logs, meals, moods] = await Promise.all([
+    const [habitRows, logs, meals, moods] = await Promise.all([
       fetchAllRows((from, to) => supabase.from("habits").select("*").eq("user_id", user.id).order("id").range(from, to)),
       // All of them: a streak shown next to its habit may be older than last year.
       fetchAllRows((from, to) => supabase.from("habit_logs").select("habit_id, log_date, value, is_joker").eq("user_id", user.id)
@@ -28,6 +29,7 @@ export async function loadNewYear(today: string): Promise<{ year: number; recap:
       off.includes("humeur") ? [] : fetchAllRows((from, to) => supabase.from("mood_entries").select("entry_date, mood_score").eq("user_id", user.id)
         .gte("entry_date", first).lte("entry_date", last).order("entry_date").order("id").range(from, to)),
     ]);
+    const habits = withDaysOff(habitRows, await getDaysOff(), today);
     return {
       year,
       recap: yearRecap({ habits, logs, meals, moods, year: year - 1 }),

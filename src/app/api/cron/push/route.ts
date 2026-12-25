@@ -4,6 +4,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { fetchAllRows } from "@/lib/paging";
 import { addDays, currentStreak, dayState, indexLogs, isFlexible, withCountsFrom } from "@/lib/habits-v2";
 import { readFreshStart } from "@/lib/new-year";
+import { readDaysOff, withDaysOff } from "@/lib/days-off";
 import { translate } from "@/lib/i18n/translate";
 import { isLanguage } from "@/lib/language";
 import { BUDGET_KINDS, DEFAULT_SETTINGS, EVENING_KINDS, dueKinds, kindsOfModules, localNow, messageFor, parseSettings, STREAK_MIN, type DayFacts, type NotifyKind } from "@/lib/notifications";
@@ -117,7 +118,8 @@ async function factsFor(supabase: Admin, userId: string, date: string, kinds: No
       // Every column: naming one that a migration has not added yet would fail.
       supabase.from("profiles").select("*").eq("id", userId).maybeSingle(),
     ]);
-    const habits = withCountsFrom(habitRows, readFreshStart(fresh.data));
+    // A habit on a day off is not pending: nothing is said about it.
+    const habits = withDaysOff(withCountsFrom(habitRows, readFreshStart(fresh.data)), readDaysOff(fresh.data), date);
     const index = indexLogs(logs);
     const pending = habits.filter((h) => (h.kind ?? "check") !== "avoid" && !isFlexible(h) && ["pending", "missed", "partial"].includes(dayState(h, index.get(h.id)?.get(date), date, date)));
     facts.pendingHabits = pending.map((h) => h.name);

@@ -3,11 +3,16 @@
  * - check: a log is a check-in;
  * - count: a log carries a value, done once it reaches the goal (a log without value counts as done);
  * - avoid: a log is a slip; every scheduled day without one is a success.
- * A joker log keeps a streak alive without counting as done. Dates are yyyy-MM-dd strings.
+ * A joker log keeps a streak alive without counting as done. On a day off (holiday, vacation…) the
+ * habit rests: nothing is due, but doing it anyway counts. Dates are yyyy-MM-dd strings.
  */
 
 export type HabitKind = "check" | "count" | "avoid";
-export type HabitLite = { id: string; name: string; kind?: HabitKind | null; goal_value?: number | null; scheduled_days: number[]; target_per_week?: number | null; created_at: string; joker_enabled?: boolean | null; counts_from?: string | null };
+export type HabitLite = { id: string; name: string; kind?: HabitKind | null; goal_value?: number | null; scheduled_days: number[]; target_per_week?: number | null; created_at: string; joker_enabled?: boolean | null; counts_from?: string | null; days_off?: HabitDaysOff | null };
+/** `holiday` is a key of the language files, `name` what the person called their vacation. */
+export type DayOffRange = { from: string; to: string; holiday?: string; name?: string };
+/** A habit's days off (see lib/days-off): the shared ranges, then its own single days; `on` is due in spite of a range. */
+export type HabitDaysOff = { ranges: DayOffRange[]; off: string[]; on: string[] };
 export type LogLite = { habit_id: string; log_date: string; value?: number | null; is_joker?: boolean | null };
 export type DayState = "done" | "joker" | "partial" | "missed" | "pending" | "off" | "slip";
 
@@ -79,6 +84,27 @@ export function isScheduled(habit: HabitLite, date: string) {
   return habit.scheduled_days.includes(isoWeekday(date)) && date >= habit.created_at.slice(0, 10);
 }
 
+/** Whether a date is one of the habit's days off, planned that weekday or not. */
+export function isDayOff(habit: Pick<HabitLite, "days_off">, date: string) {
+  const rest = habit.days_off;
+  if (!rest || rest.on.includes(date)) return false;
+  return rest.off.includes(date) || rest.ranges.some((range) => date >= range.from && date <= range.to);
+}
+
+/** The habit was planned that day but rests, and was not done anyway. */
+export function isResting(habit: HabitLite, log: LogLite | undefined, date: string) {
+  return isScheduled(habit, date) && isDayOff(habit, date) && dayState(habit, log, date, date) === "off";
+}
+
+/** "3 times a week", or less when days off leave fewer days: 0 when the whole week is off. */
+export function weekTarget(habit: HabitLite, start: string) {
+  const target = habit.target_per_week ?? 1;
+  if (!habit.days_off) return target;
+  let open = 0;
+  for (let i = 0; i < 7; i++) if (!isDayOff(habit, addDays(start, i))) open += 1;
+  return Math.min(target, open);
+}
+
 /** Whether a log, on its own, means the habit was done that day (used by summaries elsewhere). */
 export function logCountsAsDone(habit: HabitLite, log: LogLite) {
   const kind = kindOf(habit);
@@ -89,6 +115,7 @@ export function logCountsAsDone(habit: HabitLite, log: LogLite) {
 
 export function dayState(habit: HabitLite, log: LogLite | undefined, date: string, today: string): DayState {
   if (!isScheduled(habit, date)) return "off";
+  if (isDayOff(habit, date)) return log && logCountsAsDone(habit, log) ? "done" : "off";
   const kind = kindOf(habit);
   if (kind === "avoid") {
     if (log && !log.is_joker) return "slip";
@@ -114,17 +141,24 @@ export function keptCount(habit: HabitLite, logs: Map<string, LogLite> | undefin
   return count;
 }
 
-/** Weeks in a row that reached the weekly target; the current week counts once reached. */
+/** How a week of a flexible habit ends; "skipped" when it was off from Monday to Sunday and nothing was done. */
+export function weekOutcome(habit: HabitLite, logs: Map<string, LogLite> | undefined, start: string, today: string): "reached" | "skipped" | "missed" {
+  const target = weekTarget(habit, start);
+  const count = keptCount(habit, logs, start, today);
+  return target === 0 ? (count ? "reached" : "skipped") : count >= target ? "reached" : "missed";
+}
+
+/** Weeks in a row that reached the weekly target; the current week counts once reached, a week off is skipped. */
 function weeklyStreak(habit: HabitLite, logs: Map<string, LogLite> | undefined, today: string) {
-  const target = habit.target_per_week ?? 1;
   let start = weekStart(today);
   let streak = 0;
-  if (keptCount(habit, logs, start, today) >= target) streak += 1;
+  if (weekOutcome(habit, logs, start, today) === "reached") streak += 1;
   for (let guard = 0; guard < 520; guard++) {
     start = addDays(start, -7);
     if (addDays(start, 6) < countedFrom(habit, habit.created_at.slice(0, 10))) break;
-    if (keptCount(habit, logs, start, today) < target) break;
-    streak += 1;
+    const outcome = weekOutcome(habit, logs, start, today);
+    if (outcome === "missed") break;
+    if (outcome === "reached") streak += 1;
   }
   return streak;
 }
@@ -157,7 +191,7 @@ export function longestStreak(habit: HabitLite, logs: Map<string, LogLite> | und
     if (flexible) {
       // A flexible habit marks its open days "off"; skipping them would add up every
       // check-in ever made. Count calendar days checked in a row instead.
-      if (state === "pending") continue;
+      if (state === "pending" || (state === "off" && isDayOff(habit, date))) continue;
       run = kept(state) ? run + 1 : 0;
       best = Math.max(best, run);
       continue;
@@ -174,7 +208,6 @@ export function tally(habit: HabitLite, logs: Map<string, LogLite> | undefined, 
   let done = 0;
   let expected = 0;
   if (isFlexible(habit)) {
-    const target = habit.target_per_week ?? 1;
     // The weeks before the habit existed owe nothing.
     const created = habit.created_at.slice(0, 10);
     if (created > from) from = created;
@@ -184,7 +217,7 @@ export function tally(habit: HabitLite, logs: Map<string, LogLite> | undefined, 
       for (let day = start, i = 0; i < 7; day = addDays(day, 1), i++) if (day >= from && day <= to && day <= today && dayState(habit, logs?.get(day), day, today) === "done") kept += 1;
       const finished = end < today && start >= from && end <= to;
       done += kept;
-      expected += finished ? Math.max(target, kept) : kept;
+      expected += finished ? Math.max(weekTarget(habit, start), kept) : kept;
     }
     return { done, expected };
   }

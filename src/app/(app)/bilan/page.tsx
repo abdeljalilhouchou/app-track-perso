@@ -1,9 +1,10 @@
 import { format } from "date-fns";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { getCurrentUser, getModulesOff } from "@/lib/supabase/read-context";
+import { getCurrentUser, getDaysOff, getModulesOff } from "@/lib/supabase/read-context";
 import { fetchAllRows } from "@/lib/paging";
 import { addDays, weekStart } from "@/lib/habits-v2";
+import { withDaysOff } from "@/lib/days-off";
 import { buildWeeklyReview, evaluateGoal, goalIsOff, isGoal, lastWeekStart, parseWeekStart, sportMoodWindow, type Goal } from "@/lib/weekly-review";
 import { WeeklyReviewView } from "@/components/review/weekly-review";
 
@@ -13,7 +14,8 @@ export default async function BilanPage({ searchParams }: { searchParams: Promis
   const supabase = await createClient();
   const user = await getCurrentUser();
   if (!user) return null;
-  const off = (await getModulesOff()) ?? [];
+  const [modulesOff, daysOff] = await Promise.all([getModulesOff(), getDaysOff()]);
+  const off = modulesOff ?? [];
   if (off.includes("bilan")) redirect("/profil/modules");
   const mealsOff = off.includes("nutrition");
 
@@ -56,7 +58,7 @@ export default async function BilanPage({ searchParams }: { searchParams: Promis
 
   const profile = profileResult.data;
   const review = buildWeeklyReview({
-    start, today, habits, habitLogs, workouts, runs, off,
+    start, today, habits: withDaysOff(habits, daysOff, today), habitLogs, workouts, runs, off,
     // A module turned off is left out of the figures, the score and the facts.
     moods: off.includes("humeur") ? [] : moods,
     meals: mealsOff ? [] : meals,

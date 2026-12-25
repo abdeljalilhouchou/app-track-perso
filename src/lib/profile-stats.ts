@@ -2,6 +2,7 @@ import type { createClient } from "@/lib/supabase/server";
 import { computeStreak, longestStreakEver } from "@/lib/streak";
 import { indexLogs, logCountsAsDone, longestStreak } from "@/lib/habits-v2";
 import { fetchAllRows } from "@/lib/paging";
+import { readDaysOff, withDaysOff } from "@/lib/days-off";
 import { BADGES, computeLevel, computePoints, type Stats } from "@/lib/gamification";
 import { isCalisthenicsSchemaReady } from "@/lib/calisthenics/config";
 import { isRunningSchemaReady } from "@/lib/running/config";
@@ -19,7 +20,7 @@ export async function computeProfileStats(supabase: Supabase, userId: string): P
     moodCounts,
     activeHabitCounts,
     allLogs,
-    habitRows,
+    rawHabits,
     mealCounts,
     mealRows,
     profileGoals,
@@ -48,7 +49,7 @@ export async function computeProfileStats(supabase: Supabase, userId: string): P
         .order("id")
         .range(from, to)
     ),
-    supabase.from("profiles").select("goal_protein").eq("id", userId).single(),
+    supabase.from("profiles").select("*").eq("id", userId).single(),
     fetchAllRows((from, to) =>
       supabase.from("mood_entries").select("entry_date").eq("user_id", userId).order("id").range(from, to)
     ),
@@ -71,6 +72,7 @@ export async function computeProfileStats(supabase: Supabase, userId: string): P
 
   // A slip on a habit to avoid, a joker or a counter short of its goal is not a check-in.
   const today = new Date().toISOString().slice(0, 10);
+  const habitRows = withDaysOff(rawHabits, readDaysOff(profileGoals.data), today);
   const habitById = new Map(habitRows.map((habit) => [habit.id, habit]));
   const keptLogs = allLogs.filter((log) => { const habit = habitById.get(log.habit_id); return habit ? logCountsAsDone(habit, log) : true; });
   const logIndex = indexLogs(allLogs);

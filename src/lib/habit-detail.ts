@@ -2,7 +2,7 @@
  * One habit's page: streak against its record, badges, the last 30 days, a month and the weekdays.
  * Pure helpers on top of habits-v2, tested in scripts/habit-detail.test.mjs.
  */
-import { addDays, countedFrom, currentStreak, dayState, isFlexible, isoWeekday, keptCount, tally, weekStart, type DayState, type HabitLite, type LogLite } from "@/lib/habits-v2";
+import { addDays, countedFrom, currentStreak, dayState, isFlexible, isoWeekday, tally, weekOutcome, weekStart, type DayState, type HabitLite, type LogLite } from "@/lib/habits-v2";
 
 type Logs = Map<string, LogLite> | undefined;
 const isKept = (state: DayState) => state === "done" || state === "joker";
@@ -23,9 +23,10 @@ export function runs(habit: HabitLite, logs: Logs, today: string): number[] {
     const whole = { ...habit, counts_from: null };
     const current = weekStart(today);
     for (let start = weekStart(createdOn(habit)); start <= current; start = addDays(start, 7)) {
-      if (keptCount(whole, logs, start, today) >= (habit.target_per_week ?? 1)) run += 1;
+      const outcome = weekOutcome(whole, logs, start, today);
+      if (outcome === "reached") run += 1;
       // This week can still reach its target.
-      else if (start < current) end();
+      else if (outcome === "missed" && start < current) end();
     }
   } else {
     for (let date = createdOn(habit); date <= today; date = addDays(date, 1)) {

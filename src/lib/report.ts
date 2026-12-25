@@ -1,6 +1,7 @@
 import { format, parseISO } from "date-fns";
 import { fr } from "date-fns/locale";
 import { successRate } from "@/lib/habit-insights";
+import { isDayOff, type HabitDaysOff } from "@/lib/habits-v2";
 import { estimate1RM, exerciseKey, setsVolume } from "@/lib/strength";
 
 export type ReportPeriod = { kind: "month"; year: number; month: number } | { kind: "year"; year: number };
@@ -28,7 +29,7 @@ export type ReportData = {
 export type RawReport = {
   userName: string;
   goals: { calories: number | null; protein: number | null; carbs: number | null; fat: number | null };
-  habits: { id: string; name: string; scheduled_days: number[]; created_at: string }[];
+  habits: { id: string; name: string; scheduled_days: number[]; created_at: string; days_off?: HabitDaysOff | null }[];
   habitLogs: { habit_id: string; log_date: string }[];
   workouts: { id: string; workout_date: string; activity: string; duration_minutes: number; intensity: number }[];
   sets: { workout_id: string; exercise_name: string; muscle_group: string; reps: number; weight_kg: number }[];
@@ -96,7 +97,7 @@ export function buildReport(raw: RawReport, period: ReportPeriod, today: string)
       const from = h.created_at.slice(0, 10) > rangeStart ? h.created_at.slice(0, 10) : rangeStart;
       const to = rangeEnd < today ? rangeEnd : today;
       if (from > to) return { h, done: 0, expected: 0, rate: 0 };
-      const r = successRate(logsByHabit.get(h.id) ?? new Set(), h.scheduled_days, parseISO(from), parseISO(to));
+      const r = successRate(logsByHabit.get(h.id) ?? new Set(), h.scheduled_days, parseISO(from), parseISO(to), (date) => isDayOff(h, date));
       return { h, done: r.completed, expected: r.expected, rate: r.rate };
     });
     const done = rows.reduce((s, r) => s + r.done, 0);

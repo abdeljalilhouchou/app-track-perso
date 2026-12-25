@@ -15,6 +15,7 @@ export type Database = {
           new_year_seen: number | null;
           fresh_start_on: string | null;
           fresh_start_kept: Json;
+          days_off: Json;
           reminded_date: string | null;
           height_cm: number | null;
           weight_kg: number | null;

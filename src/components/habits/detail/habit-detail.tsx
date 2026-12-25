@@ -12,11 +12,14 @@ import { HabitMonth } from "@/components/habits/detail/habit-month";
 import { HabitSheet } from "@/components/habits/habit-sheet";
 import { RevealBlock } from "@/components/habits/reveal-block";
 import { useHabitLogs, type HabitLogRow } from "@/components/habits/use-habit-logs";
+import { useDaysOffText } from "@/components/habits/days-off/use-days-off-text";
+import { saveDaysOff } from "@/lib/actions/days-off";
+import { nextDueDay } from "@/lib/days-off";
 import { applyHabitJoker, deleteHabit, pauseHabit, resumeHabit, setHabitCount, setHabitLogNote, toggleHabitLog } from "@/lib/actions/habits";
 import { formatLocalizedDate } from "@/lib/format-date";
 import { categorySlug, weekdaySlug } from "@/lib/habit-categories";
 import { BADGE_DAYS, badgeTrack, habitSummary, lastDays, weekdayProfile } from "@/lib/habit-detail";
-import { addDays, canUseJoker, dayState, isFlexible, weekStart } from "@/lib/habits-v2";
+import { addDays, canUseJoker, dayState, isDayOff, isFlexible, isResting, isScheduled, weekStart, weekTarget, type HabitDaysOff } from "@/lib/habits-v2";
 import { queueable } from "@/lib/offline/outbox";
 import type { Habit } from "@/types/database";
 import { EmojiIcon, Icon } from "@/components/ui/icon";
@@ -26,12 +29,13 @@ type Patch = { date: string; row: HabitLogRow | null };
 type Outcome = { error: string | null; queued?: boolean };
 
 /** One habit, as on the approved mockup: the dial and today's button, then badges, month, weekdays and notes. */
-export function HabitDetail({ habit, logs: savedLogs, today }: { habit: Habit & { counts_from: string | null }; logs: HabitLogRow[]; today: string }) {
+export function HabitDetail({ habit, logs: savedLogs, today, canRest: restReady }: { habit: Habit & { counts_from: string | null; days_off: HabitDaysOff | null }; logs: HabitLogRow[]; today: string; canRest: boolean }) {
   const { t, language } = useLanguage();
   const d = (key: string, vars?: Record<string, string | number>) => t(`habits.detail.${key}`, vars);
   const v = (key: string, vars?: Record<string, string | number>) => t(`habits.v2.card.${key}`, vars);
   const run = useActionToast();
   const router = useRouter();
+  const off = useDaysOffText();
   const [pending, startTransition] = useTransition();
   const [burst, setBurst] = useState(0);
   const [menu, setMenu] = useState<"actions" | "delete" | null>(null);
@@ -60,6 +64,10 @@ export function HabitDetail({ habit, logs: savedLogs, today }: { habit: Habit & 
   const todayLog = logs.get(today);
   const todayDone = dayState(habit, todayLog, today, today) === "done";
   const notToday = dayState(habit, todayLog, today, today) === "off";
+  // Days off need migration 0043; a habit to avoid never rests.
+  const canRest = restReady && kind !== "avoid" && !habit.archived;
+  const restsToday = canRest && isResting(habit, todayLog, today);
+  const back = restsToday ? nextDueDay(habit, today) : null;
   const notes = [...logs.values()].filter((log) => log.note).sort((a, b) => b.log_date.localeCompare(a.log_date));
 
   const blank = (date: string): HabitLogRow => ({ habit_id: habit.id, log_date: date, value: null, is_joker: false, note: null, source: null });
@@ -108,7 +116,7 @@ export function HabitDetail({ habit, logs: savedLogs, today }: { habit: Habit & 
   const frequency = kind === "avoid" ? d("avoidDaily") : flexible ? d("perWeek", { count: habit.target_per_week })
     : habit.scheduled_days.length === 7 ? d("everyDay") : habit.scheduled_days.map((day) => t(`habits.weekdaysMid.${weekdaySlug(day)}`)).join(" ");
   const meta = [
-    t(`habits.categories.${categorySlug(habit.category)}`), frequency,
+    t(`habits.categories.${categorySlug(habit.category)}`), habit.days_off?.ranges.length ? `${frequency}, ${off.o("frequency")}` : frequency,
     kind === "count" && `${goal} ${habit.goal_unit ?? ""}`.trim(),
     habit.reminder_time && d("reminder", { time: habit.reminder_time.slice(0, 5) }),
     habit.auto_source && v("auto", { source: v(`sources.${habit.auto_source}`) }),
@@ -144,7 +152,7 @@ export function HabitDetail({ habit, logs: savedLogs, today }: { habit: Habit & 
             label={d("dialLabel", { count: dial.filter((day) => day.state === "done" || day.state === "joker").length })}
             from={short(dial[0].date)} to={lastDay === today ? d("today") : short(lastDay)} />
 
-          <p className="hd-news" data-habit-news={news.key}>{habit.archived ? d("paused", { date: short(pausedOn!) }) : newsText}</p>
+          <p className="hd-news" data-habit-news={restsToday ? "rest" : news.key}>{habit.archived ? d("paused", { date: short(pausedOn!) }) : restsToday ? (back ? off.o("resumes", { date: off.long(back) }) : off.o("resting")) : newsText}</p>
 
           <div data-habit-action>
             {habit.archived ? (
@@ -166,7 +174,7 @@ export function HabitDetail({ habit, logs: savedLogs, today }: { habit: Habit & 
                 {todayDone ? d("doneToday") : d("markDone")}
               </button>
             )}
-            {!habit.archived && notToday && kind !== "avoid" && <p className="mt-2 text-center text-xs text-foreground-muted">{d("notPlanned")}</p>}
+            {!habit.archived && notToday && kind !== "avoid" && <p className="mt-2 text-center text-xs text-foreground-muted" data-habit-not-due>{restsToday ? off.o("notCounted", { reason: off.reason(habit, today) }) : d("notPlanned")}</p>}
             {saved.isWaiting(today) && <p className="mt-2 text-center text-xs text-[var(--mood-text)]">{t("offline.waiting")}</p>}
           </div>
 
@@ -199,8 +207,8 @@ export function HabitDetail({ habit, logs: savedLogs, today }: { habit: Habit & 
           )}
 
           <RevealBlock labelledBy="habit-month">
-            <HabitMonth habit={habit} logs={logs} today={lastDay} renderDay={(date) => (
-              <DayPanel key={date} habit={habit} logs={logs} date={date} today={today} pending={pending} onCheck={() => check(date)} onUncheck={() => uncheck(date)} onSlip={() => slip(date)}
+            <HabitMonth habit={habit} logs={logs} today={lastDay} canRest={canRest} renderDay={(date) => (
+              <DayPanel key={date} habit={habit} logs={logs} date={date} today={today} pending={pending} canRest={canRest} onRest={(rest) => act(null, () => saveDaysOff({ type: "day", habitId: habit.id, date, off: rest }), off.o(rest ? "offSaved" : "onSaved"))} onCheck={() => check(date)} onUncheck={() => uncheck(date)} onSlip={() => slip(date)}
                 onJoker={() => act({ date, row: { ...blank(date), is_joker: true } }, () => applyHabitJoker(habit.id, date, today), v("jokerToast"))} onNote={(note) => saveNote(date, note)} />
             )} />
           </RevealBlock>
@@ -246,6 +254,7 @@ export function HabitDetail({ habit, logs: savedLogs, today }: { habit: Habit & 
         <div className="hd-menu" data-habit-menu-open>
           <button type="button" onClick={() => { setMenu(null); setEditing(Date.now()); }} data-habit-edit>{t("habits.v2.sheet.editTitle")}</button>
           {!habit.archived && <button type="button" disabled={pending} onClick={() => { setMenu(null); act(null, () => pauseHabit(habit.id), t("habits.card.pauseSuccess", { name: habit.name })); }}>{d("pause")}</button>}
+          {canRest && <Link href="/habits/jours-off" data-habit-days-off>{off.o("open")}</Link>}
           <button type="button" onClick={() => setMenu("delete")} className="text-danger" data-habit-delete>{v("delete")}</button>
         </div>
       </Dialog>
@@ -260,25 +269,29 @@ function WeekGoal({ habit, logs, today }: { habit: Habit; logs: Map<string, Habi
   const { t } = useLanguage();
   const start = weekStart(today);
   const done = Array.from({ length: 7 }, (_, i) => addDays(start, i)).filter((date) => ["done", "joker"].includes(dayState(habit, logs.get(date), date, today))).length;
-  const left = habit.target_per_week - done;
+  // Days off leave fewer days: the target follows.
+  const target = Math.max(weekTarget(habit, start), done);
+  const left = target - done;
   return (
     <RevealBlock labelledBy="habit-week">
       <h2 id="habit-week" className="hd-title">{t("habits.v2.card.thisWeek")}</h2>
-      <p className="hd-sub">{left <= 0 ? t("habits.detail.weekReached") : t("habits.detail.weekLeft", { left, target: habit.target_per_week })}</p>
-      <div className="hd-goal" role="img" aria-label={t("habits.v2.card.weekCount", { done, target: habit.target_per_week })} data-habit-week-goal={done}>
-        {Array.from({ length: habit.target_per_week }, (_, i) => <span key={i} data-on={i < done || undefined} />)}
+      <p className="hd-sub">{!target ? t("daysOff.restWeek") : left <= 0 ? t("habits.detail.weekReached") : t("habits.detail.weekLeft", { left, target })}</p>
+      <div className="hd-goal" role="img" aria-label={t("habits.v2.card.weekCount", { done, target })} data-habit-week-goal={done}>
+        {Array.from({ length: target }, (_, i) => <span key={i} data-on={i < done || undefined} />)}
       </div>
     </RevealBlock>
   );
 }
 
 /** A day opened from the calendar: its state, what can be done about it, and its note. */
-function DayPanel({ habit, logs, date, today, pending, onCheck, onUncheck, onSlip, onJoker, onNote }: {
-  habit: Habit;
+function DayPanel({ habit, logs, date, today, pending, canRest, onRest, onCheck, onUncheck, onSlip, onJoker, onNote }: {
+  habit: Habit & { days_off?: HabitDaysOff | null };
   logs: Map<string, HabitLogRow>;
   date: string;
   today: string;
   pending: boolean;
+  canRest: boolean;
+  onRest: (off: boolean) => void;
   onCheck: () => void;
   onUncheck: () => void;
   onSlip: () => void;
@@ -287,6 +300,7 @@ function DayPanel({ habit, logs, date, today, pending, onCheck, onUncheck, onSli
 }) {
   const { t, language } = useLanguage();
   const d = (key: string, vars?: Record<string, string | number>) => t(`habits.detail.${key}`, vars);
+  const off = useDaysOffText();
   const log = logs.get(date);
   const [note, setNote] = useState(log?.note ?? "");
   const state = dayState(habit, log, date, today);
@@ -294,7 +308,9 @@ function DayPanel({ habit, logs, date, today, pending, onCheck, onUncheck, onSli
   const avoid = habit.kind === "avoid";
   const checked = state === "done" || state === "joker";
   const started = !checked && !avoid && !!log?.value;
-  const text = beforeStart ? d("beforeStart") : state === "joker" ? d("jokerDay") : avoid ? d(state === "slip" ? "slipDay" : "heldDay")
+  const future = date > today;
+  const rests = isScheduled(habit, date) && isDayOff(habit, date) && !checked;
+  const text = beforeStart ? d("beforeStart") : rests ? off.o("notCounted", { reason: off.reason(habit, date) }) : future ? off.o("upcoming") : state === "joker" ? d("jokerDay") : avoid ? d(state === "slip" ? "slipDay" : "heldDay")
     : started ? `${log!.value} / ${habit.goal_value} ${habit.goal_unit ?? ""}` : checked ? d("legend.done") : date === today ? d("notYet") : state === "off" ? d("notDone") : d("legend.missed");
   return (
     <div className="space-y-3 rounded-[20px] border border-border bg-surface p-4">
@@ -307,8 +323,9 @@ function DayPanel({ habit, logs, date, today, pending, onCheck, onUncheck, onSli
           : checked ? <button type="button" disabled={pending} onClick={onUncheck} className="hd-act" data-habit-day-off>{state === "joker" ? d("removeJoker") : t("habits.v2.card.uncheck")}</button>
           : (
             <>
-              <button type="button" disabled={pending} onClick={onCheck} className="hd-act hd-act-main" data-habit-day-on>{beforeStart ? d("startHere") : started ? d("complete") : date === today ? d("markDone") : d("catchUp")}</button>
+              {!future && <button type="button" disabled={pending} onClick={onCheck} className="hd-act hd-act-main" data-habit-day-on>{beforeStart ? d("startHere") : started ? d("complete") : date === today ? d("markDone") : d("catchUp")}</button>}
               {canUseJoker(habit, logs, date, today) && <button type="button" disabled={pending} onClick={onJoker} className="hd-act hd-act-joker" data-habit-day-joker>{d("useJoker")}</button>}
+              {canRest && isScheduled(habit, date) && <button type="button" disabled={pending} onClick={() => onRest(!rests)} className="hd-act" data-habit-day-rest={!rests}>{off.o(rests ? "setOn" : "setOff")}</button>}
             </>
           )}
       </div>

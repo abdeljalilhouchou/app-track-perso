@@ -4,6 +4,7 @@ import { format } from "date-fns";
 import { createClient } from "@/lib/supabase/server";
 import { fetchAllRows } from "@/lib/paging";
 import { keptDates } from "@/lib/habits-v2";
+import { readDaysOff, withDaysOff } from "@/lib/days-off";
 import { buildReport, periodRange, type RawReport, type ReportData, type ReportPeriod } from "@/lib/report";
 
 const CHUNK = 60;
@@ -36,10 +37,10 @@ export async function getReport(period: ReportPeriod): Promise<{ data: ReportDat
   const uid = user.id;
 
   try {
-    const [profile, habits, habitLogs, workouts, moods, meals, water, weights] = await Promise.all([
+    const [profile, habitRows, habitLogs, workouts, moods, meals, water, weights] = await Promise.all([
       supabase
         .from("profiles")
-        .select("display_name, goal_calories, goal_protein, goal_carbs, goal_fat")
+        .select("*")
         .eq("id", uid)
         .single(),
       fetchAllRows((from, to) => supabase.from("habits").select("id, name, scheduled_days, created_at, kind, goal_value, target_per_week, joker_enabled")
@@ -77,6 +78,7 @@ export async function getReport(period: ReportPeriod): Promise<{ data: ReportDat
     ]);
 
     if (profile.error) return { data: null, error: "Impossible de charger le profil du rapport." };
+    const habits = withDaysOff(habitRows, readDaysOff(profile.data), today);
 
     // Sets are fetched per chunk of workout ids (an `in` filter with hundreds of ids would overflow the URL).
     const workoutRows = workouts;

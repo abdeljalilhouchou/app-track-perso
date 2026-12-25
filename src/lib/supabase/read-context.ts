@@ -3,6 +3,7 @@ import { cache } from "react";
 import { createClient } from "./server";
 import { parseModulesOff, type CoreModule } from "@/lib/modules";
 import { readFreshStart } from "@/lib/new-year";
+import { readDaysOff, type DaysOff } from "@/lib/days-off";
 import type { FreshStart } from "@/lib/habits-v2";
 
 // React cache lives for one Server Component request. Never use a persistent
@@ -45,17 +46,26 @@ export async function isModuleOff(module: CoreModule) {
   return (await getModulesOff())?.includes(module) ?? false;
 }
 
+/** The whole profile row. Every column: naming one that a migration has not added yet would fail. */
+const getProfileRow = cache(async () => {
+  const user = await getCurrentUser();
+  if (!user) return null;
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("profiles").select("*").eq("id", user.id).maybeSingle();
+  return error ? null : data;
+});
+
+/** Holidays, vacations and single days when habits rest; null when it can't be read (migration 0043 not run yet: none). */
+export const getDaysOff = cache(async (): Promise<DaysOff | null> => readDaysOff(await getProfileRow()));
+
 /**
  * The last New Year message answered and the day streaks count from; null when it can't be read
  * (migration 0038 not run yet). `perItem`: habits can be chosen one by one (migration 0042).
  */
 export const getNewYear = cache(async (): Promise<{ seen: number | null; fresh: FreshStart; perItem: boolean } | null> => {
-  const user = await getCurrentUser();
-  if (!user) return null;
-  const supabase = await createClient();
-  const { data, error } = await supabase.from("profiles").select("*").eq("id", user.id).maybeSingle();
-  if (error || (data && !("new_year_seen" in data))) return null;
-  return { seen: data?.new_year_seen ?? null, fresh: readFreshStart(data), perItem: !!data && "fresh_start_kept" in data };
+  const data = await getProfileRow();
+  if (!data || !("new_year_seen" in data)) return null;
+  return { seen: data.new_year_seen ?? null, fresh: readFreshStart(data), perItem: "fresh_start_kept" in data };
 });
 
 /** The Budget module's settings; `{ enabled: false }` when they can't be read (migration not run yet). */

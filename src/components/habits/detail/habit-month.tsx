@@ -7,16 +7,20 @@ import type { HabitLogRow } from "@/components/habits/use-habit-logs";
 import { formatLocalizedDate } from "@/lib/format-date";
 import { weekdaySlug } from "@/lib/habit-categories";
 import { canOpenDay, habitMonth } from "@/lib/habit-detail";
-import { addDays, isFlexible, type HabitLite } from "@/lib/habits-v2";
+import { addDays, isDayOff, isFlexible, isResting, isScheduled, type HabitLite } from "@/lib/habits-v2";
 import { Icon } from "@/components/ui/icon";
 
+/** Months ahead that can be opened, to plan days off. */
+const AHEAD = 3;
 const Arrow = () => <Icon name="caret-left" size={20} />;
 
 /** The habit's calendar: days kept in a row form a band; a tap opens a day, drawn by `renderDay`. */
-export function HabitMonth({ habit, logs, today, renderDay }: {
+export function HabitMonth({ habit, logs, today, canRest, renderDay }: {
   habit: HabitLite;
   logs: Map<string, HabitLogRow>;
   today: string;
+  /** Days off can be chosen: the days to come open too. */
+  canRest: boolean;
   renderDay: (date: string) => ReactNode;
 }) {
   const { t, language } = useLanguage();
@@ -28,6 +32,7 @@ export function HabitMonth({ habit, logs, today, renderDay }: {
   // A check-in can be added up to a month before the habit's first day (it then starts there).
   const created = habit.created_at.slice(0, 10);
   const firstMonth = (habit.kind === "avoid" ? created : addDays(created, -31)).slice(0, 7);
+  const lastMonth = canRest ? addDays(`${today.slice(0, 7)}-15`, AHEAD * 30).slice(0, 7) : today.slice(0, 7);
   const move = (by: number) => {
     const date = new Date(`${month}-15T12:00:00Z`);
     date.setUTCMonth(date.getUTCMonth() + by);
@@ -44,7 +49,7 @@ export function HabitMonth({ habit, logs, today, renderDay }: {
           <h2 id="habit-month" className="hd-title first-letter:uppercase" aria-live="polite">{formatLocalizedDate(`${month}-15`, language, { month: "long", year: "numeric", numberingSystem: "latn" })}</h2>
           {shown.expected > 0 && <p className="hd-sub tabular-nums">{d("monthCount", { done: shown.done, expected: shown.expected, rate: Math.round((shown.done / shown.expected) * 100) })}</p>}
         </div>
-        <button type="button" onClick={() => move(1)} disabled={month >= today.slice(0, 7)} aria-label={t("habits.calendar.nextMonth")} className="hd-icon rotate-180 rtl:rotate-0" data-habit-month-next><Arrow /></button>
+        <button type="button" onClick={() => move(1)} disabled={month >= lastMonth} aria-label={t("habits.calendar.nextMonth")} className="hd-icon rotate-180 rtl:rotate-0" data-habit-month-next><Arrow /></button>
       </div>
 
       <div className="mt-4 grid grid-cols-7 text-center text-xs text-foreground-muted" aria-hidden>
@@ -54,14 +59,15 @@ export function HabitMonth({ habit, logs, today, renderDay }: {
         {Array.from({ length: shown.offset }, (_, i) => <span key={`pad-${i}`} />)}
         {shown.days.map(({ date, state, joinsBefore, joinsAfter }) => {
           const note = !!logs.get(date)?.note;
+          const rests = isScheduled(habit, date) && isDayOff(habit, date) && (date > today || isResting(habit, logs.get(date), date));
           const props = {
             className: "hd-day", "data-day": date, "data-state": state ?? "none", "data-before": joinsBefore || undefined, "data-after": joinsAfter || undefined,
-            "data-today": date === today || undefined, "data-note": note || undefined,
+            "data-today": date === today || undefined, "data-note": note || undefined, "data-rest": rests || undefined,
           };
           const content = <span>{Number(date.slice(8))}</span>;
-          if (!canOpenDay(habit, logs, date, today)) return <span key={date} {...props}>{content}</span>;
+          if (!canOpenDay(habit, logs, date, today) && !(canRest && date > today && isScheduled(habit, date))) return <span key={date} {...props}>{content}</span>;
           const name = formatLocalizedDate(date, language, { weekday: "long", day: "numeric", month: "long", numberingSystem: "latn" });
-          const label = t("habits.v2.card.dayLabel", { day: name, state: state === null || state === "off" ? d("notDone") : t(`habits.v2.card.states.${state}`) });
+          const label = t("habits.v2.card.dayLabel", { day: name, state: rests ? t("daysOff.single") : date > today ? t("daysOff.upcoming") : state === null || state === "off" ? d("notDone") : t(`habits.v2.card.states.${state}`) });
           return <button key={date} type="button" {...props} aria-label={note ? `${label}, ${d("legend.note")}` : label} aria-expanded={picked === date} data-picked={picked === date || undefined} onClick={() => setPicked(picked === date ? null : date)}>{content}</button>;
         })}
       </motion.div>
@@ -79,6 +85,7 @@ export function HabitMonth({ habit, logs, today, renderDay }: {
         {habit.kind !== "avoid" && habit.joker_enabled !== false && <li><i data-kind="joker" />{d("legend.joker")}</li>}
         {/* "3 times a week" is judged by the week: no day is missed. */}
         {!isFlexible(habit) && <li><i data-kind="missed" />{d(habit.kind === "avoid" ? "legend.slip" : "legend.missed")}</li>}
+        {habit.days_off && <li><i data-kind="rest" />{t("daysOff.legend")}</li>}
         <li><i data-kind="note" />{d("legend.note")}</li>
       </ul>
     </>
