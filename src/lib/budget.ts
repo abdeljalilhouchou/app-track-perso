@@ -81,6 +81,9 @@ export function sanitizeSettings(row: unknown): BudgetSettings {
   return { enabled: value.enabled === true, currency: isCurrency(value.currency) ? value.currency : "MAD", rates: sanitizeRates(value.rates) };
 }
 
+/** The columns `toAccount` reads: a column left out comes back empty, and saving the form would then erase it. */
+export const ACCOUNT_COLUMNS = "id, name, kind, currency, opening_balance, last4, style, network, position, archived, created_at";
+
 /** Rows from the database (numeric columns may come back as strings). */
 export function toAccount(row: Record<string, unknown>): Account {
   return {

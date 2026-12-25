@@ -5,7 +5,7 @@ import { getBudgetSettings, getCurrentUser } from "@/lib/supabase/read-context";
 import { fetchAllRows } from "@/lib/paging";
 import { monthBudgets, monthTotals, toGoal, toLimit, toLimitMove, toPlan, toTemplate, type Goal, type IncomeTemplate, type Limit, type LimitMove, type SavingsPlan } from "@/lib/budget-plan";
 import { toLoan, toLoanPayment, type Loan, type LoanPayment } from "@/lib/budget-more";
-import { balances, monthFlows, orderAccounts, sanitizeSettings, toAccount, toMovement, totalIn, type Account, type BudgetSettings, type CardStyle, type Currency, type Movement } from "@/lib/budget";
+import { ACCOUNT_COLUMNS, balances, monthFlows, orderAccounts, sanitizeSettings, toAccount, toMovement, totalIn, type Account, type BudgetSettings, type CardStyle, type Currency, type Movement } from "@/lib/budget";
 
 /**
  * Step 2 (migration 0028): budgets, their moves, income templates, savings plans and goals.
@@ -53,7 +53,7 @@ export async function loadBudget(): Promise<BudgetData> {
   try {
     const [accountRows, movementRows, plan] = await Promise.all([
       fetchAllRows<Record<string, unknown>>((from, to) => supabase.from("budget_accounts")
-        .select("id, name, kind, currency, opening_balance, last4, style, position, archived, created_at")
+        .select(ACCOUNT_COLUMNS)
         .eq("user_id", user.id).order("position").order("created_at").order("id").range(from, to)),
       fetchAllRows<Record<string, unknown>>((from, to) => supabase.from("budget_transactions")
         .select("*")
@@ -136,7 +136,7 @@ export async function loadBudgetSummary(today: string): Promise<BudgetSummary | 
   try {
     const [accountRows, movementRows] = await Promise.all([
       fetchAllRows<Record<string, unknown>>((from, to) => supabase.from("budget_accounts")
-        .select("id, name, kind, currency, opening_balance, last4, style, position, archived, created_at").eq("user_id", user.id).order("id").range(from, to)),
+        .select(ACCOUNT_COLUMNS).eq("user_id", user.id).order("id").range(from, to)),
       fetchAllRows<Record<string, unknown>>((from, to) => supabase.from("budget_transactions")
         .select("*").eq("user_id", user.id).order("id").range(from, to)),
     ]);

@@ -394,6 +394,9 @@ const mock = http.createServer((request, response) => {
     if (filter.startsWith("lte.")) rows = rows.filter((row) => row[key] <= filter.slice(4));
     if (filter.startsWith("in.(")) { const values = filter.slice(4, -1).split(","); rows = rows.filter((row) => values.includes(String(row[key]))); }
   }
+  // Accounts come back with the columns asked for only, like the real database: a forgotten column shows.
+  const asked = url.searchParams.get("select");
+  if (table === "budget_accounts" && asked && asked !== "*") rows = rows.map((row) => Object.fromEntries(asked.split(",").map((key) => [key.trim(), row[key.trim()] ?? null])));
   response.setHeader("Content-Range", `0-${Math.max(0, rows.length - 1)}/${rows.length}`);
   response.end(JSON.stringify(request.headers.accept?.includes("application/vnd.pgrst.object+json") ? rows[0] ?? null : rows));
 });

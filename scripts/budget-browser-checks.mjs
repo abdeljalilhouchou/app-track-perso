@@ -144,6 +144,23 @@ export async function checkBudget({ send, evaluate, navigatePage, ready, until: 
   assert.ok(await evaluate("document.querySelector('[data-budget-account-form] .bk-card').classList.contains('bk-emerald')"), "savings default to emerald");
   await shot("new-account-fr-dark-390");
 
+  // A card's network, once saved, shows on the card and is still chosen when the form opens again.
+  const currentRow = tables.budget_accounts.find((account) => account.id === current);
+  await go(`/budget/nouveau-compte?id=${current}`, "/budget/nouveau-compte");
+  await click("[data-budget-network=visa]");
+  await until(() => evaluate("!!document.querySelector('[data-budget-account-form] .bk-card .bk-network-visa')"), "network on the preview");
+  const beforeNetwork = patches("budget_accounts");
+  await click("[data-budget-account-save]");
+  await until(() => patches("budget_accounts") === beforeNetwork + 1, "network sent");
+  currentRow.network = "visa";
+  await go("/budget");
+  await until(() => evaluate(`!!document.querySelector('[data-budget-slot="${current}"] .bk-network-visa')`), "network on the saved card");
+  await shot("card-network-fr-dark-390");
+  await go(`/budget/nouveau-compte?id=${current}`, "/budget/nouveau-compte");
+  assert.equal(await evaluate("document.querySelector('[data-budget-network=visa]').getAttribute('aria-pressed')"), "true", "network still chosen in the form");
+  delete currentRow.network;
+  result.saved.push("card-network");
+
   // ---- Card order: hold a card and drag it to the front, the order sheet, "Bring to front" ----
   await go("/budget");
   await until(() => evaluate("document.querySelectorAll('[data-budget-slot]').length === 4 && !!document.querySelector('[data-budget-stats-entry]')"), "wallet with the statistics entry");

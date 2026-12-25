@@ -4,6 +4,12 @@ import { sourceLoader } from "./test-source-loader.mjs";
 
 const budget = sourceLoader()("src/lib/budget.ts");
 
+test("every field of an account is asked from the database", () => {
+  const asked = budget.ACCOUNT_COLUMNS.split(", ").sort();
+  assert.deepEqual(asked, Object.keys(budget.toAccount({ id: "a" })).sort());
+  assert.equal(budget.toAccount({ id: "a", network: "visa" }).network, "visa");
+});
+
 const account = (id, currency, opening = 0, extra = {}) => ({ id, name: id, kind: "current", currency, opening_balance: opening, last4: null, style: "indigo", position: 0, archived: false, created_at: "2026-12-01T00:00:00Z", ...extra });
 const move = (id, kind, account_id, amount, extra = {}) => ({ id, kind, account_id, to_account_id: null, amount, to_amount: null, fee: 0, category: null, note: null, occurred_on: "2026-12-03", created_at: `2026-12-03T10:00:0${id.length % 10}Z`, ...extra });
 
