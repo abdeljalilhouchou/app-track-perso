@@ -12,9 +12,9 @@ export const BUDGET_KINDS: readonly NotifyKind[] = ["budget", "income", "bills",
 /** Kinds that belong to the Journal: offered only when it is on. */
 export const EVENING_KINDS: readonly NotifyKind[] = ["evening", "intention"];
 export type NotifyKind = (typeof NOTIFY_KINDS)[number];
-const MODULE_KINDS: Record<CoreModule, NotifyKind> = { nutrition: "water", humeur: "mood", sommeil: "sleep", bilan: "review" };
+const MODULE_KINDS: Partial<Record<CoreModule, NotifyKind>> = { nutrition: "water", humeur: "mood", sommeil: "sleep", bilan: "review" };
 /** Kinds of the modules the person turned off: never offered nor sent. */
-export const kindsOfModules = (off: readonly CoreModule[]): NotifyKind[] => off.map((module) => MODULE_KINDS[module]);
+export const kindsOfModules = (off: readonly CoreModule[]): NotifyKind[] => off.flatMap((module) => MODULE_KINDS[module] ?? []);
 /** Most useful first: when the daily cap is reached, these win. */
 const PRIORITY: NotifyKind[] = ["streak", "bills", "income", "budget", "recap", "evening", "intention", "habits", "sleep", "mood", "review", "water"];
 

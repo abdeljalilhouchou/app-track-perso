@@ -26,6 +26,7 @@ const budgetMode = process.argv.includes("--budget");
 const notesMode = process.argv.includes("--notes");
 const eveningMode = process.argv.includes("--evening");
 const modulesMode = process.argv.includes("--modules");
+const goalsMode = process.argv.includes("--goals");
 // The New Year campaign runs on 2 January: the clock of this script, of the app and of the page move together.
 const newYearMode = process.argv.includes("--new-year");
 if (newYearMode) {
@@ -46,11 +47,11 @@ if (retired.length) {
   process.exit(2);
 }
 const daysOffMode = process.argv.includes("--days-off");
-const habitsMode = process.argv.includes("--habits") || daysOffMode || home || reviewMode || notificationsMode || offlineMode || analyticsMode || guideMode || modulesMode || newYearMode || toastsMode;
+const habitsMode = process.argv.includes("--habits") || daysOffMode || home || reviewMode || notificationsMode || offlineMode || analyticsMode || guideMode || modulesMode || newYearMode || toastsMode || goalsMode;
 // The habits campaign ticks days for real: check-ins and habits are kept on the fixture tables.
 const habitWrites = process.argv.includes("--habits") || toastsMode || daysOffMode;
 const isHabitWrite = (method, resource) => habitWrites && ["POST", "PATCH", "DELETE"].includes(method) && /^\/rest\/v1\/habit(s|_logs)$/.test(resource);
-const isHomeWrite = (method, resource) => process.argv.includes("--home") && ["POST", "PATCH", "DELETE"].includes(method) && /^\/rest\/v1\/(habit_logs|mood_entries|water_logs|meal_entries)$/.test(resource);
+const isHomeWrite = (method, resource) => ["POST", "PATCH", "DELETE"].includes(method) && ((process.argv.includes("--home") && /^\/rest\/v1\/(habit_logs|mood_entries|water_logs|meal_entries)$/.test(resource)) || (goalsMode && /^\/rest\/v1\/(goals|budget_goals|habit_logs)$/.test(resource)));
 const exerciseExperienceV3 = process.argv.includes("--exercise-experience-v3");
 const exerciseMediaV3 = process.argv.includes("--exercise-media-v3") || exerciseExperienceV3;
 const exerciseMediaV2 = process.argv.includes("--exercise-media-v2") || exerciseMediaV3;
@@ -64,8 +65,8 @@ const edge = process.env.QA_EDGE_PATH || "C:/Program Files (x86)/Microsoft/Edge/
 const uid = "11111111-1111-4111-8111-111111111111";
 const today = new Date().toLocaleDateString("sv-SE");
 const user = { id: uid, aud: "authenticated", role: "authenticated", email: "qa@example.invalid", created_at: "2026-01-01T12:00:00Z", app_metadata: {}, user_metadata: {} };
-const profile = { id: uid, display_name: "QA local", language: "fr", theme: "light", avatar_url: null, sport_weekly_goal: 3, water_goal_ml: 2000, caffeine_limit_mg: 400, sugar_limit_g: 50, goal_protein: 100, created_at: user.created_at };
-const SEEN_GUIDE = { welcome: "2026-01-01", tours: Object.fromEntries(["dashboard", "habits", "sport", "nutrition", "humeur", "sommeil", "bilan", "budget", "profil"].map((key) => [key, "2026-01-01"])) };
+const profile = { id: uid, display_name: "QA local", language: "fr", theme: "light", avatar_url: null, sport_weekly_goal: 3, water_goal_ml: 2000, caffeine_limit_mg: 400, sugar_limit_g: 50, goal_protein: 100, modules_off: [], modules_order: [], created_at: user.created_at };
+const SEEN_GUIDE = { welcome: "2026-01-01", tours: Object.fromEntries(["dashboard", "habits", "sport", "nutrition", "humeur", "sommeil", "bilan", "budget", "profil", "objectifs"].map((key) => [key, "2026-01-01"])) };
 profile.onboarding = SEEN_GUIDE;
 // Already answered, so the message stays out of the other campaigns in January.
 profile.new_year_seen = newYearMode ? null : 2200;
@@ -314,6 +315,7 @@ if (eveningMode) {
   const { sealPage } = sourceLoader()("src/lib/evening-crypto.ts");
   tables.evening_entries.forEach((entry, index) => { if (index !== 2) Object.assign(entry, sealPage(entry, uid, entry.entry_date, Buffer.alloc(32, 7))); });
 }
+if (goalsMode) (await import("./goals-fixture.mjs")).addGoals({ tables, uid, created: user.created_at });
 let fixtureState = "normal";
 const mock = http.createServer((request, response) => {
   const url = new URL(request.url, "http://localhost");
@@ -375,7 +377,7 @@ const mock = http.createServer((request, response) => {
         return row;
       });
       else { changed = table.filter(matches); if (request.method === "PATCH") changed.forEach((row) => Object.assign(row, body)); else tables[name] = table.filter((row) => !changed.includes(row)); }
-      response.writeHead(request.method === "POST" ? 201 : 200); response.end(JSON.stringify(changed));
+      response.writeHead(request.method === "POST" ? 201 : 200); response.end(JSON.stringify(request.headers.accept?.includes("application/vnd.pgrst.object+json") ? changed[0] ?? null : changed));
     });
     return;
   }
@@ -476,7 +478,7 @@ app.stdout.on("data", log); app.stderr.on("data", log);
 // The Meals campaign gives Edge a fake camera filming an EAN-13, so the scanner reads a real code.
 // Written outside .next, which the production build clears.
 const fakeCamera = nutrition ? await (await import("./qa-barcode.mjs")).writeBarcodeVideo("4006381333931", path.join(await mkdtemp(path.join((await import("node:os")).tmpdir(), "qa-camera-")), "barcode.mjpeg")) : null;
-const browser = spawn(edge, ["--headless=new", "--disable-gpu", ...(fakeCamera ? ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream", `--use-file-for-fake-video-capture=${fakeCamera}`] : []), ...(anatomy || exerciseMedia || exercisePremiumV4 || authIntro || exercise3dMode || mood ? ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"] : []), "--disable-extensions", "--disable-background-networking", "--no-first-run", "--no-default-browser-check", `--remote-debugging-port=${debugPort}`, `--user-data-dir=${browserProfile}`, "about:blank"], { windowsHide: true, stdio: "ignore" });
+const browser = spawn(edge, ["--headless=new", "--disable-gpu", ...(fakeCamera ? ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream", `--use-file-for-fake-video-capture=${fakeCamera}`] : []), ...(anatomy || exerciseMedia || exercisePremiumV4 || authIntro || exercise3dMode || mood || goalsMode ? ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"] : []), "--disable-extensions", "--disable-background-networking", "--no-first-run", "--no-default-browser-check", `--remote-debugging-port=${debugPort}`, `--user-data-dir=${browserProfile}`, "about:blank"], { windowsHide: true, stdio: "ignore" });
 let socket;
 let inspectPage;
 let capturePage;
@@ -771,13 +773,17 @@ try {
   } else if (daysOffMode) {
     const { checkDaysOff } = await import("./days-off-browser-checks.mjs");
     await checkDaysOff({ send, evaluate, navigatePage, ready, until, pause, results, profile, tables, output, appPort });
-  } else if (habitsMode && !modulesMode && !newYearMode && !reviewMode && !notificationsMode && !offlineMode && !analyticsMode && !guideMode && !toastsMode) {
+  } else if (habitsMode && !modulesMode && !newYearMode && !reviewMode && !notificationsMode && !offlineMode && !analyticsMode && !guideMode && !toastsMode && !goalsMode) {
     const { checkHabits } = await import("./habits-browser-checks.mjs");
     await checkHabits({ send, evaluate, navigatePage, ready, until, pause, results, profile, tables, output, appPort, setFixture: (value) => { fixtureState = value; } });
   }
   if (nutrition && !home && !reviewMode && !modulesMode && !newYearMode) {
     const { checkNutrition } = await import("./nutrition-browser-checks.mjs");
     await checkNutrition({ send, evaluate, navigatePage, ready, until, pause, results, profile, output, appPort, setFixture: (value) => { fixtureState = value; } });
+  }
+  if (goalsMode) {
+    const { checkGoals } = await import("./goals-browser-checks.mjs");
+    await checkGoals({ send, evaluate, navigatePage, ready, until, pause, results, profile, tables, output, appPort });
   }
   if (exercise3dMode) {
     const { checkExercise3D } = await import("./exercise-3d-browser-checks.mjs");
@@ -845,7 +851,7 @@ try {
   }
   results.writes = requests.filter((request) => !["GET", "HEAD"].includes(request.method) && !isHabitWrite(request.method, request.resource) && !isHomeWrite(request.method, request.resource) && !(analyticsMode && /^\/(e|i|batch|flags|decide|s)(\/|$)/.test(request.resource)) && !(authIntro && ["/auth/v1/logout", "/auth/v1/token", "/auth/v1/recover"].includes(request.resource)) && !((guideMode || budgetMode || modulesMode || newYearMode || daysOffMode) && request.method === "PATCH" && request.resource === "/rest/v1/profiles") && !(budgetMode && ["POST", "PATCH", "DELETE"].includes(request.method) && /^\/rest\/v1\/budget_/.test(request.resource)) && !(notesMode && ["POST", "PATCH", "DELETE"].includes(request.method) && /^\/rest\/v1\/notes(_settings)?$/.test(request.resource)) && !(eveningMode && ["POST", "PATCH"].includes(request.method) && /^\/rest\/v1\/evening_(entries|settings)$/.test(request.resource)));
   assert.deepEqual(results.writes, []);
-  if (!sportModules && !reviewMode) assert.ok(!requests.some((request) => /calisthenics_|running_/.test(request.resource)), "Disabled disciplines queried their schema");
+  if (!sportModules && !reviewMode && !goalsMode) assert.ok(!requests.some((request) => /calisthenics_|running_/.test(request.resource)), "Disabled disciplines queried their schema");
   assert.deepEqual(results.consoleErrors, []);
   await pause(500);
   await send("Page.captureScreenshot", { format: "png", captureBeyondViewport: false }).then(({ data }) => writeFile(path.join(output, "sport-ar-system.png"), Buffer.from(data, "base64")));

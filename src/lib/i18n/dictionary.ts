@@ -25,6 +25,7 @@ import { coreModulesAr, coreModulesEn, coreModulesFr } from "./modules/core-modu
 import { newYearAr, newYearEn, newYearFr } from "./modules/new-year";
 import { daysOffAr, daysOffEn, daysOffFr } from "./modules/days-off";
 import { toastAr, toastEn, toastFr } from "./modules/toast";
+import { goalsAr, goalsEn, goalsFr } from "./modules/goals";
 import {
   dashboardExtraAr,
   dashboardExtraEn,
@@ -258,6 +259,7 @@ const fr = {
   newYear: newYearFr,
   daysOff: daysOffFr,
   toast: toastFr,
+  goals: goalsFr,
   profile: profileFr,
 };
 
@@ -485,6 +487,7 @@ const en: Dictionary = {
   newYear: newYearEn,
   daysOff: daysOffEn,
   toast: toastEn,
+  goals: goalsEn,
   profile: profileEn,
 };
 
@@ -712,6 +715,7 @@ const ar: Dictionary = {
   newYear: newYearAr,
   daysOff: daysOffAr,
   toast: toastAr,
+  goals: goalsAr,
   profile: profileAr,
 };
 

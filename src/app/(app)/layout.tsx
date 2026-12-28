@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { getBudgetSettings, getCurrentUser, getNotesSettings, getEveningSettings, getModulesOff, getOnboarding, getProfilePreferences } from "@/lib/supabase/read-context";
+import { getBudgetSettings, getCurrentUser, getNotesSettings, getEveningSettings, getModulesOff, getModulesOrder, getOnboarding, getProfilePreferences } from "@/lib/supabase/read-context";
 import { SidebarNav } from "@/components/sidebar-nav";
 import { PageTransition } from "@/components/page-transition";
 import { ThemeProvider } from "@/components/theme-provider";
@@ -22,7 +22,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     redirect("/login");
   }
 
-  const [{ data: profile }, onboarding, budget, notes, evening, modulesOff] = await Promise.all([getProfilePreferences(), getOnboarding(), getBudgetSettings(), getNotesSettings(), getEveningSettings(), getModulesOff()]);
+  const [{ data: profile }, onboarding, budget, notes, evening, modulesOff, modulesOrder] = await Promise.all([getProfilePreferences(), getOnboarding(), getBudgetSettings(), getNotesSettings(), getEveningSettings(), getModulesOff(), getModulesOrder()]);
 
   const displayName = profile?.display_name || user.email?.split("@")[0] || "toi";
   const theme = isTheme(profile?.theme) ? profile.theme : "system";
@@ -39,7 +39,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           <OnboardingRoot userId={user.id} initial={onboarding}>
           <div className="app-shell flex min-h-dvh min-w-0 flex-col md:flex-row">
             {process.env.NEXT_PUBLIC_PERFORMANCE_DEBUG === "true" && <PerformanceMetrics />}
-            <SidebarNav displayName={displayName} avatarUrl={profile?.avatar_url ?? null} budgetEnabled={budget?.enabled === true} notesEnabled={notes?.enabled === true} eveningEnabled={evening?.enabled === true} />
+            <SidebarNav displayName={displayName} avatarUrl={profile?.avatar_url ?? null} budgetEnabled={budget?.enabled === true} notesEnabled={notes?.enabled === true} eveningEnabled={evening?.enabled === true} modulesOrder={modulesOrder} />
             {/* The document scrolls, not <main>: a scroll container here would capture drag auto-scroll. */}
             <main className="app-main min-w-0 flex-1 overflow-x-clip">
               <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8 md:px-10">

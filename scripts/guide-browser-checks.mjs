@@ -65,7 +65,7 @@ export async function checkGuide({ send, evaluate, navigatePage, ready, until: w
 
   // The Guide page, its search, and a replay.
   await go("/profil/guide");
-  await until(() => evaluate("document.querySelectorAll('[data-guide-module]').length === 8"), "guide modules");
+  await until(() => evaluate("document.querySelectorAll('[data-guide-module]').length === 9"), "guide modules");
   await shot("page-fr-dark-390");
   await evaluate("(() => { const input = document.querySelector('[data-guide-search]'); const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set; set.call(input, 'codebarres code-barres'); input.dispatchEvent(new Event('input', { bubbles: true })); })()");
   await until(() => evaluate("document.querySelectorAll('[data-guide-module]').length === 1 && !!document.querySelector('[data-guide-module=nutrition]')"), "search finds the barcode tip");

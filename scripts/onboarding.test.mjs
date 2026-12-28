@@ -29,8 +29,8 @@ test("every tour step and every module has its text in the three languages", () 
 });
 
 test("tour targets exist in the code", () => {
-  const sources = ["src/components/dashboard/home-view.tsx", "src/components/dashboard/home-week.tsx", "src/components/dashboard/sky-hero.tsx", "src/components/quick-add-menu.tsx", "src/components/onboarding/first-steps.tsx", "src/components/mood/mood-checkin.tsx", "src/components/nutrition-tabs.tsx", "src/components/nutrition/nutrition-today.tsx", "src/app/(app)/profil/page.tsx"].map((file) => readFileSync(file, "utf8")).join("\n");
-  for (const attr of ["data-home-sky", "data-quick-add", "data-home-now", "data-home-week", "data-first-steps", "data-mood-levels", "data-mood-tags", "data-nutrition-tabs", "data-meal-add", "data-calorie-hero", "data-profile-links", "data-profile-guide"]) {
+  const sources = ["src/components/dashboard/home-view.tsx", "src/components/dashboard/home-week.tsx", "src/components/dashboard/sky-hero.tsx", "src/components/quick-add-menu.tsx", "src/components/onboarding/first-steps.tsx", "src/components/mood/mood-checkin.tsx", "src/components/nutrition-tabs.tsx", "src/components/nutrition/nutrition-today.tsx", "src/app/(app)/profil/page.tsx", "src/components/goals/mountains.tsx", "src/components/goals/goals-view.tsx"].map((file) => readFileSync(file, "utf8")).join("\n");
+  for (const attr of ["data-home-sky", "data-quick-add", "data-home-now", "data-home-week", "data-first-steps", "data-mood-levels", "data-mood-tags", "data-nutrition-tabs", "data-meal-add", "data-calorie-hero", "data-profile-links", "data-profile-guide", "data-goals-stage", "data-goal-new", "data-goals-list", "data-goals-empty"]) {
     assert.ok(sources.includes(attr), attr);
   }
 });

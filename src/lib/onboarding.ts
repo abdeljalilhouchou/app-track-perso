@@ -4,7 +4,7 @@
  * fallback), so nothing is shown twice. Pure data and helpers, tested in scripts/onboarding.test.mjs.
  */
 
-export const MODULES = ["dashboard", "habits", "sport", "nutrition", "humeur", "sommeil", "bilan", "budget", "profil"] as const;
+export const MODULES = ["dashboard", "habits", "sport", "nutrition", "humeur", "sommeil", "bilan", "objectifs", "budget", "profil"] as const;
 export type ModuleKey = (typeof MODULES)[number];
 
 /** What the welcome screens let someone put first. */
@@ -65,6 +65,11 @@ export const TOURS: Record<ModuleKey, { path: string; steps: TourStep[] }> = {
     { key: "insights", target: "[data-review-insights]" },
     { key: "goals", target: "[data-review-goals]" },
     { key: "share", target: "[data-review-share], [data-review-story-open]" },
+  ] },
+  objectifs: { path: "/objectifs", steps: [
+    { key: "range", target: "[data-goals-stage]" },
+    { key: "new", target: "[data-goal-new]" },
+    { key: "camps", target: "[data-goals-list], [data-goals-empty]" },
   ] },
   budget: { path: "/budget", steps: [
     { key: "total", target: "[data-budget-total]" },

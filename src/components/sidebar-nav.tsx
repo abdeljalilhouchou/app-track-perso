@@ -10,8 +10,11 @@ import { useT } from "@/components/language-provider";
 import { QuickAddMenu } from "@/components/quick-add-menu";
 import { useModulesOff } from "@/components/modules/modules-provider";
 import { MobileMoreMenu } from "@/components/mobile-more-menu";
+import { useModulesOrder } from "@/components/modules/use-modules-order";
+import { withVisibleOrder, type MenuModule } from "@/lib/modules";
 import {
   DumbbellIcon,
+  GoalIcon,
   HabitsIcon,
   HomeIcon,
   JournalIcon,
@@ -25,10 +28,13 @@ import {
   WalletIcon,
 } from "@/components/ui/nav-icons";
 
-export function SidebarNav({ displayName, avatarUrl, budgetEnabled = false, notesEnabled = false, eveningEnabled = false }: { displayName: string; avatarUrl: string | null; budgetEnabled?: boolean; notesEnabled?: boolean; eveningEnabled?: boolean }) {
+export function SidebarNav({ displayName, avatarUrl, budgetEnabled = false, notesEnabled = false, eveningEnabled = false, modulesOrder }: { displayName: string; avatarUrl: string | null; budgetEnabled?: boolean; notesEnabled?: boolean; eveningEnabled?: boolean; modulesOrder: MenuModule[] }) {
   const pathname = usePathname();
   const t = useT();
   const off = useModulesOff();
+  const { order, change, flush } = useModulesOrder(modulesOrder);
+  // The three tabs come first and the profile last; the modules between them follow the person's order.
+  const placeOf = (href: string) => (href === "/profil" ? order.length : (order as string[]).indexOf(href.slice(1)));
 
   const links = [
     { href: "/dashboard", label: t("nav.overview"), shortLabel: t("nav.overviewShort"), Icon: HomeIcon },
@@ -38,18 +44,19 @@ export function SidebarNav({ displayName, avatarUrl, budgetEnabled = false, note
     { href: "/humeur", label: t("nav.mood"), shortLabel: t("nav.moodShort"), Icon: SmileIcon },
     { href: "/sommeil", label: t("sleep.title"), shortLabel: t("sleep.title"), Icon: SleepIcon },
     { href: "/bilan", label: t("review.title"), shortLabel: t("review.nav"), Icon: ReviewIcon },
+    { href: "/objectifs", label: t("goals.title"), shortLabel: t("goals.title"), Icon: GoalIcon },
     ...(budgetEnabled ? [{ href: "/budget", label: t("budget.nav"), shortLabel: t("budget.nav"), Icon: WalletIcon }] : []),
     ...(notesEnabled ? [{ href: "/notes", label: t("notes.nav"), shortLabel: t("notes.nav"), Icon: NoteIcon }] : []),
     ...(eveningEnabled ? [{ href: "/journal", label: t("evening.nav"), shortLabel: t("evening.nav"), Icon: JournalIcon }] : []),
     { href: "/profil", label: t("nav.profile"), shortLabel: t("nav.profile"), Icon: UserCircleIcon },
-  ].filter((link) => !off.some((module) => link.href === `/${module}`));
+  ].filter((link) => !off.some((module) => link.href === `/${module}`)).sort((a, b) => placeOf(a.href) - placeOf(b.href));
   const primaryLinks = links.filter((link) => link.href !== "/profil");
   const isActive = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
 
   // Four places on the mobile bar around the "+": three tabs, then "More" for every other module.
   const TABS = ["/dashboard", "/habits", "/sport"];
   const mobileLinks = TABS.map((href) => primaryLinks.find((link) => link.href === href)!).filter(Boolean);
-  const MODULE_COLORS: Record<string, string> = { "/nutrition": "var(--nutrition)", "/humeur": "var(--mood)", "/sommeil": "#818cf8", "/bilan": "var(--accent)", "/budget": "#10b981", "/notes": "var(--nt-accent)", "/journal": "var(--ev-accent)" };
+  const MODULE_COLORS: Record<string, string> = { "/nutrition": "var(--nutrition)", "/humeur": "var(--mood)", "/sommeil": "#818cf8", "/bilan": "var(--accent)", "/objectifs": "var(--go-rose)", "/budget": "#10b981", "/notes": "var(--nt-accent)", "/journal": "var(--ev-accent)" };
   const moreLinks = primaryLinks.filter((link) => !TABS.includes(link.href)).map(({ href, label, shortLabel, Icon }) => ({ href, label, shortLabel, Icon, color: MODULE_COLORS[href] ?? "var(--accent)" }));
   // Every optional module off: "More" leads to where they are turned on, rather than opening empty.
   if (!moreLinks.length) moreLinks.push({ href: "/profil/modules", label: t("budget.modules.link"), shortLabel: t("budget.modules.link"), Icon: ModulesIcon, color: "var(--accent)" });
@@ -100,7 +107,7 @@ export function SidebarNav({ displayName, avatarUrl, budgetEnabled = false, note
         {mobileLinks.slice(0, 2).map(tab)}
         <QuickAddMenu budgetEnabled={budgetEnabled} notesEnabled={notesEnabled} />
         {mobileLinks.slice(2).map(tab)}
-        <MobileMoreMenu links={moreLinks} isActive={isActive} />
+        <MobileMoreMenu links={moreLinks} isActive={isActive} onOrder={(hrefs) => change(withVisibleOrder(order, hrefs.map((href) => href.slice(1))))} onDone={flush} />
       </nav>
 
       {/* Desktop sidebar */}

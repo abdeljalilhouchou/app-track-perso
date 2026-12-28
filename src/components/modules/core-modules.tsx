@@ -14,9 +14,10 @@ const LOOK: Record<CoreModule, { color: string; icon: IconName }> = {
   humeur: { color: "var(--mood)", icon: "smiley" },
   sommeil: { color: "#818cf8", icon: "moon-stars" },
   bilan: { color: "var(--accent)", icon: "chart-bar" },
+  objectifs: { color: "var(--go-rose)", icon: "mountains" },
 };
 
-/** Profile > My modules: Meals, Mood, Sleep and Weekly review on or off. Off hides; the data is kept. */
+/** Profile > My modules: Meals, Mood, Sleep, Weekly review and Goals on or off. Off hides; the data is kept. */
 export function CoreModules({ off, available }: { off: readonly CoreModule[]; available: boolean }) {
   const { t } = useLanguage();
   const m = (key: string, vars?: Record<string, string>) => t(`modules.${key}`, vars);

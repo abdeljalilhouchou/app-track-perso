@@ -7,6 +7,7 @@ import { addDays, weekStart } from "@/lib/habits-v2";
 import { withDaysOff } from "@/lib/days-off";
 import { buildWeeklyReview, evaluateGoal, goalIsOff, isGoal, lastWeekStart, parseWeekStart, sportMoodWindow, type Goal } from "@/lib/weekly-review";
 import { WeeklyReviewView } from "@/components/review/weekly-review";
+import { loadActiveGoals } from "@/lib/goals-data";
 
 const CHUNK = 80;
 
@@ -32,7 +33,7 @@ export default async function BilanPage({ searchParams }: { searchParams: Promis
   const moodTo = window.to > end ? window.to : end;
   const uid = user.id;
 
-  const [profileResult, habits, habitLogs, workouts, moods, meals, sleepResult, goalsResult] = await Promise.all([
+  const [profileResult, habits, habitLogs, workouts, moods, meals, sleepResult, goalsResult, summits] = await Promise.all([
     supabase.from("profiles").select("goal_calories, goal_protein, sport_weekly_goal").eq("id", uid).single(),
     fetchAllRows((f, t) => supabase.from("habits").select("*").eq("user_id", uid).eq("archived", false).order("position").order("id").range(f, t)),
     fetchAllRows((f, t) => supabase.from("habit_logs").select("habit_id, log_date, value, is_joker").eq("user_id", uid)
@@ -45,6 +46,7 @@ export default async function BilanPage({ searchParams }: { searchParams: Promis
       .gte("entry_date", from).lte("entry_date", end).order("entry_date").order("id").range(f, t)),
     supabase.from("sleep_logs").select("wake_date, bedtime, duration_minutes").eq("user_id", uid).gte("wake_date", from).lte("wake_date", end),
     supabase.from("weekly_goals").select("week_start, goal_key, target").eq("user_id", uid).gte("week_start", start).lte("week_start", goalWeek),
+    loadActiveGoals(today),
   ]);
   if (profileResult.error) throw new Error("Impossible de charger le profil.");
 
@@ -77,7 +79,7 @@ export default async function BilanPage({ searchParams }: { searchParams: Promis
   const thisGoal = goalOf(start);
   const current = weekStart(today);
   // A goal can be chosen for this week or the next one only.
-  const canChoose = goalsReady && goalWeek >= current && goalWeek <= addDays(current, 7);
+  const open = goalWeek >= current && goalWeek <= addDays(current, 7);
 
   return (
     <WeeklyReviewView
@@ -86,7 +88,9 @@ export default async function BilanPage({ searchParams }: { searchParams: Promis
       prevWeek={start > addDays(current, -7 * 52) ? addDays(start, -7) : null}
       nextWeek={start < current ? addDays(start, 7) : null}
       goalCheck={thisGoal ? evaluateGoal(thisGoal, review.week) : null}
-      goalWeek={canChoose ? goalWeek : null}
+      goalWeek={goalsReady && open ? goalWeek : null}
+      summits={summits ?? []}
+      summitWeek={open ? goalWeek : null}
       goalThisWeek={goalWeek === current}
       chosenGoal={goalOf(goalWeek)}
       calorieGoal={profile?.goal_calories ?? null}

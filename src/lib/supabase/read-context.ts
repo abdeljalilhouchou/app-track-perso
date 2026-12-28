@@ -1,7 +1,7 @@
 import "server-only";
 import { cache } from "react";
 import { createClient } from "./server";
-import { parseModulesOff, type CoreModule } from "@/lib/modules";
+import { parseModulesOff, readModulesOrder, type CoreModule, type MenuModule } from "@/lib/modules";
 import { readFreshStart } from "@/lib/new-year";
 import { readDaysOff, type DaysOff } from "@/lib/days-off";
 import type { FreshStart } from "@/lib/habits-v2";
@@ -33,19 +33,6 @@ export const getOnboarding = cache(async (): Promise<unknown> => {
   return error ? null : (data?.onboarding ?? null);
 });
 
-/** Meals, Mood, Sleep and Review turned off by the person; null when it can't be read (migration 0037 not run yet: all on). */
-export const getModulesOff = cache(async (): Promise<CoreModule[] | null> => {
-  const user = await getCurrentUser();
-  if (!user) return null;
-  const supabase = await createClient();
-  const { data, error } = await supabase.from("profiles").select("modules_off").eq("id", user.id).maybeSingle();
-  return error ? null : parseModulesOff(data?.modules_off);
-});
-
-export async function isModuleOff(module: CoreModule) {
-  return (await getModulesOff())?.includes(module) ?? false;
-}
-
 /** The whole profile row. Every column: naming one that a migration has not added yet would fail. */
 const getProfileRow = cache(async () => {
   const user = await getCurrentUser();
@@ -54,6 +41,19 @@ const getProfileRow = cache(async () => {
   const { data, error } = await supabase.from("profiles").select("*").eq("id", user.id).maybeSingle();
   return error ? null : data;
 });
+
+/** Meals, Mood, Sleep and Review turned off by the person; null when it can't be read (migration 0037 not run yet: all on). */
+export const getModulesOff = cache(async (): Promise<CoreModule[] | null> => {
+  const data = await getProfileRow();
+  return data && "modules_off" in data ? parseModulesOff(data.modules_off) : null;
+});
+
+/** The person's order of the modules in the menus; the first order until migration 0045 is run. */
+export const getModulesOrder = cache(async (): Promise<MenuModule[]> => readModulesOrder((await getProfileRow())?.modules_order));
+
+export async function isModuleOff(module: CoreModule) {
+  return (await getModulesOff())?.includes(module) ?? false;
+}
 
 /** Holidays, vacations and single days when habits rest; null when it can't be read (migration 0043 not run yet: none). */
 export const getDaysOff = cache(async (): Promise<DaysOff | null> => readDaysOff(await getProfileRow()));

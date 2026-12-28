@@ -10,11 +10,11 @@ import { Icon, inkOf, type IconName } from "@/components/ui/icon";
 
 const ICONS: Record<ModuleKey, IconName> = {
   dashboard: "house", habits: "check-circle", sport: "barbell", nutrition: "fork-knife",
-  humeur: "smiley", sommeil: "moon-stars", bilan: "chart-bar", budget: "wallet", profil: "user-circle",
+  humeur: "smiley", sommeil: "moon-stars", bilan: "chart-bar", objectifs: "mountains", budget: "wallet", profil: "user-circle",
 };
 const COLORS: Record<ModuleKey, string> = {
   dashboard: "var(--accent)", habits: "var(--habit)", sport: "var(--sport)", nutrition: "var(--nutrition)",
-  humeur: "var(--mood)", sommeil: "#818cf8", bilan: "var(--accent)", budget: "#34d399", profil: "var(--foreground-muted)",
+  humeur: "var(--mood)", sommeil: "#818cf8", bilan: "var(--accent)", objectifs: "var(--go-rose)", budget: "#34d399", profil: "var(--foreground-muted)",
 };
 const normalize = (text: string) => text.toLocaleLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
 

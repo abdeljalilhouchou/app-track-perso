@@ -12,6 +12,8 @@ import { formatSleep, fromMinutes } from "@/lib/sleep";
 import type { CoreModule } from "@/lib/modules";
 import type { Goal, GoalResult, ReviewDay, WeeklyReview } from "@/lib/weekly-review";
 import { WeeklyStory } from "./weekly-story";
+import { WeekCampChoice, WeekCampResults } from "@/components/goals/week-camps";
+import type { Goal as Summit } from "@/lib/goals";
 import { Icon } from "@/components/ui/icon";
 
 export const localeOf = (language: string) => (language === "ar" ? "ar" : language === "en" ? "en-US" : "fr-FR");
@@ -89,10 +91,12 @@ export function ScoreRing({ score, size = 112, label }: { score: number | null; 
   </span>;
 }
 
-export function WeeklyReviewView({ review, today, prevWeek, nextWeek, goalCheck, goalWeek, goalThisWeek, chosenGoal, calorieGoal, openStory }: {
+export function WeeklyReviewView({ review, today, prevWeek, nextWeek, goalCheck, goalWeek, goalThisWeek, chosenGoal, calorieGoal, openStory, summits, summitWeek }: {
   review: WeeklyReview; today: string; prevWeek: string | null; nextWeek: string | null;
   goalCheck: GoalResult | null; goalWeek: string | null; goalThisWeek: boolean; chosenGoal: Goal | null;
   calorieGoal: number | null; openStory: boolean;
+  /** The big goals under way, and the week their next camps can be aimed at. */
+  summits: Summit[]; summitWeek: string | null;
 }) {
   const f = useReviewFormat();
   const { r, num } = f;
@@ -237,6 +241,8 @@ export function WeeklyReviewView({ review, today, prevWeek, nextWeek, goalCheck,
             <span className={`shrink-0 text-sm font-extrabold ${goalCheck.done ? "text-success" : "text-foreground-muted"}`}>{goalCheck.done ? r("goal.done") : review.finished ? r("goal.missed") : r("goal.running")}</span>
           </section>}
 
+          <WeekCampResults key={review.week.start} goals={summits} week={review.week.start} finished={review.finished} />
+
           <section className="space-y-3 rounded-[24px] border border-border bg-surface/85 p-[18px] backdrop-blur" data-review-insights>
             <div className="flex items-center gap-2.5">
               <span className="grid h-9 w-9 place-items-center rounded-xl bg-[color-mix(in_srgb,var(--mood)_15%,transparent)] text-[var(--mood-text)]" aria-hidden>
@@ -280,6 +286,8 @@ export function WeeklyReviewView({ review, today, prevWeek, nextWeek, goalCheck,
               })}
             </div>
           </section>}
+
+          {summitWeek && <WeekCampChoice key={summitWeek} goals={summits} week={summitWeek} thisWeek={goalThisWeek} />}
 
           <div className="grid grid-cols-2 gap-2.5">
             <button type="button" onClick={() => { setStory(true); track("review_story_opened"); }} className="flex min-h-[52px] items-center justify-center gap-2 rounded-[18px] bg-accent px-3 text-[15px] font-bold text-white transition hover:opacity-90" data-review-story-open>

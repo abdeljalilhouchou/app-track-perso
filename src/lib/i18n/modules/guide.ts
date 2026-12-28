@@ -69,6 +69,11 @@ export const guideFr = {
       goals: { title: "Tes objectifs", body: "Fixe 1 à 3 objectifs pour la semaine qui vient." },
       share: { title: "En histoire", body: "Revois ta semaine en plein écran et partage-la si tu veux." },
     },
+    objectifs: {
+      range: { title: "Tes sommets", body: "Chaque grand objectif est une montagne. Touche-la pour l’ouvrir, glisse pour tourner." },
+      new: { title: "Un nouvel objectif", body: "Donne-lui un nom et une date, puis dis ce qui le fait avancer." },
+      camps: { title: "Camp après camp", body: "Tu vois ici le prochain camp de chaque objectif, et si tu es dans les temps." },
+    },
     budget: {
       total: { title: "Tout ton argent", body: "Le total de tes comptes, converti dans ta devise. Touche MAD, EUR ou USD pour changer." },
       actions: { title: "Ajoute en un geste", body: "Une dépense, un revenu ou un virement entre tes comptes. Le solde suit tout seul." },
@@ -116,6 +121,7 @@ export const guideFr = {
       humeur: { name: "Humeur", tip1: "Choisis ton humeur chaque soir, en un geste.", tip2: "Ajoute ce qui a compté : l’app trouve ce qui t’aide.", tip3: "Tu peux corriger un jour passé depuis le journal." },
       sommeil: { name: "Sommeil", tip1: "Note l’heure du coucher et du réveil.", tip2: "Le + du menu ajoute ta nuit en un geste le matin.", tip3: "Ta semaine montre les nuits courtes et les longues." },
       bilan: { name: "Bilan", tip1: "Ta semaine résumée en une note sur 100.", tip2: "Fixe 1 à 3 objectifs pour la semaine suivante.", tip3: "Ouvre-la en histoire pour la revoir en plein écran." },
+      objectifs: { name: "Objectifs", tip1: "Choisis un grand objectif et une date : l’app pose les camps.", tip2: "Relie-le à une habitude, une épargne ou ta course : il avance tout seul.", tip3: "5 à la fois, c’est le maximum. Les autres attendent en pause." },
       budget: { name: "Budget", tip1: "Ajoute une dépense depuis le + du menu, en deux gestes.", tip2: "Fixe un budget par catégorie : l’app te prévient à 80 % et au dépassement.", tip3: "Un modèle de revenu rappelle ton salaire le jour venu." },
       profil: { name: "Profil", tip1: "Change ta langue, ton thème et ta photo dans Paramètres.", tip2: "Active les rappels sur ton téléphone dans Notifications.", tip3: "Tes badges et ton niveau sont dans Badges." },
     },
@@ -191,6 +197,11 @@ export const guideEn: typeof guideFr = {
       goals: { title: "Your goals", body: "Set 1 to 3 goals for the coming week." },
       share: { title: "As a story", body: "Replay your week full screen and share it if you like." },
     },
+    objectifs: {
+      range: { title: "Your summits", body: "Each big goal is a mountain. Tap it to open it, drag to turn." },
+      new: { title: "A new goal", body: "Give it a name and a date, then say what moves it forward." },
+      camps: { title: "Camp after camp", body: "Here is the next camp of each goal, and whether you are on time." },
+    },
     budget: {
       total: { title: "All your money", body: "Your accounts added up in your currency. Tap MAD, EUR or USD to switch." },
       actions: { title: "Add in one tap", body: "An expense, an income or a transfer between your accounts. Balances follow by themselves." },
@@ -238,6 +249,7 @@ export const guideEn: typeof guideFr = {
       humeur: { name: "Mood", tip1: "Pick your mood each evening, in one tap.", tip2: "Add what mattered: the app finds what helps you.", tip3: "You can fix a past day from the journal." },
       sommeil: { name: "Sleep", tip1: "Log your bedtime and wake-up time.", tip2: "The menu’s + adds your night in one tap in the morning.", tip3: "Your week shows the short nights and the long ones." },
       bilan: { name: "Review", tip1: "Your week summed up as a score out of 100.", tip2: "Set 1 to 3 goals for the next week.", tip3: "Open it as a story to replay it full screen." },
+      objectifs: { name: "Goals", tip1: "Pick a big goal and a date: the app sets the camps.", tip2: "Link it to a habit, savings or your running: it moves by itself.", tip3: "5 at a time is the most. The others wait, paused." },
       budget: { name: "Budget", tip1: "Add an expense from the menu’s +, in two taps.", tip2: "Set a budget per category: the app warns you at 80 % and when you go over.", tip3: "An income template reminds you of your salary on the day." },
       profil: { name: "Profile", tip1: "Change your language, theme and photo in Settings.", tip2: "Turn on phone reminders in Notifications.", tip3: "Your badges and level are in Badges." },
     },
@@ -313,6 +325,11 @@ export const guideAr: typeof guideFr = {
       goals: { title: "أهدافك", body: "حدّد من 1 إلى 3 أهداف للأسبوع القادم." },
       share: { title: "كقصة", body: "أعد مشاهدة أسبوعك بملء الشاشة وشاركه إن شئت." },
     },
+    objectifs: {
+      range: { title: "قممك", body: "كل هدف كبير جبل. المسه لفتحه واسحب للدوران." },
+      new: { title: "هدف جديد", body: "أعطه اسمًا وموعدًا ثم اختر ما يجعله يتقدم." },
+      camps: { title: "مخيم بعد مخيم", body: "هنا المخيم التالي لكل هدف، وهل أنت في الموعد." },
+    },
     budget: {
       total: { title: "كل أموالك", body: "مجموع حساباتك بعملتك. المس MAD أو EUR أو USD للتبديل." },
       actions: { title: "أضف بلمسة", body: "مصروف أو دخل أو تحويل بين حساباتك. الأرصدة تتحدث تلقائيًا." },
@@ -360,6 +377,7 @@ export const guideAr: typeof guideFr = {
       humeur: { name: "المزاج", tip1: "اختر مزاجك كل مساء بلمسة واحدة.", tip2: "أضف ما كان مهمًّا: يجد التطبيق ما يساعدك.", tip3: "يمكنك تصحيح يوم سابق من السجل." },
       sommeil: { name: "النوم", tip1: "سجّل وقت نومك واستيقاظك.", tip2: "زر + في القائمة يضيف ليلتك بلمسة صباحًا.", tip3: "أسبوعك يُظهر الليالي القصيرة والطويلة." },
       bilan: { name: "الحصيلة", tip1: "أسبوعك ملخّصًا في علامة من 100.", tip2: "حدّد من 1 إلى 3 أهداف للأسبوع التالي.", tip3: "افتحها كقصة لمشاهدتها بملء الشاشة." },
+      objectifs: { name: "الأهداف", tip1: "اختر هدفًا كبيرًا وموعدًا: يضع التطبيق المخيمات.", tip2: "اربطه بعادة أو ادخار أو بالجري: يتقدم وحده.", tip3: "5 في الوقت نفسه هو الحد الأقصى. البقية تنتظر متوقفة." },
       budget: { name: "الميزانية", tip1: "أضف مصروفًا من زر + في القائمة، بلمستين.", tip2: "حدّد ميزانية لكل فئة: ينبّهك التطبيق عند 80 % وعند التجاوز.", tip3: "نموذج الدخل يذكّرك براتبك في يومه." },
       profil: { name: "الملف", tip1: "غيّر لغتك ومظهرك وصورتك في الإعدادات.", tip2: "فعّل تذكيرات الهاتف في الإشعارات.", tip3: "شاراتك ومستواك في الشارات." },
     },

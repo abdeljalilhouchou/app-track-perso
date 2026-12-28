@@ -6,16 +6,12 @@
 import { BufferAttribute, BufferGeometry, Color, DoubleSide, Mesh, MeshDepthMaterial, MeshPhysicalMaterial, RGBADepthPacking, type WebGLProgramParametersWithUniforms } from "three";
 import { BODY_FILE, BONES, GROUPS } from "./skeleton";
 import type { Rig } from "./rig";
+import { unzip } from "@/lib/unzip";
 
 export type MuscleGroup = Exclude<keyof typeof GROUPS, "none" | "bone" | "tissue" | "head">;
 const GROUP_COUNT = Object.keys(GROUPS).length;
 
 // ---------- the file ----------
-async function unzip(bytes: Uint8Array<ArrayBuffer>) {
-  if (typeof DecompressionStream === "function") return new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer());
-  return (await import("three/addons/libs/fflate.module.js")).gunzipSync(bytes); // older phones
-}
-
 function decode(raw: Uint8Array): BufferGeometry {
   if (raw.length !== BODY_FILE.rawBytes) throw new Error("exercise body: unexpected file");
   const view = new DataView(raw.buffer, raw.byteOffset), [indexCount, count, middleIndex, middleCount] = [0, 4, 8, 12].map((o) => view.getUint32(o, true));

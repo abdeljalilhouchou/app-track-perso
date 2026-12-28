@@ -16,7 +16,7 @@ test("a message wears the icon and colour of the page it comes from", () => {
   assert.equal(lookOf("success", "/habitsish").icon, "check");
   assert.equal(lookOf("success", null).icon, "check");
   assert.equal(lookOf("error", "/habits").color, "var(--danger)");
-  for (const page of ["habits", "nutrition", "sport", "humeur", "journal", "sommeil", "budget", "notes", "bilan", "profil"]) for (const kind of ["success", "error", "warning", "info"]) assert.ok(ICON_NAMES.includes(lookOf(kind, `/${page}`).icon), `${page} ${kind}`);
+  for (const page of ["habits", "nutrition", "sport", "humeur", "journal", "sommeil", "budget", "notes", "bilan", "profil", "objectifs"]) for (const kind of ["success", "error", "warning", "info"]) assert.ok(ICON_NAMES.includes(lookOf(kind, `/${page}`).icon), `${page} ${kind}`);
 });
 
 test("a message in two parts reads on two lines", () => {

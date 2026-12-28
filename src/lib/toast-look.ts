@@ -14,6 +14,7 @@ const MODULES: [prefix: string, look: Look][] = [
   ["/budget", { icon: "wallet", color: "var(--sport)" }],
   ["/notes", { icon: "note-pencil", color: "#f472b6" }],
   ["/bilan", { icon: "chart-bar", color: "var(--accent)" }],
+  ["/objectifs", { icon: "mountains", color: "var(--go-rose)" }],
 ];
 
 export function lookOf(kind: ToastKind, pathname: string | null): Look {

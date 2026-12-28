@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { sourceLoader } from "./test-source-loader.mjs";
 
 const load = sourceLoader();
-const { CORE_MODULES, parseModulesOff, withModule } = load("src/lib/modules.ts");
+const { CORE_MODULES, MENU_MODULES, parseModulesOff, readModulesOrder, withModule, withVisibleOrder } = load("src/lib/modules.ts");
 const { dayProgress, homeTasks } = load("src/lib/home.ts");
 const n = load("src/lib/notifications.ts");
 const { buildWeeklyReview, goalIsOff } = load("src/lib/weekly-review.ts");
@@ -23,14 +23,28 @@ test("turning one module on or off leaves the others alone", () => {
 });
 
 test("the database accepts exactly the app's modules", () => {
-  const sql = readFileSync("supabase/migrations/0037_modules_off.sql", "utf8");
-  const list = sql.match(/array\[([^\]]+)\]/)[1].split(",").map((name) => name.trim().replaceAll("'", ""));
-  assert.deepEqual(list, [...CORE_MODULES]);
+  const sql = readFileSync("supabase/migrations/0045_goals.sql", "utf8");
+  const names = (column) => sql.match(new RegExp(column + " <@ array\\[([^\\]]+)\\]"))[1].split(",").map((name) => name.trim().replaceAll("'", ""));
+  assert.deepEqual(names("modules_off"), [...CORE_MODULES]);
+  assert.deepEqual(names("modules_order"), [...MENU_MODULES]);
+});
+
+test("a stored order is always complete, without strangers or repeats", () => {
+  for (const raw of [undefined, null, "notes", {}, []]) assert.deepEqual(readModulesOrder(raw), [...MENU_MODULES]);
+  assert.deepEqual(readModulesOrder(["journal", "sport", "budget", "journal", 4]), ["journal", "budget", "nutrition", "humeur", "sommeil", "bilan", "objectifs", "notes"]);
+});
+
+test("moving the modules on screen leaves the hidden ones in their place", () => {
+  const order = readModulesOrder([]);
+  assert.deepEqual(withVisibleOrder(order, ["objectifs", "nutrition", "bilan"]), ["objectifs", "humeur", "sommeil", "nutrition", "bilan", "budget", "notes", "journal"]);
+  assert.deepEqual(withVisibleOrder(order, ["profil/modules"]), order);
+  assert.deepEqual([...withVisibleOrder(order, [...order].reverse())], [...order].reverse());
 });
 
 test("every module has its text in the three languages", () => {
   for (const dict of [coreModulesFr, coreModulesEn, coreModulesAr]) {
     for (const key of CORE_MODULES) assert.ok(dict[key].name && dict[key].desc, key);
+    assert.deepEqual(Object.keys(dict.order), Object.keys(coreModulesFr.order));
     for (const key of ["enabled", "disabled", "disableConfirm"]) assert.ok(dict[key].includes("{name}"), key);
   }
 });

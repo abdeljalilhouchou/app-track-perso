@@ -20,6 +20,10 @@ import { NotesTile } from "@/components/notes/notes-tile";
 import { loadEveningSummary } from "@/lib/evening-data";
 import { loadNewYear } from "@/lib/new-year-data";
 import { NewYearDialog } from "@/components/new-year/new-year-dialog";
+import { loadActiveGoals } from "@/lib/goals-data";
+import { mostPressing } from "@/lib/goals";
+import { GoalLine } from "@/components/goals/goal-line";
+import { JanuaryCard } from "@/components/goals/january-card";
 import { Icon } from "@/components/ui/icon";
 
 export default async function DashboardPage() {
@@ -51,6 +55,7 @@ export default async function DashboardPage() {
     modulesOff,
     newYearSettings,
     newYear,
+    goals,
   ] = await Promise.all([
     getT(),
     getLanguage(),
@@ -93,6 +98,7 @@ export default async function DashboardPage() {
     getModulesOff(),
     getNewYear(),
     loadNewYear(todayStr),
+    loadActiveGoals(todayStr),
   ]);
   const habits = withDaysOff(withCountsFrom(habitRows, newYearSettings?.fresh), await getDaysOff(), todayStr);
   // A module turned off shows nothing here: its data stays, unread.
@@ -185,6 +191,9 @@ export default async function DashboardPage() {
   const tip = insights[0] ?? null;
   const isNew = habits.length === 0 && mealRows.length === 0 && moodRows.length === 0 && workouts.length === 0;
 
+  // Null when the Goals module is off or not ready.
+  const goal = mostPressing(goals ?? [], todayStr), newYearDays = todayStr.slice(5) <= "01-15";
+
   const allBars: DayBar[] = [
               { key: "habits", share: dueToday.length ? habitsDone / dueToday.length : 0, value: `${habitsDone}/${dueToday.length}`, muted: !dueToday.length },
               { key: "meals", share: kcalGoal ? kcal / kcalGoal : todayMeals.length ? 1 : 0, value: `${number(kcal)} kcal`, muted: !todayMeals.length },
@@ -211,6 +220,7 @@ export default async function DashboardPage() {
       <div className="home-columns">
         <div className="space-y-7" data-home-main>
           {!isNew && <HomeNow today={todayStr} isoWeekday={isoDay} habits={homeHabits} mood={moodToday} waterMl={waterMl} waterGoal={waterGoal} meals={todayMeals.map((m) => m.meal_type)} usual={usualMeals(meals, todayStr)} sportDone={weekWorkouts.length} sportGoal={sportGoal} evening={eveningSummary} />}
+          {!isNew && goals && newYearDays && <JanuaryCard year={today.getFullYear()} carry={goals.length > 0} />}
           {!isNew && <PushInvite />}
           <FirstSteps full={isNew} done={{ habit: habits.length > 0, mood: everMood, workout: everWorkout, meal: everMeal, sleep: everSleep, reminders: everPush }} />
           {isNew && <p className="hm-card p-4 text-sm leading-relaxed text-foreground-muted">{t("home.start.later")}</p>}
@@ -221,7 +231,8 @@ export default async function DashboardPage() {
             <HomeWeek days={week} today={todayStr} review={off.includes("bilan") ? null : { href: isoDay <= 2 ? "/bilan?story=1" : "/bilan", ready: isoDay <= 2 }}
               tip={tip && <p className="hm-tip" data-home-tip><Icon name="lightbulb" size={22} color={tip.color} className="mt-px shrink-0" /><span>{tip.text}</span></p>} />
           )}
-          {(budget || notesSummary) && <section className="hm-card" aria-label={t("home.more.label")}>
+          {(goal || budget || notesSummary) && <section className="hm-card" aria-label={t("home.more.label")}>
+            {goal && <GoalLine goal={goal} today={todayStr} />}
             {budget && <BudgetTile summary={budget} today={todayStr} />}
             {notesSummary && <NotesTile summary={notesSummary} />}
           </section>}

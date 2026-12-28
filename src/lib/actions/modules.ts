@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { fail, ok, type ActionResult } from "@/lib/actions/result";
-import { isCoreModule, parseModulesOff, withModule } from "@/lib/modules";
+import { isCoreModule, MENU_MODULES, parseModulesOff, readModulesOrder, withModule } from "@/lib/modules";
 
 function modulesFail(error: { message: string; code?: string }): ActionResult {
   const missing = error.code === "42703" || error.code === "PGRST204" || error.message.toLowerCase().includes("schema cache");
@@ -22,4 +22,17 @@ export async function setModuleEnabled(module: unknown, enabled: unknown): Promi
   if (error) return modulesFail(error);
   revalidatePath("/", "layout");
   return ok;
+}
+
+/**
+ * The order of the modules in the menus. Nothing is refreshed: the menu already shows it, and it is
+ * read again with the next page loaded from the server.
+ */
+export async function setModulesOrder(order: unknown): Promise<ActionResult> {
+  if (!Array.isArray(order) || order.length !== MENU_MODULES.length || readModulesOrder(order).join() !== order.join()) return fail("validation");
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return fail("auth");
+  const { error } = await supabase.from("profiles").update({ modules_order: readModulesOrder(order) }).eq("id", user.id);
+  return error ? modulesFail(error) : ok;
 }

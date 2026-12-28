@@ -12,6 +12,7 @@ export type Database = {
           reminder_timezone: string | null;
           onboarding: Json;
           modules_off: string[];
+          modules_order: string[];
           new_year_seen: number | null;
           fresh_start_on: string | null;
           fresh_start_kept: Json;
@@ -538,6 +539,16 @@ export type Database = {
         Row: { id: string; user_id: string; name: string; target: number; saved: number; due_on: string | null; account_id: string | null; position: number; created_at: string; updated_at: string };
         Insert: Partial<Database["public"]["Tables"]["budget_goals"]["Row"]> & { user_id: string; name: string; target: number };
         Update: Partial<Database["public"]["Tables"]["budget_goals"]["Row"]>;
+        Relationships: [];
+      };
+      goals: {
+        Row: {
+          id: string; user_id: string; name: string; icon: string; color: string; why: string; kind: string; source_id: string | null; unit: string;
+          start_value: number; target: number | null; current_value: number; start_share: number; steps: Json; started_on: string; due_on: string;
+          peak: number; status: string; reached_on: string | null; week_on: string | null; week_share: number | null; created_at: string; updated_at: string;
+        };
+        Insert: Partial<Database["public"]["Tables"]["goals"]["Row"]> & { user_id: string; name: string; icon: string; color: string; kind: string; started_on: string; due_on: string };
+        Update: Partial<Database["public"]["Tables"]["goals"]["Row"]>;
         Relationships: [];
       };
       push_subscriptions: {
