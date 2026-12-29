@@ -3,7 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { checkSportHabits, syncNotice } from "@/lib/sport-habit-sync";
-import { DEFAULT_PROGRAM, MUSCLE_GROUPS, type ProgramExercise } from "@/lib/strength";
+import { DEFAULT_PROGRAM, MUSCLE_GROUPS, exerciseKey, type ProgramExercise } from "@/lib/strength";
+import { baseCatalog } from "@/lib/exercises/catalog";
 import { fetchAllRows } from "@/lib/paging";
 import { isFiniteInRange, isUuid, isValidIsoDate } from "@/lib/actions/validation";
 
@@ -393,22 +394,27 @@ export async function updateExercise(id: string, name: string, muscle: string): 
 /**
  * Folds a duplicate exercise into another one: every past set and program line of the
  * duplicate takes the kept exercise's name and muscle, so history, records and progress
- * curves are joined; then the duplicate leaves the catalog.
+ * curves are joined; then the duplicate leaves the catalog. `target` is one of the user's
+ * exercises (its id) or an exercise of the app (its key), even one never used so far.
  */
-export async function mergeExercises(sourceId: string, targetId: string): Promise<Result> {
-  if (!isUuid(sourceId) || !isUuid(targetId) || sourceId === targetId) return { error: "Exercice introuvable." };
+export async function mergeExercises(sourceId: string, target: string): Promise<Result> {
+  const base = isUuid(target) ? null : baseCatalog("fr").find((item) => item.key === target);
+  if (!isUuid(sourceId) || base === undefined || sourceId === target) return { error: "Exercice introuvable." };
   const { supabase, user } = await currentUser();
   if (!user) return { error: "Non connecté." };
-  const { data: pair, error: readError } = await supabase.from("exercises").select("id, name, muscle_group").eq("user_id", user.id).in("id", [sourceId, targetId]);
-  const source = pair?.find((row) => row.id === sourceId);
-  const target = pair?.find((row) => row.id === targetId);
-  if (readError || !source || !target) return { error: "Exercice introuvable." };
+  const rows = await fetchAllRows((from, to) => supabase.from("exercises").select("id, name, muscle_group").eq("user_id", user.id).order("id").range(from, to)).catch(() => null);
+  const source = rows?.find((row) => row.id === sourceId);
+  const kept = rows?.find((row) => row.id !== sourceId && (base ? exerciseKey(row.name) === exerciseKey(base.storedName) : row.id === target));
+  if (!source || (!base && !kept)) return { error: "Exercice introuvable." };
+  const final = { name: kept?.name ?? base!.storedName, muscle_group: base?.primary[0] ?? kept!.muscle_group };
   const [sets, lines] = await Promise.all([
-    supabase.from("workout_sets").update({ exercise_name: target.name, muscle_group: target.muscle_group }).eq("user_id", user.id).eq("exercise_name", source.name),
-    supabase.from("workout_template_exercises").update({ exercise_name: target.name, muscle_group: target.muscle_group }).eq("user_id", user.id).eq("exercise_name", source.name),
+    supabase.from("workout_sets").update({ exercise_name: final.name, muscle_group: final.muscle_group }).eq("user_id", user.id).eq("exercise_name", source.name),
+    supabase.from("workout_template_exercises").update({ exercise_name: final.name, muscle_group: final.muscle_group }).eq("user_id", user.id).eq("exercise_name", source.name),
   ]);
   if (sets.error || lines.error) return { error: "Impossible de réunir l’historique des deux exercices." };
-  const { error } = await supabase.from("exercises").delete().eq("id", sourceId).eq("user_id", user.id);
+  // Never used so far: the duplicate itself becomes the exercise of the app. Otherwise it leaves the list.
+  if (kept && kept.muscle_group !== final.muscle_group) await supabase.from("exercises").update({ muscle_group: final.muscle_group }).eq("id", kept.id).eq("user_id", user.id);
+  const { error } = await (kept ? supabase.from("exercises").delete() : supabase.from("exercises").update(final)).eq("id", sourceId).eq("user_id", user.id);
   if (error) return { error: "L’historique est réuni, mais le doublon n’a pas pu être retiré." };
   refresh();
   revalidatePath("/sport/exercises");

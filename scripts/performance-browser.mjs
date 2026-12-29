@@ -52,7 +52,7 @@ const habitsMode = process.argv.includes("--habits") || daysOffMode || home || r
 // The habits campaign ticks days for real: check-ins and habits are kept on the fixture tables.
 const habitWrites = process.argv.includes("--habits") || toastsMode || daysOffMode;
 const isHabitWrite = (method, resource) => habitWrites && ["POST", "PATCH", "DELETE"].includes(method) && /^\/rest\/v1\/habit(s|_logs)$/.test(resource);
-const isHomeWrite = (method, resource) => ["POST", "PATCH", "DELETE"].includes(method) && ((process.argv.includes("--home") && /^\/rest\/v1\/(habit_logs|mood_entries|water_logs|meal_entries)$/.test(resource)) || (goalsMode && /^\/rest\/v1\/(goals|goal_pages|budget_goals|habit_logs)$/.test(resource)));
+const isHomeWrite = (method, resource) => ["POST", "PATCH", "DELETE"].includes(method) && ((process.argv.includes("--home") && /^\/rest\/v1\/(habit_logs|mood_entries|water_logs|meal_entries)$/.test(resource)) || (process.argv.includes("--exercise-library") && /^\/rest\/v1\/(exercises|workout_sets|workout_template_exercises)$/.test(resource)) || (goalsMode && /^\/rest\/v1\/(goals|goal_pages|budget_goals|habit_logs)$/.test(resource)));
 const exerciseExperienceV3 = process.argv.includes("--exercise-experience-v3");
 const exerciseMediaV3 = process.argv.includes("--exercise-media-v3") || exerciseExperienceV3;
 const exerciseMediaV2 = process.argv.includes("--exercise-media-v2") || exerciseMediaV3;
@@ -757,7 +757,7 @@ try {
   }
   if (exerciseLibrary) {
     const { checkExerciseLibrary } = await import("./exercise-browser-checks.mjs");
-    await checkExerciseLibrary({ send, evaluate, navigatePage, navigateLink, ready, until, pause, results, profile, requests, output, appPort, setFixture: (value) => { fixtureState = value; } });
+    await checkExerciseLibrary({ send, evaluate, navigatePage, navigateLink, ready, until, pause, results, profile, requests, output, appPort, tables, setFixture: (value) => { fixtureState = value; } });
   }
   }
   if (anatomy) {

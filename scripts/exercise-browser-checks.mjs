@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { writeFile } from "node:fs/promises";
 import path from "node:path";
 
-export async function checkExerciseLibrary({ send, evaluate, navigatePage, navigateLink, ready, until, pause, results, profile, requests, output, appPort, setFixture }) {
+export async function checkExerciseLibrary({ send, evaluate, navigatePage, navigateLink, ready, until, pause, results, profile, requests, output, appPort, tables, setFixture }) {
   const library = "/sport/exercises";
   const detail = "/sport/exercises/strength-rowing-haltere-unilateral";
   const go = async (route) => { await navigatePage(`http://127.0.0.1:${appPort}${route}`); await ready(route.split("?")[0]); };
@@ -69,6 +69,38 @@ export async function checkExerciseLibrary({ send, evaluate, navigatePage, navig
   await until(() => evaluate("!document.querySelector('[data-exercise-sheet]')"), "create closed");
   await evaluate("[...document.querySelectorAll('[data-exercise-origin] button')][0].click()");
   results.exerciseLibraryV2 = true;
+  // An exercise of the person that the app has too: recognised, kept apart or merged with its history.
+  assert.ok(await evaluate("!document.querySelector('[data-exercise-twins]')"), "nothing to merge yet");
+  const MINE = "55555555-5555-4555-8555-555555555557", uid = tables.profiles[0].id, set = { ...tables.workout_sets[0], id: "55555555-5555-4555-8555-555555555558", exercise_name: "elevation lateral poulie", muscle_group: "Bras" };
+  const addMine = (id, name) => tables.exercises.push({ id, user_id: uid, name, muscle_group: "Dos", created_at: "2026-11-03T10:00:00Z" });
+  addMine(MINE, "elevation lateral poulie"); addMine("55555555-5555-4555-8555-555555555559", "Developpe couche a la barre"); tables.workout_sets.push(set);
+  await go(library); await hydrated(); await until(() => evaluate("document.querySelectorAll('[data-exercise-twin]').length === 2"), "two exercises recognised"); await pause(500); await screenshot("exercise-twins-fr-dark.png");
+  await evaluate("document.querySelector('[data-exercise-twin=strength-developpe-couche-barre] [data-twin-keep]').click()"); await until(() => evaluate("document.querySelectorAll('[data-exercise-twin]').length === 1"), "both kept");
+  profile.language = "ar"; profile.theme = "light"; await send("Emulation.setDeviceMetricsOverride", { width: 320, height: 800, deviceScaleFactor: 1, mobile: true });
+  await go(library); await hydrated(); await until(() => evaluate("document.querySelectorAll('[data-exercise-twin]').length === 1"), "still kept after a reload"); await pause(400);
+  assert.ok(await evaluate("document.documentElement.scrollWidth <= innerWidth"), "no sideways scroll at 320"); await screenshot("exercise-twins-ar-light-320.png");
+  profile.language = "fr"; profile.theme = "system"; await send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true }); await go(library); await hydrated();
+  await until(() => evaluate("!!document.querySelector('[data-twin-merge]')"), "merge offered"); await evaluate("document.querySelector('[data-twin-merge]').click()");
+  await until(() => evaluate("!!document.querySelector('[role=alertdialog]')"), "asked first"); await pause(300); await screenshot("exercise-twins-ask.png"); assert.equal(set.exercise_name, "elevation lateral poulie", "nothing before the answer");
+  await evaluate("[...document.querySelectorAll('[role=alertdialog] button')].at(-1).click()");
+  await until(() => set.exercise_name === "Élévations latérales poulie", "history moved"); await until(() => evaluate("!document.querySelector('[data-exercise-twins]')"), "nothing left to merge");
+  assert.deepEqual([tables.exercises.find((row) => row.id === MINE).name, set.muscle_group], ["Élévations latérales poulie", "Épaules"]);
+  // From the sheet, into any exercise, here one of the app never used.
+  await evaluate("[...document.querySelectorAll('[data-exercise-origin] button')][2].click()"); await until(() => evaluate("[...document.querySelectorAll('[data-exercise-card=personal]')].some((card) => card.innerText.includes('Developpe couche'))"), "my list");
+  await evaluate("[...document.querySelectorAll('[data-exercise-card=personal]')].find((card) => card.innerText.includes('Developpe couche')).querySelector('[data-exercise-edit]').click()");
+  await until(() => evaluate("document.querySelector('[data-exercise-merge-target]')?.dataset.exerciseMergeTarget === 'strength-developpe-couche-barre'"), "closest first");
+  await input('[data-exercise-merge-search]', "halteres incline"); await until(() => evaluate("!!document.querySelector('[data-exercise-merge-target=strength-developpe-incline-halteres]')"), "searched");
+  await evaluate("document.querySelector('[data-exercise-merge-target=strength-developpe-incline-halteres]').click()"); await until(() => evaluate("!document.querySelector('[data-exercise-merge-button]').disabled"), "chosen");
+  await evaluate("document.querySelector('[data-exercise-merge]').scrollIntoView({ block: 'center' })"); await pause(400); await screenshot("exercise-merge-sheet.png");
+  await evaluate("document.querySelector('[data-exercise-merge-button]').click()"); await until(() => evaluate("!!document.querySelector('[role=alertdialog]')"), "asked again"); await evaluate("[...document.querySelectorAll('[role=alertdialog] button')].at(-1).click()");
+  await until(() => tables.exercises.some((row) => row.name === "Développé incliné haltères") && !tables.exercises.some((row) => row.name.startsWith("Developpe")), "merged from the sheet"); await until(() => evaluate("!document.querySelector('[data-exercise-sheet]')"), "sheet closed after merging");
+  // Creating one that exists: said before it is saved.
+  await evaluate("document.querySelector('[data-exercise-create]').click()"); await until(() => evaluate("!!document.querySelector('[data-exercise-name]')"), "create again"); await input('[data-exercise-name]', "souleve de terre roumain barre");
+  await until(() => evaluate("!!document.querySelector('[data-exercise-exists]')"), "already there"); await pause(400); await screenshot("exercise-already-there.png");
+  await evaluate("document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))"); await until(() => evaluate("!document.querySelector('[data-exercise-sheet]')"), "closed again");
+  for (const row of [...tables.exercises]) if (["Élévations latérales poulie", "Développé incliné haltères"].includes(row.name)) tables.exercises.splice(tables.exercises.indexOf(row), 1);
+  tables.workout_sets.splice(tables.workout_sets.indexOf(set), 1); results.exerciseTwins = true;
+  await go(library); await hydrated();
   await input('[data-exercise-library] input', "rowing haltere unilateral");
   await until(() => evaluate("document.querySelectorAll('[data-exercise-results] article').length===1"), "accent-insensitive search");
   await navigateLink(detail); await ready(detail);

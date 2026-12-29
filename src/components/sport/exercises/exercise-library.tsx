@@ -10,11 +10,12 @@ import { MUSCLE_GROUPS, muscleColor, muscleGroupI18nPath } from "@/lib/strength"
 import { filterExercises } from "@/lib/exercises/search";
 import { resolveExerciseAnatomy } from "@/lib/anatomy/identity";
 import { EXERCISE_CATEGORIES, categoryOf, categoryOfMuscle, exerciseInitials, groupByCategory, type ExerciseCategoryId } from "@/lib/exercises/categories";
-import { createExercise, deleteExercise, mergeExercises, updateExercise } from "@/lib/actions/strength";
+import { createExercise, deleteExercise, updateExercise } from "@/lib/actions/strength";
 import { formatLocalizedDate } from "@/lib/format-date";
 import type { LibraryExercise } from "@/lib/exercises/types";
 import { SportMedia } from "../ui/sport-media";
 import { Exercise3DStill } from "./exercise-3d-still";
+import { AlreadyThere, ExerciseTwins, MergePicker } from "./exercise-twins";
 import { demonstrationFor } from "@/lib/exercises/motion/catalog";
 import { SportIcon } from "../ui/sport-icons";
 import { SportEmptyState, SportLink } from "../ui/sport-primitives";
@@ -120,6 +121,8 @@ export function ExerciseLibrary({ exercises, calisthenicsReady, initialDisciplin
       <p>{v("mineIntro")}</p>
     </div>}
 
+    {(browsing || origin === "mine") && mine.length > 0 && <ExerciseTwins mine={mine} library={exercises} />}
+
     {browsing && mine.length > 0 && <section aria-labelledby="exercise-mine" className="space-y-2.5" data-exercise-mine>
       <div className="flex items-baseline justify-between gap-3">
         <h2 id="exercise-mine" className="flex items-center gap-2 text-[15px] font-bold"><span aria-hidden className="grid h-[18px] w-[18px] place-items-center rounded-md text-[11px]" style={{ background: "color-mix(in srgb, var(--accent) 18%, transparent)", color: "color-mix(in srgb, var(--accent) 70%, var(--foreground))" }}><Icon name="star-fill" inline /></span>{v("mineTitle")}</h2>
@@ -158,7 +161,7 @@ export function ExerciseLibrary({ exercises, calisthenicsReady, initialDisciplin
 
     {!browsing && (origin === "mine" ? scoped.length : listed.length) > limit && <button type="button" onClick={more} className="min-h-12 w-full rounded-2xl border border-border text-sm font-semibold transition hover:bg-surface-muted">{l("showMore")}</button>}
 
-    {sheet && <ExerciseSheet key={sheet.mode === "edit" ? sheet.exercise.key : "create"} sheet={sheet} mergeable={exercises.filter((item) => item.discipline === "musculation" && item.databaseId)} onClose={() => setSheet(null)} />}
+    {sheet && <ExerciseSheet key={sheet.mode === "edit" ? sheet.exercise.key : "create"} sheet={sheet} library={exercises} onClose={() => setSheet(null)} />}
   </div>;
 }
 
@@ -227,7 +230,7 @@ function PersonalCard({ item, compact = false, onEdit }: { item: LibraryExercise
   </article>;
 }
 
-function ExerciseSheet({ sheet, mergeable, onClose }: { sheet: NonNullable<Sheet>; mergeable: LibraryExercise[]; onClose: () => void }) {
+function ExerciseSheet({ sheet, library, onClose }: { sheet: NonNullable<Sheet>; library: LibraryExercise[]; onClose: () => void }) {
   const { t } = useLanguage();
   const v = (key: string, vars?: Record<string, string | number>) => t(`sport.library.v2.${key}`, vars);
   const muscleLabel = (group: string) => { const path = muscleGroupI18nPath(group); return path ? t(path) : group; };
@@ -238,8 +241,8 @@ function ExerciseSheet({ sheet, mergeable, onClose }: { sheet: NonNullable<Sheet
   const [name, setName] = useState(editing?.name ?? "");
   const [muscle, setMuscle] = useState(editing?.primary[0] ?? "Pectoraux");
   const [error, setError] = useState<string | null>(null);
-  const [mergeInto, setMergeInto] = useState("");
-  const targets = editing?.discipline === "musculation" && editing.databaseId ? mergeable.filter((item) => item.databaseId !== editing.databaseId).sort((a, b) => a.name.localeCompare(b.name)) : [];
+  // Everything in the person's list, and every exercise of the app ("bodyweight-squat" is only a guide).
+  const targets = editing?.discipline === "musculation" && editing.databaseId ? library.filter((item) => item.discipline === "musculation" && item.key !== editing.key && (item.databaseId || item.key.startsWith("strength-"))) : [];
   const family = categoryOfMuscle(muscle);
   const valid = name.trim().length >= 2;
 
@@ -268,18 +271,6 @@ function ExerciseSheet({ sheet, mergeable, onClose }: { sheet: NonNullable<Sheet
     });
   }
 
-  function merge() {
-    const target = targets.find((item) => item.databaseId === mergeInto);
-    if (!editing?.databaseId || !target?.databaseId || !confirm(v("mergeConfirm", { name: editing.name, target: target.name }))) return;
-    const sourceId = editing.databaseId, targetId = target.databaseId;
-    startTransition(async () => {
-      const result = await run(() => mergeExercises(sourceId, targetId), { success: v("mergedToast", { target: target.name }), failure: v("failedToast") });
-      if (!result || result.error) return setError(result?.error ?? v("failedToast"));
-      onClose();
-      router.refresh();
-    });
-  }
-
   return <Dialog open onClose={onClose} widthClassName="max-w-md" ariaLabel={v(editing ? "editTitle" : "createTitle")}>
     <div className="max-h-[88vh] space-y-4 overflow-y-auto rounded-3xl border border-border bg-surface p-5 shadow-2xl" data-exercise-sheet>
       <div className="flex items-center justify-between gap-3">
@@ -296,6 +287,7 @@ function ExerciseSheet({ sheet, mergeable, onClose }: { sheet: NonNullable<Sheet
       <label className="flex flex-col gap-1.5 text-[13px] font-semibold">{v("nameLabel")}
         <input value={name} maxLength={100} onChange={(event) => setName(event.target.value)} placeholder={v("namePlaceholder")} className="h-12 rounded-2xl border border-border bg-surface-muted px-3.5 text-[15px] font-medium outline-none focus:border-sport" data-exercise-name />
       </label>
+      {!editing && <AlreadyThere name={name} library={library} />}
       <fieldset className="space-y-2">
         <legend className="mb-2 text-[13px] font-semibold">{v("mainMuscle")}</legend>
         <div className="flex flex-wrap gap-1.5">
@@ -311,17 +303,7 @@ function ExerciseSheet({ sheet, mergeable, onClose }: { sheet: NonNullable<Sheet
       {editing && <p className="text-xs text-foreground-muted">{v("renameNote")}</p>}
       {error && <p className="text-xs text-danger">{error}</p>}
       <button type="button" disabled={!valid || pending} onClick={save} className="min-h-[52px] w-full rounded-2xl text-base font-extrabold text-[#062016] disabled:opacity-50" style={{ background: "var(--sport)" }} data-exercise-save>{v(editing ? "saveButton" : "createButton")}</button>
-      {targets.length > 0 && <div className="space-y-2 rounded-2xl border border-border p-3" data-exercise-merge>
-        <p className="text-[13px] font-semibold">{v("mergeTitle")}</p>
-        <p className="text-xs text-foreground-muted">{v("mergeHint")}</p>
-        <div className="flex gap-2">
-          <select value={mergeInto} onChange={(event) => setMergeInto(event.target.value)} aria-label={v("mergeTitle")} className="h-11 min-w-0 flex-1 rounded-xl border border-border bg-surface-muted px-3 text-sm">
-            <option value="">{v("mergePick")}</option>
-            {targets.map((item) => <option key={item.databaseId} value={item.databaseId!}>{item.name}</option>)}
-          </select>
-          <button type="button" disabled={!mergeInto || pending} onClick={merge} className="min-h-11 shrink-0 rounded-xl border border-border px-3 text-sm font-semibold disabled:opacity-50" data-exercise-merge-button>{v("mergeButton")}</button>
-        </div>
-      </div>}
+      {editing && targets.length > 0 && <MergePicker exercise={editing} targets={targets} onDone={onClose} onError={setError} />}
       {editing && <button type="button" disabled={pending} onClick={remove} className="min-h-11 w-full rounded-2xl border border-border text-sm font-semibold text-danger" data-exercise-delete>{v("deleteButton")}</button>}
     </div>
   </Dialog>;
