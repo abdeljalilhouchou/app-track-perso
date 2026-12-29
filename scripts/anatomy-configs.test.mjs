@@ -13,9 +13,9 @@ const bytes = readFileSync("public/models/anatomy/male-mobile.glb");
 const gltf = JSON.parse(bytes.toString("utf8", 20, 20 + bytes.readUInt32LE(12)));
 const meshes = gltf.nodes.filter((node) => node.mesh !== undefined);
 
-test("registry and configurations cover only the actual 69 seeds plus existing editorial squat", () => {
+test("registry and configurations cover only the actual 196 seeds plus existing editorial squat", () => {
   const catalog = [...baseCatalog("fr").map((item) => item.key), "bodyweight-squat"];
-  assert.equal(catalog.length, 70);
+  assert.equal(catalog.length, 197);
   assert.equal(new Set(configs.map((item) => item.id)).size, configs.length);
   assert.deepEqual([...ANATOMY_CATALOG_KEYS].sort(), configs.map((item) => item.id).sort());
   assert.deepEqual([...ANATOMY_PARTIAL_KEYS].sort(), configs.filter((item) => item.partial).map((item) => item.id).sort());
@@ -25,7 +25,7 @@ test("registry and configurations cover only the actual 69 seeds plus existing e
 
 test("runtime coverage includes personal rows without assigning anatomy from their title", () => {
   const items = [...baseCatalog("fr"), { key: "bodyweight-squat", name: "Squat au poids du corps", discipline: "musculation", origin: "builtin" }, { key: "personal-123", name: "Curl haltères", discipline: "musculation", origin: "personal" }, { key: "calisthenics-123", name: "Pompes", discipline: "calisthenics", origin: "calisthenics" }];
-  assert.deepEqual(anatomyCoverage(items), { total: 71, mapped: 69, partial: 3, unsupported: 2 });
+  assert.deepEqual(anatomyCoverage(items), { total: 198, mapped: 196, partial: 4, unsupported: 2 });
 });
 
 for (const config of configs) test(`${config.names.en}: roles, real bilateral GLB identities and FR/EN/AR`, () => {

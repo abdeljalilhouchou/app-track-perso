@@ -5,7 +5,7 @@ export type TemplateView = {
   exercises: { name: string; muscle: string; sets: number; reps: number }[];
 };
 
-export type CatalogItem = { name: string; muscle: string };
+export type { PickableExercise as CatalogItem } from "@/lib/exercises/picking";
 
 export type SessionItem = {
   id: string;

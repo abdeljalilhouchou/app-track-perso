@@ -6,8 +6,9 @@ import { fetchAllRows } from "@/lib/paging";
 import { sanitizeSettings } from "@/lib/budget";
 import { addDays, keptDates, type HabitLite, type LogLite } from "@/lib/habits-v2";
 import { withDaysOff } from "@/lib/days-off";
-import { masteredSteps, type SkillLike } from "@/lib/calisthenics/skills";
-import { freeColor, GOAL_COLORS, GOAL_ICONS, GOAL_KINDS, mostPressing, readSteps, type Goal, type GoalColor, type GoalIcon, type GoalKind, type GoalStatus, type GoalStep } from "@/lib/goals";
+import { masteredSteps, stepProgress, type SkillLike } from "@/lib/calisthenics/skills";
+import { firstDays, type CampDates } from "@/lib/goals-log";
+import { campValues, freeColor, GOAL_COLORS, GOAL_ICONS, GOAL_KINDS, mostPressing, readSteps, type Goal, type GoalColor, type GoalIcon, type GoalKind, type GoalStatus, type GoalStep } from "@/lib/goals";
 
 type Row = Record<string, unknown>;
 const num = (value: unknown) => { const number = Number(value); return Number.isFinite(number) ? number : 0; };
@@ -70,7 +71,13 @@ async function readSkills(supabase: Client, userId: string, wanted: string[] | n
   return data.map((row) => {
     const skill = { ...row, logs: logs.filter((log) => log.skill_id === row.id) } as SkillLike;
     const names = row.progression_steps.slice(0, row.target_step > 0 ? row.target_step : undefined), done = masteredSteps(skill);
-    return { id: row.id, name: row.name, steps: names.map((words, i): GoalStep => ({ id: `k${i}`, text: words, done: i < done })) };
+    // The day each step was mastered: the first one after which the trials so far were enough.
+    const days = [...new Set(skill.logs.map((log) => log.logged_on))].sort(), dates: CampDates = {};
+    names.slice(0, done).forEach((_, i) => {
+      const day = days.find((date) => stepProgress({ ...skill, logs: skill.logs.filter((log) => log.logged_on <= date) }, i).mastered);
+      if (day) dates[`k${i}`] = day;
+    });
+    return { id: row.id, name: row.name, dates, steps: names.map((words, i): GoalStep => ({ id: `k${i}`, text: words, done: i < done })) };
   });
 }
 
@@ -88,7 +95,8 @@ async function readRuns(supabase: Client, userId: string, since: string, today: 
 }
 const longest = (runs: { date: string; km: number }[], since: string) => Math.round(runs.reduce((best, run) => (run.date >= since ? Math.max(best, run.km) : best), 0) * 100) / 100;
 
-export type GoalsData = { state: "schema" } | { state: "ok"; goals: Goal[] };
+/** `dates`: for each goal, the day its camps were reached, when what it is linked to tells it. */
+export type GoalsData = { state: "schema" } | { state: "ok"; goals: Goal[]; dates: Record<string, CampDates> };
 
 /**
  * Every goal of the person, its figures read where they already live: days of a habit, amounts of
@@ -96,7 +104,7 @@ export type GoalsData = { state: "schema" } | { state: "ok"; goals: Goal[] };
  */
 export const loadGoals = cache(async (today: string): Promise<GoalsData> => {
   const user = await getCurrentUser();
-  if (!user) return { state: "ok", goals: [] };
+  if (!user) return { state: "ok", goals: [], dates: {} };
   const supabase = await createClient();
   const { data, error } = await supabase.from("goals").select("*").eq("user_id", user.id).order("created_at").order("id");
   if (error) return { state: "schema" };
@@ -111,14 +119,16 @@ export const loadGoals = cache(async (today: string): Promise<GoalsData> => {
     readSkills(supabase, user.id, ids(live, "skill")),
     runsSince ? readRuns(supabase, user.id, runsSince, today) : [],
   ]);
+  const dates: Record<string, CampDates> = {};
   return {
-    state: "ok",
+    state: "ok", dates,
     goals: goals.map((goal): Goal => {
       if (goal.status === "reached") return goal;
       if (goal.kind === "habit") {
         const habit = habits.find((item) => item.id === goal.sourceId);
         if (!habit) return { ...goal, broken: true };
         const kept = keptDates(habit, logs, goal.startedOn, today, today);
+        dates[goal.id] = firstDays(campValues(goal.from, goal.to), [...kept].sort().map((date, i) => ({ date, value: i + 1 })));
         return { ...goal, sourceName: habit.name, value: kept.size, doneToday: kept.has(today), tap: (habit.kind ?? "check") === "check" };
       }
       if (goal.kind === "savings") {
@@ -127,9 +137,12 @@ export const loadGoals = cache(async (today: string): Promise<GoalsData> => {
       }
       if (goal.kind === "skill") {
         const skill = skills.find((item) => item.id === goal.sourceId);
+        if (skill) dates[goal.id] = skill.dates;
         return skill ? { ...goal, sourceName: skill.name, steps: skill.steps } : { ...goal, steps: [], broken: true };
       }
-      return goal.kind === "run" ? { ...goal, value: Math.max(goal.from, longest(runs, goal.startedOn)) } : goal;
+      if (goal.kind !== "run") return goal;
+      dates[goal.id] = firstDays(campValues(goal.from, goal.to, true), runs.filter((run) => run.date >= goal.startedOn).map((run) => ({ date: run.date, value: run.km })));
+      return { ...goal, value: Math.max(goal.from, longest(runs, goal.startedOn)) };
     }),
   };
 });

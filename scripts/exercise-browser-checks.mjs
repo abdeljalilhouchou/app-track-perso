@@ -46,6 +46,12 @@ export async function checkExerciseLibrary({ send, evaluate, navigatePage, navig
   assert.notEqual(backgrounds[0], backgrounds[1]); results.exerciseSystemTheme = true;
   // Colour families, the user's own exercises and the create / edit sheet (nothing saved).
   assert.ok(await evaluate("!!document.querySelector('[data-exercise-family=back] [data-exercise-card=builtin]')"), "back family");
+  // Every family is on the first page with a few exercises; "see all" opens it whole.
+  assert.ok(await evaluate("document.querySelectorAll('[data-exercise-family]').length >= 6 && [...document.querySelectorAll('[data-exercise-family]')].every((family) => family.querySelectorAll('article').length <= 4)"), "a few exercises per family");
+  const inBack = await evaluate("Number(document.querySelector('[data-exercise-family-all=back]').textContent.match(/\\d+/)[0])");
+  await evaluate("document.querySelector('[data-exercise-family-all=back]').click()");
+  await until(() => evaluate(`document.querySelectorAll('[data-exercise-family]').length === 1 && document.querySelectorAll('[data-exercise-family=back] article').length === ${Math.min(24, inBack)}`), "the whole back family");
+  await evaluate("document.querySelector('[data-exercise-categories] [aria-pressed=true]').click()"); await until(() => evaluate("!!document.querySelector('[data-exercise-mine]')"), "everything again");
   assert.ok(await evaluate("document.querySelector('[data-exercise-mine]').innerText.includes('QA tirage élastique') && document.querySelector('[data-exercise-mine]').innerText.includes('Créé par toi')"), "own exercises first");
   await evaluate("[...document.querySelectorAll('[data-exercise-origin] button')][2].click()");
   await until(() => evaluate("document.querySelectorAll('[data-exercise-results] [data-exercise-card=personal]').length === 1 && !document.querySelector('[data-exercise-results] [data-exercise-card=builtin]')"), "my exercises only");

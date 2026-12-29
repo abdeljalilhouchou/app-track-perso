@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { fail, ok, type ActionResult } from "@/lib/actions/result";
 import { loadGoals, startOf } from "@/lib/goals-data";
 import { freeColor, freePeak, isDate, isGoalId, MAX_WEEK_CAMPS, nextCamp, progress, readSteps, validateGoal } from "@/lib/goals";
+import { GOAL_PHOTOS, keepLogDates } from "@/lib/goals-log-data";
 import { addDays, weekStart } from "@/lib/habits-v2";
 
 type Client = Awaited<ReturnType<typeof createClient>>;
@@ -143,6 +144,8 @@ export async function setLifeGoalStatus(id: string, status: "active" | "paused" 
   if (status === "reached") {
     const data = await loadGoals(today), goal = data.state === "ok" ? data.goals.find((item) => item.id === id) : null;
     if (!goal || progress(goal) < 1) return fail("generic");
+    // The days of its camps too: they are read from the same place.
+    await keepLogDates(supabase, user.id, goal, data.state === "ok" ? data.dates[id] ?? {} : {}, today);
     // The souvenir keeps its own figures, whatever becomes of what it was linked to.
     Object.assign(patch, { reached_on: today, target: goal.to > 0 ? clean(goal.to) : null, current_value: clean(goal.value), steps: goal.steps });
   }
@@ -156,8 +159,13 @@ export async function deleteLifeGoal(id: string): Promise<ActionResult> {
   if (!isGoalId(id)) return fail("generic");
   const { supabase, user } = await signedIn();
   if (!user) return fail("auth");
+  // Before migration 0046 there is nothing to read here, and no photo to delete.
+  const { data: pages } = await supabase.from("goal_pages").select("photo").eq("goal_id", id).eq("user_id", user.id);
   const { error } = await supabase.from("goals").delete().eq("id", id).eq("user_id", user.id);
   if (error) return goalFail(error);
+  // The pages go with the goal; the files of their photos do not.
+  const photos = (pages ?? []).flatMap((page) => (page.photo ? [page.photo] : []));
+  if (photos.length) await supabase.storage.from(GOAL_PHOTOS).remove(photos);
   refresh();
   return ok;
 }

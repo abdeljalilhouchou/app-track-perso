@@ -8,20 +8,32 @@ import { sourceLoader } from "./test-source-loader.mjs";
 const load = sourceLoader();
 const { baseCatalog } = load("src/lib/exercises/catalog.ts");
 const { filterExercises, searchText } = load("src/lib/exercises/search.ts");
+const { pickableExercises, findExercises } = load("src/lib/exercises/picking.ts");
 const { guides } = load("src/lib/exercises/guides.ts");
 const defaults = { search: "", discipline: "all", muscle: "all", equipment: "all", level: "all", sort: "asc" };
 
 test("search accepts accents, Arabic marks and translated names without changing canonical identities", () => {
   const catalog = baseCatalog("en");
-  assert.equal(catalog.length, 69);
+  assert.equal(catalog.length, 196);
   assert.ok(filterExercises(catalog, { ...defaults, search: "developpe couche barre" }, "en").some((item) => item.storedName === "Développé couché barre"));
   assert.ok(filterExercises(catalog, { ...defaults, search: "ضغط الصدر" }, "ar").length > 0);
   assert.equal(searchText("تَمْرِين"), searchText("تمرين"));
   for (const language of ["fr", "en", "ar"]) {
     const localized = baseCatalog(language);
     assert.deepEqual(localized.map((item) => [item.key, item.storedName]), catalog.map((item) => [item.key, item.storedName]));
-    assert.equal(new Set(localized.map((item) => item.key)).size, 69);
+    assert.equal(new Set(localized.map((item) => item.key)).size, 196);
   }
+});
+
+test("adding to a session finds every exercise of the app without importing it, in the three languages", () => {
+  const own = [{ name: "développé couché barre", muscle: "Épaules" }, { name: "Mon tirage maison", muscle: "Dos" }];
+  const catalog = pickableExercises(own, "en"), names = (...args) => findExercises(catalog, ...args).map((item) => item.name);
+  assert.equal(catalog.length, 197, "196 exercises and a personal one, none twice");
+  assert.deepEqual([catalog[0].name, catalog[0].muscle, catalog[0].alias], ["développé couché barre", "Épaules", baseCatalog("en").find((item) => item.storedName === "Développé couché barre").name], "the person's own row wins");
+  assert.equal(names("tirage maison")[0], "Mon tirage maison"); assert.equal(names("maison tirage")[0], "Mon tirage maison");
+  assert.ok(names("bulgare").length > 0 && names("developpe incline").length > 1 && names("ضغط الصدر").length > 0);
+  assert.equal(names("curl").length, 8); assert.ok(!names("tirage maison", ["mon tirage maison"]).includes("Mon tirage maison")); assert.deepEqual(names("  "), []);
+  assert.ok(pickableExercises([], "fr").every((item) => !item.alias), "no second name in French");
 });
 
 test("combined filters, unknown metadata, empty Running and locale sorting use actual catalog entries", () => {
@@ -72,7 +84,7 @@ function reader({ ready = false, authenticated = true, broken = false, language 
 test("catalog reads are owner-scoped and closed gates never touch Calisthenics or Running tables", async () => {
   const { data, calls } = reader();
   const catalog = await data.loadExerciseCatalog();
-  assert.equal(catalog.exercises.length, 70);
+  assert.equal(catalog.exercises.length, 197);
   assert.equal(catalog.exercises.filter((item) => item.guideId).length, 8);
   assert.ok(calls.some((entry) => entry[0] === "exercises" && entry[1] === "eq" && entry[2] === "user_id" && entry[3] === "owner"));
   assert.ok(!calls.some((entry) => /calisthenics|running/.test(entry[0])));

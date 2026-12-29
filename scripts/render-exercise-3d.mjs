@@ -20,8 +20,8 @@ const edge = process.env.QA_EDGE_PATH || "C:/Program Files (x86)/Microsoft/Edge/
 const page = `<!doctype html><meta charset="utf-8"><style>body{margin:0;background:#101017}canvas{display:block;width:${W}px;height:${H}px}</style><canvas id="c"></canvas>
 <script type="importmap">{"imports":{"three":"/three/build/three.module.js","three/addons/":"/three/examples/jsm/"}}</script>
 <script type="module">
-import { createExerciseScene, loadBody } from "/motion/scene.js";
-import { DEMONSTRATED } from "/motion/catalog.js";
+import { createExerciseScene, loadBody } from "/lib/exercises/motion/scene.js";
+import { DEMONSTRATED } from "/lib/exercises/motion/catalog.js";
 try { const scene = createExerciseScene(document.getElementById("c"), await loadBody(), { reduced: true, bottom: ${review ? 6 : 0} }); window.scene = scene; window.keys = DEMONSTRATED; } catch (error) { window.failed = String(error.stack); }
 let shown = "";
 window.take = (key, p, view, zoom) => {
@@ -31,11 +31,11 @@ window.take = (key, p, view, zoom) => {
   const J = scene.pose(); return { url: document.getElementById("c").toDataURL("image/png"), miss: +J.miss.toFixed(3), wrist: Math.round(J.wrist), turn: Math.round(J.turn.L) };
 };
 </script>`;
-const compile = async (name) => ts.transpileModule(await readFile(path.join(root, "src/lib/exercises/motion", `${name}.ts`), "utf8"), { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText.replace(/from "\.\/(\w+)"/g, 'from "./$1.js"');
+const compile = async (name) => ts.transpileModule(await readFile(path.join(root, "src/lib", `${name}.ts`), "utf8"), { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText.replace(/from "\.\/([\w-]+)"/g, 'from "./$1.js"').replace(/from "@\/lib\/([\w/-]+)"/g, 'from "/lib/$1.js"');
 const server = http.createServer(async (request, response) => {
   const { pathname } = new URL(request.url, "http://x"), send = (type, body) => { response.setHeader("Content-Type", type); response.end(body); };
   if (pathname === "/") return send("text/html", page);
-  const own = pathname.match(/^\/motion\/(\w+)\.js$/); if (own) return send("text/javascript", await compile(own[1]));
+  const own = pathname.match(/^\/lib\/([\w/-]+)\.js$/); if (own) return send("text/javascript", await compile(own[1]));
   const file = pathname.startsWith("/three/") ? path.join(root, "node_modules", pathname) : path.join(root, "public", pathname);
   if (existsSync(file)) return send(file.endsWith(".js") ? "text/javascript" : "application/octet-stream", await readFile(file));
   response.writeHead(404); response.end();

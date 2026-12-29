@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { checkSportHabits, syncNotice } from "@/lib/sport-habit-sync";
-import { DEFAULT_EXERCISES, DEFAULT_PROGRAM, MUSCLE_GROUPS, type ProgramExercise } from "@/lib/strength";
+import { DEFAULT_PROGRAM, MUSCLE_GROUPS, type ProgramExercise } from "@/lib/strength";
 import { fetchAllRows } from "@/lib/paging";
 import { isFiniteInRange, isUuid, isValidIsoDate } from "@/lib/actions/validation";
 
@@ -40,16 +40,6 @@ async function ensureCatalog(
   if (rows.length === 0) return null;
   const { error } = await supabase.from("exercises").upsert(rows, { onConflict: "user_id,name", ignoreDuplicates: true });
   return error;
-}
-
-export async function seedDefaultExercises(): Promise<Result> {
-  const { supabase, user } = await currentUser();
-  if (!user) return { error: "Non connecté." };
-
-  const error = await ensureCatalog(supabase, user.id, DEFAULT_EXERCISES);
-  if (error) return { error: "Impossible d’enregistrer le catalogue d’exercices." };
-  refresh();
-  return { error: null };
 }
 
 type TemplateExerciseInput = { name: string; muscle: string; sets: number; reps: number };

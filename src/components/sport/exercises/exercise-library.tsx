@@ -23,6 +23,8 @@ import { Icon } from "@/components/ui/icon";
 type Origin = "all" | "builtin" | "mine";
 type Sheet = { mode: "create" } | { mode: "edit"; exercise: LibraryExercise } | null;
 const PAGE = 24;
+/** While browsing everything, each family shows its first exercises: the list is long. */
+const PREVIEW = 4;
 const tint = (color: string) => ({ background: `linear-gradient(135deg, color-mix(in srgb, ${color} 24%, var(--surface)) 0%, color-mix(in srgb, ${color} 9%, var(--surface)) 100%)` });
 const tag = (color: string) => ({ background: `color-mix(in srgb, ${color} 26%, transparent)`, color: `color-mix(in srgb, ${color} 60%, var(--foreground))` });
 
@@ -54,8 +56,7 @@ export function ExerciseLibrary({ exercises, calisthenicsReady, initialDisciplin
   // Families in a fixed order; inside one, the chosen name order (a stable sort keeps it).
   const familyIndex = (item: LibraryExercise) => EXERCISE_CATEGORIES.findIndex((family) => family.id === categoryOf(item).id);
   const listed = (browsing ? scoped.filter((item) => item.origin !== "personal") : scoped).toSorted((a, b) => familyIndex(a) - familyIndex(b));
-  const shown = listed.slice(0, limit);
-  const groups = groupByCategory(shown);
+  const groups = browsing ? groupByCategory(listed).map((group) => ({ ...group, items: group.items.slice(0, PREVIEW) })) : groupByCategory(listed.slice(0, limit));
   const reset = () => { setSearch(""); setDiscipline("all"); setMuscle("all"); setEquipment("all"); setLevel("all"); setSort("asc"); setCategory("all"); setLimit(PAGE); };
   const more = () => setLimit((current) => current + PAGE);
 
@@ -75,10 +76,10 @@ export function ExerciseLibrary({ exercises, calisthenicsReady, initialDisciplin
       <input type="search" value={search} maxLength={160} placeholder={l("searchPlaceholder")} onChange={(event) => { setSearch(event.target.value); setLimit(PAGE); }} className="h-12 w-full rounded-2xl border border-border bg-surface pe-3.5 ps-10 text-[15px] outline-none focus:border-sport" />
     </label>
 
-    <div role="group" aria-label={v("originAll")} className="grid grid-cols-3 gap-1 rounded-2xl border border-border bg-surface p-1" data-exercise-origin>
+    <div role="group" aria-label={v("originAll")} className="grid grid-cols-[auto_minmax(0,1fr)_auto] gap-1 rounded-2xl border border-border bg-surface p-1" data-exercise-origin>
       {([["all", v("originAll"), exercises.length], ["builtin", v("originBuiltin"), exercises.length - mine.length], ["mine", v("originMine"), mine.length]] as const).map(([id, label, count]) => {
         const active = origin === id;
-        return <button key={id} type="button" aria-pressed={active} onClick={() => { setOrigin(id); setLimit(PAGE); }} className="flex min-h-11 min-w-0 items-center justify-center gap-1.5 rounded-xl px-1 text-[13px] font-semibold transition" style={active ? (id === "mine" ? { background: "var(--accent)", color: "#0b0b10" } : { background: "var(--foreground)", color: "var(--background)" }) : { color: "var(--foreground-muted)" }}>
+        return <button key={id} type="button" aria-pressed={active} onClick={() => { setOrigin(id); setLimit(PAGE); }} className="flex min-h-11 min-w-0 items-center justify-center gap-1.5 rounded-xl px-2.5 text-[13px] font-semibold transition" style={active ? (id === "mine" ? { background: "var(--accent)", color: "#0b0b10" } : { background: "var(--foreground)", color: "var(--background)" }) : { color: "var(--foreground-muted)" }}>
           <span className="truncate">{label}</span><span className="text-[11px] tabular-nums opacity-70">{n.format(count)}</span>
         </button>;
       })}
@@ -136,25 +137,26 @@ export function ExerciseLibrary({ exercises, calisthenicsReady, initialDisciplin
       </div>
     ) : listed.length ? (
       <div className="space-y-5" data-exercise-results>
-        {groups.map(({ category: family, items }) => <section key={family.id} aria-labelledby={`family-${family.id}`} className="space-y-2" data-exercise-family={family.id}>
+        {groups.map(({ category: family, items }) => { const total = listed.filter((item) => categoryOf(item).id === family.id).length; return <section key={family.id} aria-labelledby={`family-${family.id}`} className="space-y-2" data-exercise-family={family.id}>
           <div className="flex items-center gap-2">
             <span aria-hidden className="h-2.5 w-2.5 rounded-[3px]" style={{ background: family.color }} />
             <h2 id={`family-${family.id}`} className="text-[15px] font-bold">{l(`categories.${family.id}`)}</h2>
-            <span className="text-xs text-foreground-muted">{n.format(listed.filter((item) => categoryOf(item).id === family.id).length)}</span>
+            <span className="text-xs text-foreground-muted">{n.format(total)}</span>
             <span aria-hidden className="h-px flex-1 bg-border" />
+            {total > items.length && browsing && <button type="button" onClick={() => { setCategory(family.id); setLimit(PAGE); window.scrollTo(0, 0); }} aria-label={`${v("seeAll", { count: n.format(total) })} · ${l(`categories.${family.id}`)}`} className="min-h-10 text-[13px] font-semibold" style={{ color: `color-mix(in srgb, ${family.color} 60%, var(--foreground))` }} data-exercise-family-all={family.id}>{v("seeAll", { count: n.format(total) })}</button>}
           </div>
           <div className="space-y-2">
             {items.map((item) => item.origin === "personal"
               ? <PersonalCard key={item.key} item={item} onEdit={() => setSheet({ mode: "edit", exercise: item })} />
               : <LibraryCard key={item.key} item={item} />)}
           </div>
-        </section>)}
+        </section>; })}
       </div>
     ) : (
       <SportEmptyState icon="exercise" title={l("noResults")} description={discipline === "running" ? l("runningEmpty") : discipline === "calisthenics" && !calisthenicsReady ? l("calUnavailable") : l("noResultsBody")} action={discipline === "running" ? <SportLink href="/sport/running" variant="primary">{l("runningLink")}</SportLink> : <button type="button" onClick={reset} className="sport-button sport-button-secondary">{l("reset")}</button>} />
     )}
 
-    {(origin === "mine" ? scoped.length : listed.length) > limit && <button type="button" onClick={more} className="min-h-12 w-full rounded-2xl border border-border text-sm font-semibold transition hover:bg-surface-muted">{l("showMore")}</button>}
+    {!browsing && (origin === "mine" ? scoped.length : listed.length) > limit && <button type="button" onClick={more} className="min-h-12 w-full rounded-2xl border border-border text-sm font-semibold transition hover:bg-surface-muted">{l("showMore")}</button>}
 
     {sheet && <ExerciseSheet key={sheet.mode === "edit" ? sheet.exercise.key : "create"} sheet={sheet} mergeable={exercises.filter((item) => item.discipline === "musculation" && item.databaseId)} onClose={() => setSheet(null)} />}
   </div>;

@@ -87,8 +87,9 @@ export type Pace = { key: "reached" | "starting" | "ahead" | "late" | "onTime" |
 const SETTLE = 7, MARGIN = 10;
 
 /** Where the goal stands against its calendar, in days: ahead above zero, late below. */
-export function pace(goal: Goal, today: string): Pace {
-  const share = progress(goal);
+export const pace = (goal: Goal, today: string): Pace => paceAt(goal, progress(goal), today);
+/** The same with a share of its own: how the goal stood the day it reached a camp. */
+export function paceAt(goal: Goal, share: number, today: string): Pace {
   if (share >= 1) return { key: "reached", days: 0 };
   const left = daysBetween(today, goal.dueOn);
   if (left < 0) return { key: "overdue", days: left };

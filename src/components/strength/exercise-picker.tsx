@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useT } from "@/components/language-provider";
+import { findExercises } from "@/lib/exercises/picking";
 import { MUSCLE_GROUPS, exerciseKey, muscleColor, muscleGroupI18nPath } from "@/lib/strength";
 import type { CatalogItem } from "@/components/strength/types";
 import { ExerciseGuideButton } from "@/components/sport/exercises/exercise-guide-button";
@@ -28,10 +29,8 @@ export function ExercisePicker({
   const [query, setQuery] = useState("");
   const [muscle, setMuscle] = useState(defaultMuscle);
 
-  const q = query.trim().toLowerCase();
-  const matches = q
-    ? catalog.filter((c) => c.name.toLowerCase().includes(q) && !excludedKeys.includes(exerciseKey(c.name))).slice(0, 6)
-    : [];
+  const q = query.trim();
+  const matches = findExercises(catalog, query, excludedKeys);
   const exact = catalog.some((c) => exerciseKey(c.name) === exerciseKey(query));
 
   function pick(name: string, m: string) {
@@ -57,8 +56,11 @@ export function ExercisePicker({
                 onClick={() => pick(c.name, c.muscle)}
                 className="flex min-h-11 min-w-0 flex-1 items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-start text-sm transition hover:bg-surface-muted"
               >
-                <span>{c.name}</span>
-                <span className="text-xs" style={{ color: muscleColor(c.muscle) }}>
+                <span className="min-w-0">
+                  {c.alias ?? c.name}
+                  {c.alias && <span className="block text-xs text-foreground-muted" dir="auto">{c.name}</span>}
+                </span>
+                <span className="shrink-0 text-xs" style={{ color: muscleColor(c.muscle) }}>
                   {muscleLabel(c.muscle)}
                 </span>
               </button>

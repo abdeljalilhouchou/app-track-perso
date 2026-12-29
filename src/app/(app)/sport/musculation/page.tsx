@@ -15,7 +15,8 @@ import { computeSportStats } from "@/lib/sport-stats";
 import { computeStrengthData, suggestNextTemplate } from "@/lib/strength-stats";
 import { muscleGroupI18nPath } from "@/lib/strength";
 import { fetchAllRows } from "@/lib/paging";
-import { getDictionary, getT } from "@/lib/i18n/get-dictionary";
+import { getDictionary, getLanguage, getT } from "@/lib/i18n/get-dictionary";
+import { pickableExercises } from "@/lib/exercises/picking";
 import { isValidIsoDate } from "@/lib/actions/validation";
 import Link from "next/link";
 import { SportIcon } from "@/components/sport/ui/sport-icons";
@@ -29,9 +30,10 @@ export default async function SportPage({ searchParams }: { searchParams: Promis
   if (!user) return null;
 
   const today = format(new Date(), "yyyy-MM-dd");
-  const [dict, t, allWorkouts, profileResult, sets, templatesRaw, templateRows, catalogRaw] = await Promise.all([
+  const [dict, t, language, allWorkouts, profileResult, sets, templatesRaw, templateRows, catalogRaw] = await Promise.all([
     getDictionary(),
     getT(),
+    getLanguage(),
     fetchAllRows((from, to) =>
       supabase
         .from("workouts")
@@ -101,7 +103,7 @@ export default async function SportPage({ searchParams }: { searchParams: Promis
       .sort((a, b) => a.position - b.position)
       .map((e) => ({ name: e.exercise_name, muscle: e.muscle_group, sets: e.target_sets, reps: e.target_reps })),
   }));
-  const catalog: CatalogItem[] = (catalogRaw ?? []).map((c) => ({ name: c.name, muscle: c.muscle_group }));
+  const catalog: CatalogItem[] = pickableExercises((catalogRaw ?? []).map((c) => ({ name: c.name, muscle: c.muscle_group })), language);
 
   const weekStart = format(startOfWeek(new Date(), { weekStartsOn: 1 }), "yyyy-MM-dd");
   const doneThisWeek: Record<string, string> = {};

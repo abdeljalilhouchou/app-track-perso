@@ -26,7 +26,8 @@ const budgetMode = process.argv.includes("--budget");
 const notesMode = process.argv.includes("--notes");
 const eveningMode = process.argv.includes("--evening");
 const modulesMode = process.argv.includes("--modules");
-const goalsMode = process.argv.includes("--goals");
+const goalFilmMode = process.argv.includes("--goals-film");
+const goalsMode = process.argv.includes("--goals") || goalFilmMode;
 // The New Year campaign runs on 2 January: the clock of this script, of the app and of the page move together.
 const newYearMode = process.argv.includes("--new-year");
 if (newYearMode) {
@@ -51,7 +52,7 @@ const habitsMode = process.argv.includes("--habits") || daysOffMode || home || r
 // The habits campaign ticks days for real: check-ins and habits are kept on the fixture tables.
 const habitWrites = process.argv.includes("--habits") || toastsMode || daysOffMode;
 const isHabitWrite = (method, resource) => habitWrites && ["POST", "PATCH", "DELETE"].includes(method) && /^\/rest\/v1\/habit(s|_logs)$/.test(resource);
-const isHomeWrite = (method, resource) => ["POST", "PATCH", "DELETE"].includes(method) && ((process.argv.includes("--home") && /^\/rest\/v1\/(habit_logs|mood_entries|water_logs|meal_entries)$/.test(resource)) || (goalsMode && /^\/rest\/v1\/(goals|budget_goals|habit_logs)$/.test(resource)));
+const isHomeWrite = (method, resource) => ["POST", "PATCH", "DELETE"].includes(method) && ((process.argv.includes("--home") && /^\/rest\/v1\/(habit_logs|mood_entries|water_logs|meal_entries)$/.test(resource)) || (goalsMode && /^\/rest\/v1\/(goals|goal_pages|budget_goals|habit_logs)$/.test(resource)));
 const exerciseExperienceV3 = process.argv.includes("--exercise-experience-v3");
 const exerciseMediaV3 = process.argv.includes("--exercise-media-v3") || exerciseExperienceV3;
 const exerciseMediaV2 = process.argv.includes("--exercise-media-v2") || exerciseMediaV3;
@@ -315,7 +316,7 @@ if (eveningMode) {
   const { sealPage } = sourceLoader()("src/lib/evening-crypto.ts");
   tables.evening_entries.forEach((entry, index) => { if (index !== 2) Object.assign(entry, sealPage(entry, uid, entry.entry_date, Buffer.alloc(32, 7))); });
 }
-if (goalsMode) (await import("./goals-fixture.mjs")).addGoals({ tables, uid, created: user.created_at });
+if (goalsMode) (await import("./goals-fixture.mjs")).addGoals({ tables, uid, created: user.created_at, film: goalFilmMode });
 let fixtureState = "normal";
 const mock = http.createServer((request, response) => {
   const url = new URL(request.url, "http://localhost");
@@ -338,6 +339,21 @@ const mock = http.createServer((request, response) => {
   }
   // Profile photos in Storage: a real 1×1 PNG, as Supabase serves an image.
   if (url.pathname.startsWith("/storage/v1/object/public/avatars/")) { response.setHeader("Content-Type", "image/png"); response.end(Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64")); return; }
+  // The private photos of the goals: kept in memory, given back through a signed link.
+  if (goalsMode && url.pathname.startsWith("/storage/v1/object/")) {
+    const place = url.pathname.slice("/storage/v1/object/".length), chunks = [], photos = tables.storedPhotos;
+    request.on("data", (chunk) => chunks.push(chunk));
+    request.on("end", () => {
+      const body = Buffer.concat(chunks), done = (value) => response.end(JSON.stringify(value));
+      if (request.method === "GET" && place.startsWith("sign/goal-photos/")) { const file = photos[place.slice(17)]; response.setHeader("Content-Type", "image/jpeg"); if (!file || url.searchParams.get("token") !== "qa") response.writeHead(400); response.end(file); return; }
+      if (place === "sign/goal-photos") return done(JSON.parse(body).paths.map((name) => ({ path: name, error: photos[name] ? null : "not found", signedURL: photos[name] ? `/object/sign/goal-photos/${name}?token=qa` : null })));
+      if (request.method === "DELETE") { for (const name of JSON.parse(body).prefixes) delete photos[name]; return done([]); }
+      // A form with the file in it, or the file alone.
+      const start = body.indexOf(Buffer.from([0xff, 0xd8, 0xff])), end = body.lastIndexOf(Buffer.from([0xff, 0xd9])) + 2;
+      photos[place.slice("goal-photos/".length)] = body.subarray(start, end); done({ Key: place, Id: "qa" });
+    });
+    return;
+  }
   if (url.pathname === "/cgi/search.pl") { response.end(JSON.stringify({ products: [{ code: "3017620422003", product_name: "Pâte à tartiner QA", brands: "QA Foods", nutriments: { "energy-kcal_100g": 539, proteins_100g: 6.3, carbohydrates_100g: 57.5, fat_100g: 30.9, sugars_100g: 56.3, fiber_100g: 0, sodium_100g: 0.04 } }] })); return; }
   if (url.pathname.startsWith("/api/v2/product/")) { const known = url.pathname.includes("3017620422003"); response.end(JSON.stringify(known ? { status: 1, product: { code: "3017620422003", product_name: "Pâte à tartiner QA", brands: "QA Foods", serving_quantity: 15, nutriments: { "energy-kcal_100g": 539, proteins_100g: 6.3, carbohydrates_100g: 57.5, fat_100g: 30.9, sugars_100g: 56.3, fiber_100g: 0, sodium_100g: 0.04 } } } : { status: 0 })); return; }
   // The reset-email request succeeds so the confirmation screen can be checked; nothing is stored.
@@ -433,6 +449,7 @@ const mock = http.createServer((request, response) => {
   if (request.method !== "GET" && request.method !== "HEAD") { response.writeHead(405); response.end("{}"); return; }
   const table = url.pathname.split("/")[3];
   if (fixtureState === "failure" && table === "workouts") { response.writeHead(503); response.end(JSON.stringify({ message: "QA_LOCAL_READ_FAILURE" })); return; }
+  if (tables[table] === "missing") { response.writeHead(404); response.end(JSON.stringify({ code: "PGRST205", message: `Could not find the table 'public.${table}' in the schema cache` })); return; }
   let rows = tables[table] || [];
   if (fixtureState === "empty" && table !== "profiles") rows = [];
   if (fixtureState === "no-sets" && table === "workout_sets") rows = [];
@@ -457,7 +474,7 @@ const output = path.resolve(".next/qa");
 const designSystem = process.argv.includes("--design-system");
 await mkdir(output, { recursive: true });
 const browserProfile = await mkdtemp(path.join(output, "edge-"));
-const env = { ...process.env, NOTES_ENCRYPTION_KEY: notesMode || eveningMode ? Buffer.alloc(32, 7).toString("base64") : "", NEXT_PUBLIC_SUPABASE_URL: `http://127.0.0.1:${mockPort}`, NEXT_PUBLIC_SUPABASE_ANON_KEY: "local-fixture-key", CALISTHENICS_SCHEMA_READY: sportModules ? "true" : "false", RUNNING_SCHEMA_READY: sportModules ? "true" : "false", NEXT_PUBLIC_PERFORMANCE_DEBUG: "true", PERFORMANCE_DEBUG: "true", OPENFOODFACTS_BASE_URL: `http://127.0.0.1:${mockPort}`, ...(analyticsMode ? { NEXT_PUBLIC_POSTHOG_KEY: "phc_qa_fixture", NEXT_PUBLIC_POSTHOG_HOST: `http://127.0.0.1:${mockPort}` } : { NEXT_PUBLIC_POSTHOG_KEY: "" }) };
+const env = { ...process.env, NOTES_ENCRYPTION_KEY: notesMode || eveningMode || goalFilmMode ? Buffer.alloc(32, 7).toString("base64") : "", NEXT_PUBLIC_SUPABASE_URL: `http://127.0.0.1:${mockPort}`, NEXT_PUBLIC_SUPABASE_ANON_KEY: "local-fixture-key", CALISTHENICS_SCHEMA_READY: sportModules ? "true" : "false", RUNNING_SCHEMA_READY: sportModules ? "true" : "false", NEXT_PUBLIC_PERFORMANCE_DEBUG: "true", PERFORMANCE_DEBUG: "true", OPENFOODFACTS_BASE_URL: `http://127.0.0.1:${mockPort}`, ...(analyticsMode ? { NEXT_PUBLIC_POSTHOG_KEY: "phc_qa_fixture", NEXT_PUBLIC_POSTHOG_HOST: `http://127.0.0.1:${mockPort}` } : { NEXT_PUBLIC_POSTHOG_KEY: "" }) };
 if (designSystem) env.SPORT_UI_PREVIEW = "true";
 let appLog = "";
 const log = (data) => { appLog = (appLog + data).slice(-150000); };
@@ -781,7 +798,10 @@ try {
     const { checkNutrition } = await import("./nutrition-browser-checks.mjs");
     await checkNutrition({ send, evaluate, navigatePage, ready, until, pause, results, profile, output, appPort, setFixture: (value) => { fixtureState = value; } });
   }
-  if (goalsMode) {
+  if (goalFilmMode) {
+    const { checkGoalFilm } = await import("./goals-film-browser-checks.mjs");
+    await checkGoalFilm({ send, evaluate, navigatePage, ready, until, pause, results, profile, tables, output, appPort });
+  } else if (goalsMode) {
     const { checkGoals } = await import("./goals-browser-checks.mjs");
     await checkGoals({ send, evaluate, navigatePage, ready, until, pause, results, profile, tables, output, appPort });
   }
@@ -849,7 +869,7 @@ try {
     const { checkExerciseExperience } = await import("./exercise-experience-v3-browser-checks.mjs");
     await checkExerciseExperience({ send, evaluate, navigatePage, ready, until, pause, results, profile, requests, networkRequests, output, appPort });
   }
-  results.writes = requests.filter((request) => !["GET", "HEAD"].includes(request.method) && !isHabitWrite(request.method, request.resource) && !isHomeWrite(request.method, request.resource) && !(analyticsMode && /^\/(e|i|batch|flags|decide|s)(\/|$)/.test(request.resource)) && !(authIntro && ["/auth/v1/logout", "/auth/v1/token", "/auth/v1/recover"].includes(request.resource)) && !((guideMode || budgetMode || modulesMode || newYearMode || daysOffMode) && request.method === "PATCH" && request.resource === "/rest/v1/profiles") && !(budgetMode && ["POST", "PATCH", "DELETE"].includes(request.method) && /^\/rest\/v1\/budget_/.test(request.resource)) && !(notesMode && ["POST", "PATCH", "DELETE"].includes(request.method) && /^\/rest\/v1\/notes(_settings)?$/.test(request.resource)) && !(eveningMode && ["POST", "PATCH"].includes(request.method) && /^\/rest\/v1\/evening_(entries|settings)$/.test(request.resource)));
+  results.writes = requests.filter((request) => !["GET", "HEAD"].includes(request.method) && !isHabitWrite(request.method, request.resource) && !isHomeWrite(request.method, request.resource) && !(goalFilmMode && /^\/storage\/v1\/object\/(sign\/)?goal-photos(\/|$)/.test(request.resource)) && !(analyticsMode && /^\/(e|i|batch|flags|decide|s)(\/|$)/.test(request.resource)) && !(authIntro && ["/auth/v1/logout", "/auth/v1/token", "/auth/v1/recover"].includes(request.resource)) && !((guideMode || budgetMode || modulesMode || newYearMode || daysOffMode) && request.method === "PATCH" && request.resource === "/rest/v1/profiles") && !(budgetMode && ["POST", "PATCH", "DELETE"].includes(request.method) && /^\/rest\/v1\/budget_/.test(request.resource)) && !(notesMode && ["POST", "PATCH", "DELETE"].includes(request.method) && /^\/rest\/v1\/notes(_settings)?$/.test(request.resource)) && !(eveningMode && ["POST", "PATCH"].includes(request.method) && /^\/rest\/v1\/evening_(entries|settings)$/.test(request.resource)));
   assert.deepEqual(results.writes, []);
   if (!sportModules && !reviewMode && !goalsMode) assert.ok(!requests.some((request) => /calisthenics_|running_/.test(request.resource)), "Disabled disciplines queried their schema");
   assert.deepEqual(results.consoleErrors, []);

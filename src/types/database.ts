@@ -551,6 +551,12 @@ export type Database = {
         Update: Partial<Database["public"]["Tables"]["goals"]["Row"]>;
         Relationships: [];
       };
+      goal_pages: {
+        Row: { goal_id: string; user_id: string; camp: string; reached_on: string; note: string; secret: string | null; photo: string | null; created_at: string; updated_at: string };
+        Insert: Partial<Database["public"]["Tables"]["goal_pages"]["Row"]> & { goal_id: string; user_id: string; camp: string; reached_on: string };
+        Update: Partial<Database["public"]["Tables"]["goal_pages"]["Row"]>;
+        Relationships: [];
+      };
       push_subscriptions: {
         Row: { id: string; user_id: string; endpoint: string; p256dh: string; auth: string; created_at: string };
         Insert: Partial<Database["public"]["Tables"]["push_subscriptions"]["Row"]> & { user_id: string; endpoint: string; p256dh: string; auth: string };

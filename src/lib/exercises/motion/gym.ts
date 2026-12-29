@@ -147,7 +147,7 @@ export function createGym(M: GymMaterials) {
     pair((s) => { box([s * .14, height / 2, 0], [.05, height, .07], frame, 0, undefined, column); put(new CylinderGeometry(.009, .009, height - .1, 12), steel, [s * .07, height / 2, .02], column); });
     box([0, height, 0], [.33, .06, .09], frame, 0, undefined, column); box([0, .03, 0], [.44, .06, .42], frame, 0, undefined, column);
     for (let i = 0; i < 9; i++) box([0, .1 + i * .052, .02], [.2, .046, .1], rubber, 0, .004, column);
-    const stack = new Group(); column.add(stack); for (let i = 9; i < 13; i++) box([0, .1 + i * .052, .02], [.2, .046, .1], i === 9 ? "red" : rubber, 0, .004, stack); const wire = put(new CylinderGeometry(.003, .003, 1, 8), "cable", [0, 0, .02], column), lift = (y: number) => { const rise = Math.min(y, height - .9); stack.position.y = rise; wire.scale.y = height - .74 - rise; wire.position.y = (height + .74 + rise) / 2; }; lift(0);
+    const stack = new Group(); column.add(stack); for (let i = 9; i < 13; i++) box([0, .1 + i * .052, .02], [.2, .046, .1], i === 9 ? part("red") : rubber, 0, .004, stack); const wire = put(new CylinderGeometry(.003, .003, 1, 8), "cable", [0, 0, .02], column), lift = (y: number) => { const rise = Math.min(y, height - .9); stack.position.y = rise; wire.scale.y = height - .74 - rise; wire.position.y = (height + .74 + rise) / 2; }; lift(0);
     box([0, pulley, -reach / 2], [.05, .07, reach], frame, 0, undefined, column); put(barrel(.045, .018), steel, [0, pulley, -reach], column);
     column.updateMatrixWorld(true);
     return { from: column.localToWorld(new Vector3(0, pulley, -reach)), lift };

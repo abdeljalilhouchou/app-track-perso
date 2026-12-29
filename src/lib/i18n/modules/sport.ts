@@ -296,10 +296,6 @@ export const sportFr = {
     creating: "Création...",
     programCreatedToast: "Programme créé : 4 séances ajoutées 🏋️",
     orderHint: "L'ordre des séances sert à proposer la suivante. Une séance peut être faite dans n'importe quel ordre.",
-    catalogHint: "Ton catalogue contient {count} {unit}. Importe la liste de base (~70 exercices classés par muscle) pour les retrouver en recherche.",
-    importing: "Import...",
-    importCatalogButton: "📥 Importer le catalogue d'exercices",
-    catalogImportedToast: "Catalogue d'exercices importé 📥",
   },
   todaySession: {
     freeSessionName: "Séance libre",
@@ -660,10 +656,6 @@ export const sportEn = {
     creating: "Creating...",
     programCreatedToast: "Program created: 4 sessions added 🏋️",
     orderHint: "The session order is used to suggest the next one. A session can be done in any order.",
-    catalogHint: "Your catalog has {count} {unit}. Import the base list (~70 exercises sorted by muscle) to find them in search.",
-    importing: "Importing...",
-    importCatalogButton: "📥 Import exercise catalog",
-    catalogImportedToast: "Exercise catalog imported 📥",
   },
   todaySession: {
     freeSessionName: "Free session",
@@ -1024,10 +1016,6 @@ export const sportAr = {
     creating: "جارٍ الإنشاء...",
     programCreatedToast: "تم إنشاء البرنامج: تمت إضافة 4 حصص 🏋️",
     orderHint: "يُستخدم ترتيب الحصص لاقتراح الحصة التالية. يمكن أداء أي حصة بأي ترتيب.",
-    catalogHint: "يحتوي فهرسك على {count} {unit}. استورد القائمة الأساسية (~70 تمرينًا مصنّفة حسب العضلة) لإيجادها في البحث.",
-    importing: "جارٍ الاستيراد...",
-    importCatalogButton: "📥 استيراد فهرس التمارين",
-    catalogImportedToast: "تم استيراد فهرس التمارين 📥",
   },
   todaySession: {
     freeSessionName: "حصة حرة",

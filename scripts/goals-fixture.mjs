@@ -2,7 +2,8 @@
 const day = (offset) => { const date = new Date(); date.setDate(date.getDate() - offset); return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`; };
 export const GOAL_ID = (n) => `90a10000-0000-4000-8000-00000000000${n}`;
 
-export function addGoals({ tables, uid, created }) {
+/** `film`: also a goal three camps up, with a logbook begun (used by --goals-film). */
+export function addGoals({ tables, uid, created, film = false }) {
   const own = { user_id: uid, created_at: created, updated_at: created };
   tables.budget_settings = [{ user_id: uid, enabled: true, currency: "EUR", rates: {}, updated_at: created }];
   tables.budget_accounts = [{ ...own, id: "abcdef00-0000-4000-8000-000000000000", name: "Épargne", kind: "savings", currency: "EUR", opening_balance: 1240, last4: null, style: "emerald", position: 0, archived: false }];
@@ -25,4 +26,9 @@ export function addGoals({ tables, uid, created }) {
     goal(5, 1, "violet", "books", "Lire 12 livres", "Lâcher le téléphone le soir.", "count", { unit: "livres", target: 12, current_value: 2, status: "paused" }),
     goal(6, 1, "amber", "barbell", "Faire 10 tractions", "", "count", { unit: "tractions", target: 10, current_value: 10, status: "reached", reached_on: day(29) }),
   ];
+  tables.goal_pages = []; tables.storedPhotos = {};
+  if (!film) return;
+  tables.goals.push(goal(7, 4, "green", "books", "Lire 12 livres", "Lâcher le téléphone le soir.", "count", { unit: "livres", target: 12, current_value: 10, started_on: day(230), due_on: day(-120) }));
+  const page = (n, camp, on, note = "") => ({ user_id: uid, goal_id: GOAL_ID(n), camp, reached_on: day(on), note, secret: null, photo: null, created_at: created, updated_at: created });
+  tables.goal_pages = [page(7, "3", 170, "Premier camp. Le téléphone dort dans la cuisine."), page(7, "6", 96), page(3, "n0", 90), page(3, "n1", 60), page(3, "n2", 30, "Il pleuvait, j’ai calé deux fois."), page(3, "n3", 8)];
 }

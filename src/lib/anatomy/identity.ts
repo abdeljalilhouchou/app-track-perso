@@ -14,7 +14,7 @@ export const ANATOMY_UNSUPPORTED_KEYS = ["strength-pull-over-haltere"] as const;
 const entries = baseCatalog("fr").filter((item) => !ANATOMY_UNSUPPORTED_KEYS.some((key) => key === item.key));
 export const ANATOMY_CATALOG_KEYS = [...entries.map((item) => item.key), "bodyweight-squat"];
 const supported = new Set(ANATOMY_CATALOG_KEYS);
-export const ANATOMY_PARTIAL_KEYS = ["strength-rowing-machine", "strength-arnold-press", "strength-marche-du-fermier"] as const;
+export const ANATOMY_PARTIAL_KEYS = ["strength-rowing-machine", "strength-arnold-press", "strength-marche-du-fermier", "strength-marche-valise"] as const;
 const normalize = (value: string) => value.normalize("NFC").trim().toLowerCase().replace(/\s+/g, " ");
 const aliases = new Map<string, string | null>();
 for (const entry of entries) for (const muscle of entry.primary) for (const alias of entry.searchNames) {

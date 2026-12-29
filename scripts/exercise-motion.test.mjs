@@ -52,7 +52,8 @@ test("the rhythm of a repetition is smooth, closed, and every phase has its word
     assert.ok(end >= 2 && end <= 6, key);
     const [first, last] = [rhythmAt(rhythm, 0), rhythmAt(rhythm, end)];
     assert.ok(Math.abs(first[1] - last[1]) < .01, `${key}: the effort jumps when the loop starts again`);
-    if (!key.includes("marche-du-fermier")) assert.ok(Math.abs(first[0] - last[0]) < .01, `${key}: the body jumps when the loop starts again`);
+    // The body is back where it began: at the same point of the movement, or, for a walk, one full stride later.
+    if (Math.abs(first[0] - last[0]) >= .01) { const [a, b] = [first[0], last[0]].map((p) => { const J = createRig().solve(MOVES[key].pose(p)); return ["P", "gL", "gR", "kL", "kR", "aL", "aR"].map((name) => J[name].clone()); }); a.forEach((v, i) => assert.ok(v.distanceTo(b[i]) < .02, `${key}: the body jumps when the loop starts again`)); }
     for (let time = 0; time <= end; time += .05) for (const value of rhythmAt(rhythm, time)) assert.ok(value >= 0 && value <= 1, key);
     assert.equal(rhythm.phases[0][2], 0); assert.ok(rhythm.phases.every(([, , from], i) => !i || (from > rhythm.phases[i - 1][2] && from < end)), key);
     assert.ok(mainMuscles({ rhythm, work }).length >= 1 && Math.max(...Object.values(work)) === 1, `${key}: a main muscle`);

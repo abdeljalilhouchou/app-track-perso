@@ -18,16 +18,16 @@ const DUOTONE = list(`
   shower
   address-book archive arrow-counter-clockwise arrows-clockwise bank barbell barcode bed bell bicycle book-open-text
   bookmark-simple books bowl-food brain briefcase broom bus calendar-check calendar-dots camera car chart-bar chart-line-up
-  chat-circle check-circle check-square cigarette-slash clipboard-text clock clock-counter-clockwise cloud-sun coffee
+  chat-circle check-circle check-square cigarette-slash clipboard-text clock clock-counter-clockwise cloud cloud-moon cloud-snow cloud-sun coffee
   confetti cookie cooking-pot credit-card device-mobile-slash diamond dog dots-three-circle download-simple drop egg envelope-open
-  export eye eye-slash file-text film-slate flame flower-lotus fork-knife game-controller gear-six gift globe-hemisphere-west
+  export eye eye-slash file-text film-slate flag flame flower-lotus fork-knife game-controller gear-six gift globe-hemisphere-west
   grains graduation-cap guitar hand-coins hand-waving handbag headphones heart heartbeat house house-line image info ladder laptop
   lightbulb lightning link list-checks lock-key lock-simple lock-simple-open map-trifold medal money monitor moon moon-stars
   mountains note-pencil notebook orange package palette paper-plane-tilt pause pencil-line pencil-simple person person-arms-spread
-  person-simple-run person-simple-walk pill pizza plant play plus-circle prohibit pulse push-pin puzzle-piece receipt repeat
+  person-simple-hike person-simple-run person-simple-walk pill pizza plant play plus-circle prohibit pulse push-pin puzzle-piece receipt repeat
   road-horizon scales seal-check shield-check shooting-star shopping-bag shopping-cart sign-out sketch-logo smiley smiley-meh
   smiley-nervous smiley-sad smiley-sticker sneaker-move sparkle speaker-high squares-four stack star sun sun-horizon t-shirt
-  tag target ticket timer trash tree trophy user-circle users users-three wallet warning warning-circle warning-octagon wifi-slash
+  tag target tent ticket timer trash tree trophy user-circle users users-three wallet warning warning-circle warning-octagon wifi-slash
 `);
 
 /** One thick line: arrows and signs, read at a very small size. */

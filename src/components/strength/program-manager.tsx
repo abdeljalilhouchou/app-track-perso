@@ -10,13 +10,12 @@ import {
   deleteTemplate,
   moveTemplate,
   saveTemplate,
-  seedDefaultExercises,
 } from "@/lib/actions/strength";
 import { MUSCLE_GROUPS, exerciseKey, muscleColor, muscleGroupI18nPath } from "@/lib/strength";
 import { ExercisePicker } from "@/components/strength/exercise-picker";
 import type { CatalogItem, TemplateView } from "@/components/strength/types";
 import { programBalance } from "@/lib/strength-focus";
-import { EmojiText, Icon } from "@/components/ui/icon";
+import { Icon } from "@/components/ui/icon";
 
 type Row = { name: string; muscle: string; sets: number; reps: number };
 
@@ -392,22 +391,6 @@ export function ProgramManager({ templates, catalog, suggestedId = null }: { tem
             ))}
           </div>
         </section>
-      )}
-
-      {catalog.length < 20 && (
-        <div className="rounded-3xl border border-dashed border-border p-4">
-          <p className="mb-2 text-sm text-foreground-muted">
-            {t("sport.programManager.catalogHint", { count: catalog.length, unit: t(catalog.length > 1 ? "sport.common.exerciseOther" : "sport.common.exerciseOne") })}
-          </p>
-          <button
-            type="button"
-            disabled={pending}
-            onClick={() => startTransition(async () => void (await run(() => seedDefaultExercises(), { success: t("sport.programManager.catalogImportedToast") })))}
-            className="min-h-11 rounded-xl border border-border px-3.5 text-sm font-semibold transition hover:bg-surface-muted disabled:opacity-60"
-          >
-            {pending ? t("sport.programManager.importing") : <EmojiText plain>{t("sport.programManager.importCatalogButton")}</EmojiText>}
-          </button>
-        </div>
       )}
     </div>
   );

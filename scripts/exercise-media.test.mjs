@@ -60,10 +60,10 @@ test("stable variants and personal rows never acquire a similar movement's photo
   assert.equal(exerciseThumbnail({ name: "Curl incliné maison", muscle: "Biceps" }, "fr"), undefined);
 });
 
-test("70 vs 80 is explained by actual composition, never a hard-coded displayed count", () => {
+test("the number of exercises is explained by actual composition, never a hard-coded displayed count", () => {
   const builtin = [...baseCatalog("fr"), { key: "bodyweight-squat", discipline: "musculation", origin: "builtin" }];
   const ten = Array.from({ length: 10 }, (_, i) => ({ key: `personal-${i}`, discipline: "musculation", origin: "personal" }));
-  assert.deepEqual(exerciseCatalogComposition([...builtin, ...ten]), { total: 80, builtin: 70, personal: 10, calisthenics: 0, photos: 0, strength: 80 });
+  assert.deepEqual(exerciseCatalogComposition([...builtin, ...ten]), { total: 207, builtin: 197, personal: 10, calisthenics: 0, photos: 0, strength: 207 });
   const cal = ten.map((item) => ({ ...item, discipline: "calisthenics", origin: "calisthenics" }));
-  assert.deepEqual(exerciseCatalogComposition([...builtin, ...cal]), { total: 80, builtin: 70, personal: 0, calisthenics: 10, photos: 0, strength: 70 });
+  assert.deepEqual(exerciseCatalogComposition([...builtin, ...cal]), { total: 207, builtin: 197, personal: 0, calisthenics: 10, photos: 0, strength: 197 });
 });
