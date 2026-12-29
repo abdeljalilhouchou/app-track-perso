@@ -8,7 +8,7 @@ import { useActionToast } from "@/components/toast/use-action-toast";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Icon } from "@/components/ui/icon";
 import { mergeExercises } from "@/lib/actions/strength";
-import { demonstrationFor } from "@/lib/exercises/motion/catalog";
+import { libraryDemonstration } from "@/lib/exercises/motion/catalog";
 import { mergeTargets, twinOf } from "@/lib/exercises/twins";
 import type { LibraryExercise } from "@/lib/exercises/types";
 import { Exercise3DStill } from "./exercise-3d-still";
@@ -34,7 +34,7 @@ function useMerge(onDone?: () => void) {
 }
 
 function Thumb({ item }: { item: LibraryExercise }) {
-  return <span className="grid h-12 w-12 shrink-0 place-items-center overflow-hidden rounded-xl bg-surface-muted text-foreground-muted">{item.origin === "builtin" && demonstrationFor(item.key) ? <Exercise3DStill exerciseKey={item.key} alt="" /> : <Icon name="barbell" size={20} />}</span>;
+  return <span className="grid h-12 w-12 shrink-0 place-items-center overflow-hidden rounded-xl bg-surface-muted text-foreground-muted">{libraryDemonstration(item) ? <Exercise3DStill exerciseKey={libraryDemonstration(item)!} alt="" /> : <Icon name="barbell" size={20} />}</span>;
 }
 
 /** The person's exercises that the app now has too: merged in one tap, or kept apart for good. */

@@ -1,5 +1,5 @@
 /**
- * The 3D demonstrations of the built-in strength exercises (keys from builtinKey): which muscles
+ * The 3D demonstrations of the built-in exercises (keys from builtinKey, or "calisthenics-" + the key): which muscles
  * work and how hard, and the rhythm of a repetition. Light on purpose: lists and thumbnails read
  * it. The positions live in moves.ts, loaded with the 3D only.
  */
@@ -250,6 +250,37 @@ const DEMONSTRATIONS: Record<string, Demonstration> = {
   "strength-marche-valise": show({ forearms: 1, obliques: .9, traps: .6, abs: .45 }, walking),
 };
 
+/** From the easy version of a skill to the full one, held, and back. */
+const progress = effortFirst("extend", "hold", "return");
+const slowDown: Rhythm = { keys: [[0, 0, .8], [.4, 0, .9], [4.2, 1, 1], [4.5, 1, .35], [5.5, 0, .5], [5.8, 0, .8]], phases: [["lower", "out", 0], ["step", "in", 4.5]] };
+const CALISTHENICS: Record<string, Demonstration> = {
+  "wall-push-up": show({ pecs: 1, triceps: .6, deltFront: .5 }, press),
+  "pseudo-planche-push-up": show({ deltFront: 1, pecs: .85, triceps: .75, abs: .5 }, press),
+  "archer-push-up": show({ pecs: 1, triceps: .85, deltFront: .7, abs: .5 }, press),
+  "scapular-pull-up": show({ traps: 1, lats: .7, forearms: .5 }, climbUp),
+  "assisted-pull-up": show({ lats: 1, biceps: .7, forearms: .5, traps: .45 }, climbUp),
+  "negative-pull-up": show({ lats: 1, biceps: .8, forearms: .6, traps: .5 }, slowDown),
+  "archer-pull-up": show({ lats: 1, biceps: .9, forearms: .7, traps: .55 }, climbUp),
+  "l-sit-pull-up": show({ lats: 1, biceps: .75, abs: .7, quads: .45, forearms: .55 }, climbUp),
+  "muscle-up-progression": show({ lats: 1, triceps: .75, biceps: .7, pecs: .6, forearms: .6 }, { keys: [[0, 0, .4], [.4, 0, .6], [1.3, .42, 1], [1.8, .6, 1], [2.7, 1, .8], [3.2, 1, .5], [4.9, 0, .5], [5.3, 0, .4]], phases: [["pull", "out", 0], ["push", "out", 1.8], ["lower", "in", 3.2]] }),
+  "calf-raise": show({ calves: 1 }, raise),
+  "assisted-pistol-squat": show({ quads: 1, glutes: .85, adductors: .4, hamstrings: .4 }, squat),
+  "side-plank": show({ obliques: 1, abs: .65, glutes: .5, delts: .45 }, still),
+  "dragon-flag": show({ abs: 1, obliques: .7, lats: .55, glutes: .4 }, lowerFirst("lower", "hold", "raise")),
+  "wall-handstand-hold": show({ deltFront: 1, delts: .85, traps: .75, triceps: .6 }, still),
+  "freestanding-handstand": show({ deltFront: 1, delts: .85, traps: .75, forearms: .6, triceps: .55 }, still),
+  "tuck-l-sit": show({ abs: 1, triceps: .6, quads: .4, obliques: .4 }, still),
+  "tuck-front-lever": show({ lats: 1, abs: .75, deltRear: .6, traps: .5 }, still),
+  "front-lever-progression": show({ lats: 1, abs: .85, deltRear: .65, traps: .5, glutes: .4 }, progress),
+  "back-lever-progression": show({ lats: 1, deltFront: .7, lowerBack: .7, biceps: .6, glutes: .5 }, progress),
+  "tuck-planche": show({ deltFront: 1, pecs: .65, triceps: .6, abs: .7 }, still),
+  "planche-progression": show({ deltFront: 1, pecs: .7, triceps: .6, abs: .7, glutes: .5 }, progress),
+  "wrist-mobility": show({ forearms: 1 }, effortFirst("stretch", "hold", "return")),
+  "shoulder-mobility": show({ delts: 1, deltFront: .6, pecs: .5, traps: .5 }, effortFirst("raise", "stretch", "return")),
+  "hip-mobility": show({ quads: 1, glutes: .6, adductors: .4 }, effortFirst("stretch", "hold", "return")),
+};
+Object.assign(DEMONSTRATIONS, { "bodyweight-squat": show({ quads: 1, glutes: .85, adductors: .5, hamstrings: .35 }, squat) }, Object.fromEntries(Object.entries(CALISTHENICS).map(([key, value]) => ["calisthenics-" + key, value])));
+
 export const DEMONSTRATED = Object.keys(DEMONSTRATIONS);
 export function demonstrationFor(key: string): Demonstration | null {
   return Object.hasOwn(DEMONSTRATIONS, key) ? DEMONSTRATIONS[key] : null;
@@ -266,4 +297,6 @@ export const duration = (rhythm: Rhythm) => rhythm.keys[rhythm.keys.length - 1][
 
 /** The picture of the demonstration, drawn once by scripts/render-exercise-3d.mjs. */
 const PICTURES = 1; // raise it when the pictures are drawn again, phones keep them
+/** The demonstration of a library entry: its own, or the one of the calisthenics exercise. */
+export const libraryDemonstration = (item: { key: string; origin: string; demo?: string }) => { const key = item.demo ?? (item.origin === "builtin" ? item.key : null); return key && demonstrationFor(key) ? key : null; };
 export const demonstrationPicture = (key: string, small = false) => `/images/exercises/3d/${key}${small ? "-s" : ""}.webp?v=${PICTURES}`;

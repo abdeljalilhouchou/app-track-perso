@@ -9,7 +9,7 @@ export type ExerciseFilters = { search: string; discipline: string; muscle: stri
 export function filterExercises(exercises: LibraryExercise[], filters: ExerciseFilters, language: Language) {
   const { search, discipline, muscle, equipment, level, sort } = filters;
   const query = searchText(search);
-  return exercises.filter((item) => (discipline === "all" || item.discipline === discipline)
+  return exercises.filter((item) => (discipline === "all" || item.discipline === discipline || (discipline === "calisthenics" && !!item.calisthenicsId))
     && (!query || searchText([item.name, ...item.searchNames].join(" ")).includes(query))
     && (muscle === "all" || [...item.primary, ...item.secondary].includes(muscle))
     && (equipment === "all" || (equipment === "unknown" ? !item.equipment.length : item.equipment.includes(equipment as LibraryExercise["equipment"][number])))

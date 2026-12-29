@@ -1,7 +1,8 @@
 import { addDays, differenceInCalendarDays, format, getDaysInMonth, parseISO, startOfWeek, subWeeks } from "date-fns";
 import { exerciseKey } from "@/lib/strength";
 import { nextTarget } from "@/lib/strength-focus";
-import type { Workout } from "@/types/database";
+import { asCaliSets, asStrengthSets } from "@/lib/exercises/shared";
+import type { CalisthenicsExercise, Workout } from "@/types/database";
 
 /**
  * Everything the Sport hub shows, computed from what the user really logged: the week
@@ -15,7 +16,7 @@ export type OverviewSet = { workout_id: string; exercise_name: string; muscle_gr
 export type OverviewTemplate = { id: string; name: string; muscle_groups: string[] };
 export type OverviewTemplateExercise = { template_id: string; exercise_name: string; target_sets: number; target_reps: number; position: number };
 export type OverviewRun = { workout_id: string; distance_km: number; duration_seconds: number };
-export type OverviewCaliSet = { workout_id: string; exercise_id: string | null; exercise_name: string; reps: number | null; hold_seconds: number | null };
+export type OverviewCaliSet = { workout_id: string; exercise_id: string | null; exercise_name: string; reps: number | null; hold_seconds: number | null; assistance_kg?: number | null; added_weight_kg?: number | null };
 
 export type OverviewInput = {
   workouts: Workout[];
@@ -25,6 +26,8 @@ export type OverviewInput = {
   templateExercises: OverviewTemplateExercise[];
   runs: OverviewRun[];
   caliSets: OverviewCaliSet[];
+  /** Exercises that exist in both Strength and Calisthenics: one history, read together. */
+  sharedExercises?: Pick<CalisthenicsExercise, "id" | "exercise_key" | "user_id" | "category" | "measurement_type">[];
   weeklyGoal: number;
 };
 
@@ -71,6 +74,10 @@ export function buildSportOverview(input: OverviewInput, now = new Date()) {
 
   const minutes = (test: (date: string) => boolean) => past.filter((workout) => test(workout.workout_date)).reduce((sum, workout) => sum + workout.duration_minutes, 0);
   const strengthSets = input.sets.filter((set) => discipline.get(set.workout_id) === "strength");
+  const sharedExercises = input.sharedExercises ?? [];
+  const caliAsStrength = asStrengthSets(input.caliSets.filter((set) => dateOf.has(set.workout_id)).map((set) => ({ ...set, assistance_kg: set.assistance_kg ?? null, added_weight_kg: set.added_weight_kg ?? null })), sharedExercises);
+  const strengthAsCali = asCaliSets(strengthSets.map((set) => ({ ...set, exercise_position: 0, set_number: 1 })), sharedExercises);
+  const oldestFirst = (a: { workout_id: string }, b: { workout_id: string }) => dateOf.get(a.workout_id)!.localeCompare(dateOf.get(b.workout_id)!);
   const volume = (test: (date: string) => boolean) => {
     const rows = strengthSets.filter((set) => test(dateOf.get(set.workout_id)!));
     return rows.length ? rows.reduce((sum, set) => sum + set.reps * Number(set.weight_kg), 0) : null;
@@ -109,7 +116,7 @@ export function buildSportOverview(input: OverviewInput, now = new Date()) {
     const exercises = input.templateExercises.filter((exercise) => exercise.template_id === input.nextTemplate!.id).sort((a, b) => a.position - b.position);
     // The sets of the latest session that included each exercise.
     const lastSets = new Map<string, { date: string; sets: { reps: number; weight: number }[] }>();
-    for (const set of strengthSets) {
+    for (const set of [...strengthSets, ...caliAsStrength]) {
       const name = exerciseKey(set.exercise_name);
       const date = dateOf.get(set.workout_id)!;
       const current = lastSets.get(name);
@@ -134,11 +141,14 @@ export function buildSportOverview(input: OverviewInput, now = new Date()) {
   }
 
   const records: HubRecord[] = [];
+  // A shared exercise has one best, wherever it was done, shown by the modules it is practised in.
+  const practised = new Set(strengthSets.map((set) => exerciseKey(set.exercise_name)));
   const strengthBest = new Map<string, { name: string; weightKg: number; date: string }>();
-  for (const set of [...strengthSets].sort((a, b) => dateOf.get(a.workout_id)!.localeCompare(dateOf.get(b.workout_id)!))) {
+  for (const set of [...strengthSets, ...caliAsStrength].sort(oldestFirst)) {
     const weight = Number(set.weight_kg);
     if (!(weight > 0) || set.reps <= 0) continue;
     const name = exerciseKey(set.exercise_name);
+    if (!practised.has(name)) continue;
     const best = strengthBest.get(name);
     if (!best || weight > best.weightKg) strengthBest.set(name, { name: set.exercise_name, weightKg: weight, date: dateOf.get(set.workout_id)! });
   }
@@ -150,7 +160,8 @@ export function buildSportOverview(input: OverviewInput, now = new Date()) {
     .sort((a, b) => a.paceSeconds - b.paceSeconds || a.date.localeCompare(b.date))[0];
   if (bestRun) records.push({ discipline: "running", ...bestRun });
   const caliBest = new Map<string, { name: string; kind: "reps" | "hold"; value: number; date: string }>();
-  for (const set of [...input.caliSets].filter((row) => dateOf.has(row.workout_id)).sort((a, b) => dateOf.get(a.workout_id)!.localeCompare(dateOf.get(b.workout_id)!))) {
+  const caliPractised = new Set(input.caliSets.map((set) => set.exercise_id));
+  for (const set of [...input.caliSets.filter((row) => dateOf.has(row.workout_id)), ...strengthAsCali.filter((set) => caliPractised.has(set.exercise_id))].sort(oldestFirst)) {
     for (const [kind, value] of [["reps", set.reps], ["hold", set.hold_seconds]] as const) {
       if (value === null || value <= 0) continue;
       const id = `${set.exercise_id ?? exerciseKey(set.exercise_name)}:${kind}`;

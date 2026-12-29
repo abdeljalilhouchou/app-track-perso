@@ -143,10 +143,12 @@ test("V3 server details preserve existing guides and supply complete localized t
 test("approved Calisthenics branch resolves original IDs and global keys without enabling the real gate", async () => {
   const { data, calls } = reader({ ready: true });
   const catalog = await data.loadExerciseCatalog();
-  const cal = catalog.exercises.find((item) => item.databaseId === "global");
-  assert.equal(cal.guideId, "push-up");
-  assert.equal(cal.level, "beginner", "Existing Calisthenics difficulty must retain the stored value");
-  assert.equal(data.resolveExercise(catalog.exercises, { discipline: "calisthenics", exerciseId: "global" }).databaseId, "global");
+  const cal = data.resolveExercise(catalog.exercises, { discipline: "calisthenics", exerciseId: "global" });
+  assert.equal(cal.key, "strength-pompes", "an exercise of both modules is listed once, with its strength page");
+  assert.equal(cal.guideId, "push-up"); assert.equal(cal.calisthenicsId, "global");
+  assert.equal(catalog.exercises.length, 197); assert.ok(!catalog.exercises.some((item) => item.key === "calisthenics-global"));
+  assert.equal(data.resolveExercise(catalog.exercises, { key: "calisthenics-global" }), cal, "older links still open it");
+  assert.ok(filterExercises(catalog.exercises, { ...defaults, discipline: "calisthenics" }, "fr").includes(cal));
   assert.ok(calls.some((entry) => entry[0] === "calisthenics_exercises" && entry[1] === "or" && entry[2] === "user_id.is.null,user_id.eq.owner"));
 });
 

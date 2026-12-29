@@ -158,6 +158,7 @@ export async function checkSportModules({ send, evaluate, navigatePage, ready, u
   if (await evaluate("!!document.querySelector('[data-focus-manual]')")) await evaluate("document.querySelector('[data-focus-manual]').click()");
   await until(() => evaluate("!!document.querySelector('[data-focus-validate]')"), "a set to validate");
   await evaluate("document.querySelector('[data-focus-stepper] button').click()");
+  await until(() => evaluate("(() => { const i = document.querySelector('[data-focus-still] img'); return !!i && i.complete && i.naturalWidth > 0; })()"), "picture of the exercise under way");
   await noOverflow("calisthenics focus");
   await shot("calisthenics-focus-fr-dark-375");
   await evaluate("document.querySelector('[data-focus-validate]').click()");
@@ -177,6 +178,7 @@ export async function checkSportModules({ send, evaluate, navigatePage, ready, u
   await until(() => evaluate("!!document.querySelector('[data-focus-card]')"), "back to the session");
   await evaluate("document.querySelector('[data-cali-exercises-link]').click()");
   await until(() => evaluate("document.querySelectorAll('[data-cali-exercise] .cali-lib-add').length >= 2"), "each exercise can be added");
+  await until(() => evaluate("(() => { const all = [...document.querySelectorAll('[data-cali-exercise] [data-exercise-3d-still]')]; return all.length >= 4 && all.slice(0, 2).every((i) => i.complete && i.naturalWidth > 0); })()"), "each exercise has its 3D picture");
   await noOverflow("calisthenics exercises");
   await shot("calisthenics-exercises-fr-dark-375");
   await evaluate("document.querySelector('[data-cali-tab=program]').click()");
@@ -244,6 +246,17 @@ export async function checkSportModules({ send, evaluate, navigatePage, ready, u
   await until(() => evaluate("!!document.querySelector('[data-cali-history-detail]') && !!document.querySelector('[data-cali-redo]')"), "history detail");
   await noOverflow("calisthenics history");
   await shot("calisthenics-history-fr-dark-375");
+  // Push-ups done in both modules: one page, one history, and the same best seen from Calisthenics.
+  const model = tables.workout_sets[0], added = { ...model, id: "34343434-3333-4333-8333-333333333333", exercise_name: "Pompes", muscle_group: "Pectoraux", reps: 41, weight_kg: 0 };
+  tables.workout_sets.push(added);
+  await go("/sport/exercises/calisthenics-bbbbbbb0-0000-4000-8000-000000000000");
+  const together = "[...document.querySelectorAll('section')].filter((s) => /\\b41\\b/.test(s.innerText) && /en musculation : 1, en calisthenics : 3/.test(s.innerText)).at(-1)";
+  await until(() => evaluate(`!!${together}`), "one history for both modules");
+  await evaluate(`${together}.scrollIntoView({ block: 'center' })`);
+  await noOverflow("shared exercise"); await shot("shared-exercise-fr-dark-375");
+  await go("/sport/calisthenics"); await evaluate("document.querySelector('[data-cali-exercises-link]').click()");
+  await until(() => evaluate("document.querySelector('[data-cali-exercise=push-up]')?.innerText.includes('41')"), "the best set of Strength is the record here too");
+  tables.workout_sets.splice(tables.workout_sets.indexOf(added), 1);
   // Leave no draft behind for the next checks.
   await evaluate("localStorage.removeItem('track-perso:calisthenics-session-v1')");
 

@@ -50,6 +50,8 @@ export type Pose = {
   /** Leans: 0 upright, 90 face down, −90 on the back. */
   pelvis: number; chest: number; head: number;
   twist?: number;
+  /** The whole body turned around its length: −90 lying on the left side. */
+  side?: number;
   arm: Arm; armR?: Arm; leg: Leg; legR?: Leg;
 };
 type Side = "L" | "R";
@@ -117,7 +119,7 @@ export function createRig() {
 
   function solve(P: Pose): Joints {
     const J = { hand: {}, turn: {}, miss: 0, wrist: 0 } as unknown as Joints;
-    const pelvis = about(X, P.pelvis), chest = about(X, P.chest).multiply(about(Y, P.twist ?? 0)), head = about(X, P.head).multiply(about(Y, P.twist ?? 0));
+    const side = P.side ?? 0, turned = about(Y, side + (P.twist ?? 0)), pelvis = about(X, P.pelvis).multiply(about(Y, side)), chest = about(X, P.chest).multiply(turned), head = about(X, P.head).multiply(turned);
     const hips = new Vector3(0, rest.L.hip.y, rest.L.hip.z);
     set("pelvis", pelvis, hips, vec(P.at));
     ["pelvis", "sp1", "sp2", "sp3", "chest"].forEach((bone, i, all) => { if (!i) return; const p = new Vector3(0, SPINE[i - 1] + .035, -.045); set(bone, pelvis.clone().slerp(chest, i / 4), p, move(all[i - 1], p)); });

@@ -16,6 +16,7 @@ import { computeStrengthData, suggestNextTemplate } from "@/lib/strength-stats";
 import { muscleGroupI18nPath } from "@/lib/strength";
 import { fetchAllRows } from "@/lib/paging";
 import { getDictionary, getLanguage, getT } from "@/lib/i18n/get-dictionary";
+import { loadSharedStrengthSets } from "@/lib/exercises/shared-data";
 import { pickableExercises } from "@/lib/exercises/picking";
 import { isValidIsoDate } from "@/lib/actions/validation";
 import Link from "next/link";
@@ -30,7 +31,7 @@ export default async function SportPage({ searchParams }: { searchParams: Promis
   if (!user) return null;
 
   const today = format(new Date(), "yyyy-MM-dd");
-  const [dict, t, language, allWorkouts, profileResult, sets, templatesRaw, templateRows, catalogRaw] = await Promise.all([
+  const [dict, t, language, allWorkouts, profileResult, sets, templatesRaw, templateRows, catalogRaw, sharedSets] = await Promise.all([
     getDictionary(),
     getT(),
     getLanguage(),
@@ -83,6 +84,7 @@ export default async function SportPage({ searchParams }: { searchParams: Promis
         .order("id", { ascending: true })
         .range(from, to)
     ),
+    loadSharedStrengthSets(supabase, user.id),
   ]);
   if (profileResult.error) throw new Error("Impossible de charger l’objectif sportif.");
   const profile = profileResult.data;
@@ -123,6 +125,10 @@ export default async function SportPage({ searchParams }: { searchParams: Promis
   // Strength analytics
   const workoutDates = Object.fromEntries(all.map((w) => [w.id, w.workout_date]));
   const strength = computeStrengthData(sets, workoutDates);
+  // An exercise shared with Calisthenics has one history: its last time, records and curve read both.
+  // The sessions, volumes and weekly muscles stay those of this module.
+  const calisthenicsDates = Object.fromEntries(allWorkouts.filter((w) => w.discipline === "calisthenics" && w.workout_date <= today).map((w) => [w.id, w.workout_date]));
+  const exercises = sharedSets.length ? computeStrengthData([...sets, ...sharedSets], { ...workoutDates, ...calisthenicsDates }).exercises : strength.exercises;
 
   const toItem = (w: (typeof all)[number]): SessionItem => ({
     id: w.id,
@@ -147,7 +153,7 @@ export default async function SportPage({ searchParams }: { searchParams: Promis
     });
   // Exercises whose top load beat every earlier session, per workout.
   const recordsByWorkout: Record<string, string[]> = {};
-  for (const exercise of strength.exercises) {
+  for (const exercise of exercises) {
     let best = 0;
     exercise.sessions.forEach((session, index) => {
       if (index > 0 && best > 0 && session.topWeight > best) (recordsByWorkout[session.workoutId] ??= []).push(exercise.name);
@@ -220,7 +226,7 @@ export default async function SportPage({ searchParams }: { searchParams: Promis
         suggestedId={suggestedId}
         sessionsThisWeek={stats.thisWeek.sessions}
         goal={weeklyGoal}
-        summaries={strength.exercises}
+        summaries={exercises}
         catalog={catalog}
         today={today}
         cardio={<WorkoutForm today={today} favorites={cardioFavorites} />}
@@ -228,7 +234,7 @@ export default async function SportPage({ searchParams }: { searchParams: Promis
       />
     ),
     program: <ProgramManager templates={templates} catalog={catalog} suggestedId={suggestedId} />,
-    progress: <ProgressView sessions={strengthWorkouts} exercises={strength.exercises} weeklyMuscles={strength.weeklyMuscles} weeklyGoal={weeklyGoal} today={today} />,
+    progress: <ProgressView sessions={strengthWorkouts} exercises={exercises} weeklyMuscles={strength.weeklyMuscles} weeklyGoal={weeklyGoal} today={today} />,
     history: <HistoryView sessions={historySessions} details={strength.details} records={recordsByWorkout} openDate={isValidIsoDate(requestedDate) ? requestedDate : null} today={today} templateIds={templateIdByWorkout} />,
   };
 

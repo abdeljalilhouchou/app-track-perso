@@ -21,8 +21,8 @@ export async function checkExercise3D({ send, evaluate, navigatePage, ready, unt
   const click = (selector) => evaluate(`document.querySelector(${JSON.stringify(selector)}).click()`);
   const read = (selector, attribute) => evaluate(`document.querySelector(${JSON.stringify(selector)})?.getAttribute(${JSON.stringify(attribute)})`);
   const time = () => evaluate("Number(document.querySelector('[data-exercise-3d-time]').value)");
-  const player = async (key) => {
-    await go(`/sport/exercises/${key}`);
+  const player = async (key, page = key) => {
+    await go(`/sport/exercises/${page}`);
     await until(() => evaluate(`!!document.querySelector('[data-exercise-3d="${key}"] [data-exercise-3d-view]') && !document.querySelector('[data-exercise-3d-state]')`), `3D ready: ${key}`);
     await evaluate("document.querySelector('[data-exercise-3d]').scrollIntoView({ block: 'start' })");
   };
@@ -51,6 +51,10 @@ export async function checkExercise3D({ send, evaluate, navigatePage, ready, unt
   // A sheet without photographs (classic layout), the narrowest phone, Arabic.
   profile.language = "ar"; await size(360, 740); await player("strength-curl-halteres"); await fits("360 ar"); await shot("curl-ar-dark-360");
   profile.language = "fr"; await player("strength-souleve-de-terre"); await fits("360"); await shot("souleve-fr-dark-360");
+
+  // An exercise of Calisthenics only, then one of both modules opened from Calisthenics.
+  await size(390); await player("calisthenics-tuck-planche", "calisthenics-bbbbbbb0-0000-4000-8000-000000000003"); await fits("390 calisthenics"); await shot("planche-groupee-fr-dark-390");
+  await player("strength-tractions", "calisthenics-bbbbbbb0-0000-4000-8000-000000000001");
 
   // Light theme, desktop, and one sheet after another.
   profile.theme = "light"; await size(1440); await player("strength-squat"); await fits("1440"); await shot("squat-fr-light-1440");

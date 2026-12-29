@@ -51,6 +51,12 @@ export function setLabel(set: Pick<FocusSet, "reps" | "holdSeconds" | "mode" | "
   return value + load;
 }
 
+/** A set of the last session in short: "8", "30 s", "8 +10 kg", "6 −15 kg". */
+export function shortSet(set: { reps: number | null; hold_seconds: number | null; assistance_kg: number | null; added_weight_kg: number | null }) {
+  const load = set.added_weight_kg ? ` +${set.added_weight_kg} kg` : set.assistance_kg ? ` −${set.assistance_kg} kg` : "";
+  return (set.hold_seconds !== null ? `${set.hold_seconds} s` : String(set.reps ?? 0)) + load;
+}
+
 /** What the done sets of a session add up to. */
 export function sessionTotals(items: { sets: FocusSet[] }[]) {
   let sets = 0, reps = 0, holdSeconds = 0;

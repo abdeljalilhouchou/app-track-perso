@@ -5,6 +5,9 @@ import { motion } from "framer-motion";
 import { useLanguage } from "@/components/language-provider";
 import { Dialog } from "@/components/ui/dialog";
 import { ExerciseGuideButton } from "@/components/sport/exercises/exercise-guide-button";
+import { Exercise3DStill } from "@/components/sport/exercises/exercise-3d-still";
+import { demonstrationFor } from "@/lib/exercises/motion/catalog";
+import { caliDemonstration } from "@/lib/exercises/shared";
 import { SportIcon } from "@/components/sport/ui/sport-icons";
 import { categoryColor, currentSetIndex, nextOpenItem, sessionTotals, setLabel } from "@/lib/calisthenics/focus";
 import type { CalisthenicsExercise } from "@/types/database";
@@ -74,6 +77,7 @@ export function CaliFocus({ items, setItems, exercisesById, name, startedAt, las
   const setIndex = item ? currentSetIndex(item.sets) : -1;
   const set = item && setIndex !== -1 ? item.sets[setIndex] : null;
   const color = categoryColor(exercise?.category);
+  const demo = exercise?.user_id === null ? caliDemonstration(exercise.exercise_key) : null;
   const target = item?.target ?? null;
   const restLeft = rest ? Math.ceil((rest.end - now) / 1000) : 0;
   const held = chronoStart !== null ? Math.floor((now - chronoStart) / 1000) : 0;
@@ -154,7 +158,7 @@ export function CaliFocus({ items, setItems, exercisesById, name, startedAt, las
             <h2 id="cali-focus-name" className="mt-1 text-[22px] font-extrabold leading-tight">{exerciseName(exercise)}</h2>
             <div className="focus-quick mt-2 flex flex-wrap items-center gap-1.5"><ExerciseGuideButton name={exerciseName(exercise)} discipline="calisthenics" exerciseId={exercise.id} label={t("sport.library.technique")} initialTab="technique" /></div>
           </div>
-          <span aria-hidden className="grid h-16 w-16 shrink-0 place-items-center rounded-2xl text-xl font-extrabold" style={{ background: `color-mix(in srgb, ${color} 22%, var(--surface))`, color: `color-mix(in srgb, ${color} 75%, var(--foreground))` }}>{exerciseName(exercise).slice(0, 2).toUpperCase()}</span>
+          {demo && demonstrationFor(demo) ? <span className="h-[72px] w-[72px] shrink-0 overflow-hidden rounded-2xl bg-[#f4f4f6]" data-focus-still><Exercise3DStill exerciseKey={demo} alt="" /></span> : <span aria-hidden className="grid h-16 w-16 shrink-0 place-items-center rounded-2xl text-xl font-extrabold" style={{ background: `color-mix(in srgb, ${color} 22%, var(--surface))`, color: `color-mix(in srgb, ${color} 75%, var(--foreground))` }}>{exerciseName(exercise).slice(0, 2).toUpperCase()}</span>}
         </div>
 
         <ol aria-label={v("sets")} className="grid gap-1.5 px-4 pt-3" style={{ gridTemplateColumns: `repeat(${Math.min(4, Math.max(1, item.sets.length))}, minmax(0, 1fr))` }} data-focus-sets>

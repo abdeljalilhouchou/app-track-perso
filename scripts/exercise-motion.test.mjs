@@ -13,10 +13,13 @@ const { BODY_FILE, GROUPS } = load("src/lib/exercises/motion/skeleton.ts");
 const { exerciseLibraryFr, exerciseLibraryEn, exerciseLibraryAr } = load("src/lib/i18n/modules/exercise-library.ts");
 const { DEFAULT_EXERCISES } = load("src/lib/strength.ts");
 const { builtinKey } = load("src/lib/exercises/catalog.ts");
+const { caliDemonstration } = load("src/lib/exercises/shared.ts");
 const short = (key) => key.replace("strength-", "");
 
-test("every built-in strength exercise has its demonstration, its movement and its pictures, and nothing else does", () => {
-  const keys = DEFAULT_EXERCISES.map((e) => builtinKey(e.name)).sort();
+test("every built-in exercise of both modules has its demonstration, its movement and its pictures, and nothing else does", () => {
+  const cali = ["0019_calisthenics", "0047_calisthenics_catalogue"].flatMap((name) => [...readFileSync(`supabase/migrations/${name}.sql`, "utf8").matchAll(/\(null, '([a-z-]+)', '/g)].map((found) => found[1]));
+  assert.equal(cali.length, 71); assert.equal(new Set(cali).size, 71);
+  const keys = [...new Set([...DEFAULT_EXERCISES.map((e) => builtinKey(e.name)), ...cali.map(caliDemonstration)])].sort();
   assert.deepEqual([...DEMONSTRATED].sort(), keys);
   assert.deepEqual(Object.keys(MOVES).sort(), keys);
   const pictures = keys.flatMap((key) => [false, true].map((small) => `public${demonstrationPicture(key, small).split("?")[0]}`));

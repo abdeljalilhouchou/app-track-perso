@@ -16,7 +16,7 @@ import type { LibraryExercise } from "@/lib/exercises/types";
 import { SportMedia } from "../ui/sport-media";
 import { Exercise3DStill } from "./exercise-3d-still";
 import { AlreadyThere, ExerciseTwins, MergePicker } from "./exercise-twins";
-import { demonstrationFor } from "@/lib/exercises/motion/catalog";
+import { libraryDemonstration } from "@/lib/exercises/motion/catalog";
 import { SportIcon } from "../ui/sport-icons";
 import { SportEmptyState, SportLink } from "../ui/sport-primitives";
 import { Icon } from "@/components/ui/icon";
@@ -183,13 +183,14 @@ function LibraryCard({ item }: { item: LibraryExercise }) {
   const meta = [item.equipment.map((value) => l(`materials.${value}`)).join(" · "), item.level ? l(`levels.${item.level}`) : null].filter(Boolean).join(" · ");
   return <article className="overflow-hidden rounded-[20px] border" style={{ ...tint(family.color), borderColor: `color-mix(in srgb, ${family.color} 38%, var(--border))` }} data-exercise-card="builtin" data-family={family.id}>
     <Link href={`/sport/exercises/${encodeURIComponent(item.key)}`} prefetch={false} className="flex items-center gap-3 p-3">
-      <span className="h-16 w-16 shrink-0 overflow-hidden rounded-2xl bg-[#f4f4f6]">{item.origin === "builtin" && demonstrationFor(item.key) ? <Exercise3DStill exerciseKey={item.key} alt="" /> : <SportMedia image={image} ratio="square" sizes="64px" icon="exercise" decorative />}</span>
+      <span className="h-16 w-16 shrink-0 overflow-hidden rounded-2xl bg-[#f4f4f6]">{libraryDemonstration(item) ? <Exercise3DStill exerciseKey={libraryDemonstration(item)!} alt="" /> : <SportMedia image={image} ratio="square" sizes="64px" icon="exercise" decorative />}</span>
       <span className="min-w-0 flex-1">
         <h3 className="truncate text-[15px] font-bold">{item.name}</h3>
         {meta && <span className="mt-0.5 block truncate text-xs text-foreground-muted">{meta}</span>}
         <span className="mt-1.5 flex flex-wrap gap-1">
           {item.primary[0] && <span className="rounded-full px-1.5 py-0.5 text-[10px] font-bold" style={tag(family.color)}>{muscleLabel(item.primary[0])}</span>}
           {item.guideId && <span className="rounded-full bg-surface-muted px-1.5 py-0.5 text-[10px] font-bold text-foreground-muted">{v("guideBadge")}</span>}
+          {item.calisthenicsId && <span className="rounded-full px-1.5 py-0.5 text-[10px] font-bold" style={tag("var(--habit)")} data-exercise-shared>{v("sharedBadge")}</span>}
           {anatomy && <span className="rounded-full bg-surface-muted px-1.5 py-0.5 text-[10px] font-bold text-foreground-muted">{v("anatomyBadge")}</span>}
         </span>
       </span>

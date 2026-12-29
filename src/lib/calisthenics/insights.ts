@@ -34,7 +34,7 @@ export type ExerciseRecord = { key: string; name: string; kind: "reps" | "hold";
  * Best single set per exercise and measure, dated by the session it was first reached in.
  * `isNew` marks a record set within the last seven days.
  */
-export function exerciseRecords(workouts: Workout[], sets: CalisthenicsSet[], now = new Date()): ExerciseRecord[] {
+export function exerciseRecords(workouts: Pick<Workout, "id" | "workout_date">[], sets: CalisthenicsSet[], now = new Date()): ExerciseRecord[] {
   const dateOf = new Map(workouts.map((workout) => [workout.id, workout.workout_date]));
   const best = new Map<string, ExerciseRecord>();
   const recent = key(subDays(now, 7));

@@ -8,6 +8,7 @@ import { formatLocalizedDate } from "@/lib/format-date";
 import type { Workout } from "@/types/database";
 import { summarizeHubTraining, type HubTemplate } from "@/lib/sport-hub";
 import { buildSportOverview, type OverviewCaliSet, type OverviewRun, type OverviewSet, type OverviewTemplateExercise } from "@/lib/sport-overview";
+import { loadSharedExercises } from "@/lib/exercises/shared-data";
 import { isRunningSchemaReady } from "@/lib/running/config";
 import { isCalisthenicsSchemaReady } from "@/lib/calisthenics/config";
 
@@ -45,10 +46,12 @@ export async function loadSportHubData({ identifyStrength = false, dashboard = f
     : Promise.resolve([] as OverviewRun[]);
   const caliSetsPromise = dashboard && isCalisthenicsSchemaReady()
     ? fetchAllRows((from, to) => supabase.from("calisthenics_sets")
-        .select("workout_id, exercise_id, exercise_name, reps, hold_seconds").eq("user_id", user.id).order("id").range(from, to))
+        .select("workout_id, exercise_id, exercise_name, reps, hold_seconds, assistance_kg, added_weight_kg").eq("user_id", user.id).order("id").range(from, to))
     : Promise.resolve([] as OverviewCaliSet[]);
 
-  const [workouts, setRows, profileResult, templates, templateExercises, runs, caliSets] = await Promise.all([
+  const sharedExercisesPromise = dashboard && isCalisthenicsSchemaReady() ? loadSharedExercises(supabase) : Promise.resolve([]);
+
+  const [workouts, setRows, profileResult, templates, templateExercises, runs, caliSets, sharedExercises] = await Promise.all([
     fetchAllRows((from, to) =>
       supabase
         .from("workouts")
@@ -65,6 +68,7 @@ export async function loadSportHubData({ identifyStrength = false, dashboard = f
     templateExercisesPromise,
     runsPromise,
     caliSetsPromise,
+    sharedExercisesPromise,
   ]);
 
   if (profileResult.error) throw new Error("Impossible de charger l’objectif sportif.");
@@ -89,6 +93,7 @@ export async function loadSportHubData({ identifyStrength = false, dashboard = f
       templateExercises: templateExercises as OverviewTemplateExercise[],
       runs: runs as OverviewRun[],
       caliSets: caliSets as OverviewCaliSet[],
+      sharedExercises,
       weeklyGoal,
     }) : null,
   };

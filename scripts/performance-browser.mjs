@@ -175,6 +175,11 @@ if (reviewMode) {
   tables.weekly_goals = [{ user_id: uid, week_start: day(monday), goal_key: "sport", target: 3, created_at: user.created_at, updated_at: user.created_at }];
   globalThis.qaReviewMonday = day(monday);
 }
+if (sportModules || exercise3dMode) {
+  const texts = { fr: "Garde le corps gainé du début à la fin.", en: "Keep the body braced throughout.", ar: "حافظ على شد الجسم طوال التمرين." };
+  tables.calisthenics_exercises = [["push-up", "push", "Pectoraux", "beginner", "reps", "Pompes", "Push-ups", "تمارين الضغط"], ["pull-up", "pull", "Dos", "intermediate", "reps", "Tractions", "Pull-ups", "العقلة"], ["plank", "core", "Abdominaux", "beginner", "hold", "Gainage", "Plank", "البلانك"], ["tuck-planche", "skills", "shoulders", "advanced", "hold", "Planche groupée", "Tuck planche", "بلانش مضمومة"], ["archer-push-up", "push", "chest", "advanced", "reps", "Pompe archer", "Archer push-up", "ضغط الرامي"]]
+    .map(([exercise_key, category, primary_muscle, level, measurement_type, name_fr, name_en, name_ar], index) => ({ id: `bbbbbbb0-0000-4000-8000-${String(index).padStart(12, "0")}`, user_id: null, exercise_key, category, primary_muscle, level, measurement_type, name_fr, name_en, name_ar, description_fr: texts.fr, description_en: texts.en, description_ar: texts.ar, instructions_fr: texts.fr, instructions_en: texts.en, instructions_ar: texts.ar, created_at: user.created_at }));
+}
 if (sportModules) {
   const day = (offset) => { const date = new Date(); date.setDate(date.getDate() - offset); return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`; };
   const runRows = [
@@ -193,9 +198,6 @@ if (sportModules) {
   const loop = Array.from({ length: 241 }, (_, i) => { const angle = (i / 240) * 2 * Math.PI; return [Math.round((48.85 + 0.00888 * Math.sin(angle)) * 1e5) / 1e5, Math.round((2.35 + 0.0135 * Math.cos(angle) * (1 + 0.15 * Math.sin(3 * angle))) * 1e5) / 1e5, Math.round((i / 240) * 2232)]; });
   Object.assign(tables.running_sessions[0], { gps_route: loop, km_splits: [372, 360, 365, 351, 370, 375], pause_seconds: 40 });
   tables.running_goals = [{ user_id: uid, weekly_distance_km: 20, weekly_runs: 3, monthly_distance_km: 80, target_5k_seconds: 1500, target_10k_seconds: 3300, created_at: user.created_at, updated_at: user.created_at }];
-  const texts = { fr: "Garde le corps gainé du début à la fin.", en: "Keep the body braced throughout.", ar: "حافظ على شد الجسم طوال التمرين." };
-  tables.calisthenics_exercises = [["pompes", "push", "Pectoraux", "beginner", "reps", "Pompes", "Push-ups", "تمارين الضغط"], ["tractions", "pull", "Dos", "intermediate", "reps", "Tractions", "Pull-ups", "العقلة"], ["gainage", "core", "Abdominaux", "beginner", "hold", "Gainage", "Plank", "البلانك"]]
-    .map(([exercise_key, category, primary_muscle, level, measurement_type, name_fr, name_en, name_ar], index) => ({ id: `bbbbbbb0-0000-4000-8000-${String(index).padStart(12, "0")}`, user_id: null, exercise_key, category, primary_muscle, level, measurement_type, name_fr, name_en, name_ar, description_fr: texts.fr, description_en: texts.en, description_ar: texts.ar, instructions_fr: texts.fr, instructions_en: texts.en, instructions_ar: texts.ar, created_at: user.created_at }));
   const calWorkoutDays = [2, 6, 9];
   tables.calisthenics_sets = [];
   for (const [index, offset] of calWorkoutDays.entries()) {
@@ -381,7 +383,7 @@ const mock = http.createServer((request, response) => {
     request.on("data", (chunk) => chunks.push(chunk));
     request.on("end", () => {
       const body = chunks.length ? JSON.parse(Buffer.concat(chunks).toString("utf8")) : null;
-      const matches = (row) => [...url.searchParams].every(([key, filter]) => filter.startsWith("eq.") ? String(row[key]) === filter.slice(3) : !filter.startsWith("in.(") || filter.slice(4, -1).split(",").includes(String(row[key])));
+      const matches = (row) => [...url.searchParams].every(([key, filter]) => filter.startsWith("eq.") ? String(row[key]) === filter.slice(3) : filter === "is.null" ? row[key] == null : !filter.startsWith("in.(") || filter.slice(4, -1).split(",").includes(String(row[key])));
       const table = tables[name] ??= [];
       let changed = [];
       if (request.method === "POST") changed = [body].flat().map((values, index) => {
@@ -474,7 +476,7 @@ const output = path.resolve(".next/qa");
 const designSystem = process.argv.includes("--design-system");
 await mkdir(output, { recursive: true });
 const browserProfile = await mkdtemp(path.join(output, "edge-"));
-const env = { ...process.env, NOTES_ENCRYPTION_KEY: notesMode || eveningMode || goalFilmMode ? Buffer.alloc(32, 7).toString("base64") : "", NEXT_PUBLIC_SUPABASE_URL: `http://127.0.0.1:${mockPort}`, NEXT_PUBLIC_SUPABASE_ANON_KEY: "local-fixture-key", CALISTHENICS_SCHEMA_READY: sportModules ? "true" : "false", RUNNING_SCHEMA_READY: sportModules ? "true" : "false", NEXT_PUBLIC_PERFORMANCE_DEBUG: "true", PERFORMANCE_DEBUG: "true", OPENFOODFACTS_BASE_URL: `http://127.0.0.1:${mockPort}`, ...(analyticsMode ? { NEXT_PUBLIC_POSTHOG_KEY: "phc_qa_fixture", NEXT_PUBLIC_POSTHOG_HOST: `http://127.0.0.1:${mockPort}` } : { NEXT_PUBLIC_POSTHOG_KEY: "" }) };
+const env = { ...process.env, NOTES_ENCRYPTION_KEY: notesMode || eveningMode || goalFilmMode ? Buffer.alloc(32, 7).toString("base64") : "", NEXT_PUBLIC_SUPABASE_URL: `http://127.0.0.1:${mockPort}`, NEXT_PUBLIC_SUPABASE_ANON_KEY: "local-fixture-key", CALISTHENICS_SCHEMA_READY: sportModules || exercise3dMode ? "true" : "false", RUNNING_SCHEMA_READY: sportModules ? "true" : "false", NEXT_PUBLIC_PERFORMANCE_DEBUG: "true", PERFORMANCE_DEBUG: "true", OPENFOODFACTS_BASE_URL: `http://127.0.0.1:${mockPort}`, ...(analyticsMode ? { NEXT_PUBLIC_POSTHOG_KEY: "phc_qa_fixture", NEXT_PUBLIC_POSTHOG_HOST: `http://127.0.0.1:${mockPort}` } : { NEXT_PUBLIC_POSTHOG_KEY: "" }) };
 if (designSystem) env.SPORT_UI_PREVIEW = "true";
 let appLog = "";
 const log = (data) => { appLog = (appLog + data).slice(-150000); };
@@ -871,7 +873,7 @@ try {
   }
   results.writes = requests.filter((request) => !["GET", "HEAD"].includes(request.method) && !isHabitWrite(request.method, request.resource) && !isHomeWrite(request.method, request.resource) && !(goalFilmMode && /^\/storage\/v1\/object\/(sign\/)?goal-photos(\/|$)/.test(request.resource)) && !(analyticsMode && /^\/(e|i|batch|flags|decide|s)(\/|$)/.test(request.resource)) && !(authIntro && ["/auth/v1/logout", "/auth/v1/token", "/auth/v1/recover"].includes(request.resource)) && !((guideMode || budgetMode || modulesMode || newYearMode || daysOffMode) && request.method === "PATCH" && request.resource === "/rest/v1/profiles") && !(budgetMode && ["POST", "PATCH", "DELETE"].includes(request.method) && /^\/rest\/v1\/budget_/.test(request.resource)) && !(notesMode && ["POST", "PATCH", "DELETE"].includes(request.method) && /^\/rest\/v1\/notes(_settings)?$/.test(request.resource)) && !(eveningMode && ["POST", "PATCH"].includes(request.method) && /^\/rest\/v1\/evening_(entries|settings)$/.test(request.resource)));
   assert.deepEqual(results.writes, []);
-  if (!sportModules && !reviewMode && !goalsMode) assert.ok(!requests.some((request) => /calisthenics_|running_/.test(request.resource)), "Disabled disciplines queried their schema");
+  if (!sportModules && !reviewMode && !goalsMode) assert.ok(!requests.some((request) => (exercise3dMode ? /running_/ : /calisthenics_|running_/).test(request.resource)), "Disabled disciplines queried their schema");
   assert.deepEqual(results.consoleErrors, []);
   await pause(500);
   await send("Page.captureScreenshot", { format: "png", captureBeyondViewport: false }).then(({ data }) => writeFile(path.join(output, "sport-ar-system.png"), Buffer.from(data, "base64")));

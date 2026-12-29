@@ -6,14 +6,14 @@ import { RevealBlock } from "@/components/habits/reveal-block";
 import { ExerciseTrends, Landmarks, NextTarget, Regularity, SetBars, useRhythmMarks } from "@/components/sport/progress/progress-parts";
 import { SportProgress } from "@/components/sport/progress/sport-progress";
 import { useProgressText } from "@/components/sport/progress/use-progress-text";
-import type { CalisthenicsData } from "@/lib/calisthenics/data";
+import type { CalisthenicsData, WorkoutDay } from "@/lib/calisthenics/data";
 import { activeStep, GOAL_DAYS, readyForNextStep, stepProgress } from "@/lib/calisthenics/skills";
 import { closestTarget, missingGroups, type Exercise, type SportSession } from "@/lib/sport-progress";
 import { recordDates } from "@/lib/strength-progress";
 import type { CalisthenicsSet } from "@/types/database";
 
 /** Best set of each session, per exercise; repetitions and seconds held are two separate stories. */
-function toExercises(workouts: CalisthenicsData["workouts"], setsByWorkout: Map<string, CalisthenicsSet[]>, nameOf: (set: CalisthenicsSet) => string): Exercise[] {
+function toExercises(workouts: WorkoutDay[], setsByWorkout: Map<string, CalisthenicsSet[]>, nameOf: (set: CalisthenicsSet) => string): Exercise[] {
   const found = new Map<string, Exercise>();
   const oldestFirst = [...workouts].sort((a, b) => a.workout_date.localeCompare(b.workout_date));
   for (const workout of oldestFirst) {
@@ -48,9 +48,11 @@ function nextStep(skills: CalisthenicsData["skills"]) {
 }
 
 /** Calisthenics › Progress. The skills keep their own block, given as `skills`. */
-export function CaliProgress({ data, setsByWorkout, nameOf, categoryOf, categoryLabel, balance, skills, today }: {
+export function CaliProgress({ data, setsByWorkout, history, nameOf, categoryOf, categoryLabel, balance, skills, today }: {
   data: CalisthenicsData;
   setsByWorkout: Map<string, CalisthenicsSet[]>;
+  /** With what Strength recorded on the shared exercises: for the curves and the records. */
+  history: { workouts: WorkoutDay[]; byWorkout: Map<string, CalisthenicsSet[]> };
   nameOf: (set: CalisthenicsSet) => string;
   categoryOf: (set: CalisthenicsSet) => string | undefined;
   categoryLabel: (category: string) => string;
@@ -74,7 +76,7 @@ export function CaliProgress({ data, setsByWorkout, nameOf, categoryOf, category
   // Only holds, or sessions without their sets: hours are counted instead of repetitions.
   const counting = logged.some((session) => session.value > 0);
   const sessions = counting ? logged : logged.map((session) => ({ ...session, value: session.seconds }));
-  const exercises = toExercises(workouts, setsByWorkout, nameOf);
+  const exercises = toExercises(history.workouts.filter((workout) => workout.workout_date <= today), history.byWorkout, nameOf);
   const beaten = exercises.flatMap((exercise) => recordDates(exercise.points.map((point) => ({ date: point.date, topWeight: point.value, est1RM: 0 }))));
   const dates = sessions.map((session) => session.date);
   const rhythm = useRhythmMarks(dates, today, "sessions", null);

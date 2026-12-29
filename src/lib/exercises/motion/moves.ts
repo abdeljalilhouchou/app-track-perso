@@ -5,6 +5,7 @@
  */
 import { Vector3 } from "three";
 import { spot } from "./gym";
+import { CALI_MOVES } from "./moves-cali";
 import { LOWER_MOVES, withFarmer } from "./moves-lower";
 import { MORE_MOVES } from "./moves-more";
 import type { Leg } from "./rig";
@@ -293,4 +294,4 @@ const BASE_MOVES: Record<string, Move> = {
     gear: (g) => { g.dumbbells(); for (let i = 0; i < 6; i++) { const mark = g.box([0, .003, 0], [.9, .004, .02], "seam", 0, 0); mark.castShadow = false; g.each((_, p) => { mark.position.z = 1.25 - ((i * .4166 + p * .8333) % 2.5); }); } },
   },
 };
-export const MOVES: Record<string, Move> = { ...BASE_MOVES, ...MORE_MOVES, ...LOWER_MOVES, ...withFarmer(BASE_MOVES["strength-marche-du-fermier"]) };
+export const MOVES: Record<string, Move> = { ...BASE_MOVES, ...MORE_MOVES, ...LOWER_MOVES, ...withFarmer(BASE_MOVES["strength-marche-du-fermier"]), ...CALI_MOVES };

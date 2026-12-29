@@ -13,7 +13,10 @@ import { CaliHistory } from "@/components/sport/calisthenics/cali-history";
 import { CaliProgress } from "@/components/sport/calisthenics/cali-progress";
 import { ModuleCard, ModuleChips } from "@/components/sport/ui/module-kit";
 import { exerciseRecords, weekBalance } from "@/lib/calisthenics/insights";
-import { categoryColor } from "@/lib/calisthenics/focus";
+import { categoryColor, shortSet } from "@/lib/calisthenics/focus";
+import { Exercise3DStill } from "@/components/sport/exercises/exercise-3d-still";
+import { demonstrationFor } from "@/lib/exercises/motion/catalog";
+import { caliDemonstration } from "@/lib/exercises/shared";
 import { SKILL_PRESETS } from "@/lib/calisthenics/skill-presets";
 import { defaultGoal, MAX_GOAL, proposedGoals, skillGoals } from "@/lib/calisthenics/skills";
 
@@ -129,6 +132,14 @@ export function CalisthenicsWorkspace({ data, initialSessionId }: { data: Calist
     for (const set of data.sets) grouped.set(set.workout_id, [...(grouped.get(set.workout_id) ?? []), set]);
     return grouped;
   }, [data.sets]);
+  // An exercise shared with Strength has one history: both modules are read for the last time, the
+  // records and the curves. The sessions, the week and the balance stay those of this module.
+  const history = useMemo(() => {
+    const workouts = [...data.workouts, ...data.shared.workouts].sort((a, b) => b.workout_date.localeCompare(a.workout_date) || b.created_at.localeCompare(a.created_at));
+    const byWorkout = new Map(setsByWorkout);
+    for (const set of data.shared.sets) byWorkout.set(set.workout_id, [...(byWorkout.get(set.workout_id) ?? []), set]);
+    return { workouts, sets: [...data.sets, ...data.shared.sets], byWorkout };
+  }, [data.workouts, data.sets, data.shared, setsByWorkout]);
   const programSessions = data.programs.flatMap((program) => program.sessions.map((session) => ({ program, session })));
   const lastUsedProgramSessionId = data.workouts.find((workout) => workout.calisthenics_program_session_id)?.calisthenics_program_session_id;
   const lastUsed = programSessions.findIndex(({ session }) => session.id === lastUsedProgramSessionId);
@@ -137,16 +148,16 @@ export function CalisthenicsWorkspace({ data, initialSessionId }: { data: Calist
     : programSessions[0];
   const v = (key: string, vars?: Record<string, string | number>) => t(`sport.calisthenicsUi.v2.${key}`, vars);
   const w = (key: string, vars?: Record<string, string | number>) => t(`sport.calisthenicsUi.v3.${key}`, vars);
-  const records = exerciseRecords(data.workouts, data.sets).map((record) => ({ ...record, label: exercisesById.has(record.key) ? localeName(exercisesById.get(record.key)!, language) : record.name }));
+  const records = exerciseRecords(history.workouts, history.sets).map((record) => ({ ...record, label: exercisesById.has(record.key) ? localeName(exercisesById.get(record.key)!, language) : record.name }));
   const balance = weekBalance(data.workouts, data.sets, (set) => set.exercise_id ? exercisesById.get(set.exercise_id)?.category : undefined);
   const bestFor = (exerciseId: string, kind: "reps" | "hold") => records.find((record) => record.key === exerciseId && record.kind === kind)?.value ?? 0;
   // The values of each exercise's most recent session, newest workouts first.
   const lastByExercise = new Map<string, string>();
-  for (const workout of data.workouts) {
-    const rows = setsByWorkout.get(workout.id) ?? [];
+  for (const workout of history.workouts) {
+    const rows = history.byWorkout.get(workout.id) ?? [];
     for (const set of rows) {
       if (!set.exercise_id || lastByExercise.has(set.exercise_id)) continue;
-      lastByExercise.set(set.exercise_id, rows.filter((row) => row.exercise_id === set.exercise_id).map((row) => row.hold_seconds !== null ? `${row.hold_seconds} s` : String(row.reps ?? 0)).join(" · "));
+      lastByExercise.set(set.exercise_id, rows.filter((row) => row.exercise_id === set.exercise_id).map(shortSet).join(" · "));
     }
   }
 
@@ -290,16 +301,19 @@ export function CalisthenicsWorkspace({ data, initialSessionId }: { data: Calist
   const doneThisWeek: Record<string, string> = {};
   for (const workout of weekWorkouts) if (workout.calisthenics_program_session_id && !doneThisWeek[workout.calisthenics_program_session_id]) doneThisWeek[workout.calisthenics_program_session_id] = workout.workout_date;
   const lastBest = new Map<string, number>();
-  for (const workout of data.workouts) for (const set of setsByWorkout.get(workout.id) ?? []) {
+  const ownWorkouts = new Set(data.workouts.map((workout) => workout.id));
+  for (const workout of history.workouts) for (const set of history.byWorkout.get(workout.id) ?? []) {
     if (!set.exercise_id || lastBest.has(set.exercise_id)) continue;
-    const rows = (setsByWorkout.get(workout.id) ?? []).filter((row) => row.exercise_id === set.exercise_id);
+    // Loaded sets done in Strength say nothing of today's aim, which is counted at body weight.
+    const rows = (history.byWorkout.get(workout.id) ?? []).filter((row) => row.exercise_id === set.exercise_id && (ownWorkouts.has(workout.id) || !row.added_weight_kg));
+    if (!rows.length) continue;
     lastBest.set(set.exercise_id, Math.max(...rows.map((row) => row.hold_seconds ?? row.reps ?? 0)));
   }
   const lastWeekBalance = weekBalance(data.workouts, data.sets, (set) => set.exercise_id ? exercisesById.get(set.exercise_id)?.category : undefined, daysAgo(7));
   const balanceRows = (["push", "pull", "legs", "core"] as const).map((category) => ({ category, sets: balance.counts[category], last: lastWeekBalance.counts[category] }));
   const recordsByWorkout = new Map<string, Set<string>>();
   for (const record of records) for (const workout of data.workouts) {
-    if (workout.workout_date !== record.date || !(setsByWorkout.get(workout.id) ?? []).some((set) => set.exercise_id === record.key)) continue;
+    if (workout.workout_date !== record.date || !(setsByWorkout.get(workout.id) ?? []).some((set) => (set.exercise_id ?? set.exercise_name) === record.key && (record.kind === "hold" ? set.hold_seconds : set.reps) === record.value)) continue;
     recordsByWorkout.set(workout.id, new Set([...(recordsByWorkout.get(workout.id) ?? []), record.key]));
   }
   const programTotals = new Map<string, number>();
@@ -396,7 +410,9 @@ export function CalisthenicsWorkspace({ data, initialSessionId }: { data: Calist
           {filteredExercises.filter((exercise) => exercise.category === category).map((exercise) => {
             const record = exercise.measurement_type === "hold" ? bestFor(exercise.id, "hold") : bestFor(exercise.id, "reps");
             const color = categoryColor(exercise.category);
+            const demo = exercise.user_id === null ? caliDemonstration(exercise.exercise_key) : null;
             return <div key={exercise.id} className="flex items-center gap-3 rounded-[18px] border p-3" style={{ background: `linear-gradient(135deg, color-mix(in srgb, ${color} 20%, var(--surface)), color-mix(in srgb, ${color} 7%, var(--surface)))`, borderColor: `color-mix(in srgb, ${color} 35%, var(--border))`, borderStyle: exercise.user_id ? "dashed" : "solid" }} data-cali-exercise={exercise.exercise_key}>
+              {demo && demonstrationFor(demo) && <span className="h-14 w-14 shrink-0 overflow-hidden rounded-2xl bg-[#f4f4f6]"><Exercise3DStill exerciseKey={demo} alt="" /></span>}
               <div className="min-w-0 flex-1">
                 <p className="truncate font-semibold">{localeName(exercise, language)}</p>
                 <p className="truncate text-xs text-foreground-muted">{c(`levels.${exercise.level}`)} · {c(`measurements.${exercise.measurement_type}`)}{record > 0 ? ` · ${v("recordShort", { value: exercise.measurement_type === "hold" ? `${record} s` : record })}` : ""}</p>
@@ -486,6 +502,7 @@ export function CalisthenicsWorkspace({ data, initialSessionId }: { data: Calist
     {section === "progress" && <div data-cali-progress><CaliProgress
       data={data}
       setsByWorkout={setsByWorkout}
+      history={history}
       nameOf={(set) => { const exercise = set.exercise_id ? exercisesById.get(set.exercise_id) : undefined; return exercise ? localeName(exercise, language) : set.exercise_name; }}
       categoryOf={(set) => set.exercise_id ? exercisesById.get(set.exercise_id)?.category : undefined}
       categoryLabel={(category) => c(`categories.${category}`)}
