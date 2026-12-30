@@ -5,7 +5,7 @@ import { getBudgetSettings, getCurrentUser, getDaysOff, isModuleOff } from "@/li
 import { fetchAllRows } from "@/lib/paging";
 import { sanitizeSettings } from "@/lib/budget";
 import { addDays, keptDates, type HabitLite, type LogLite } from "@/lib/habits-v2";
-import { withDaysOff } from "@/lib/days-off";
+import { withDaysOff, type DaysOff } from "@/lib/days-off";
 import { masteredSteps, stepProgress, type SkillLike } from "@/lib/calisthenics/skills";
 import { firstDays, type CampDates } from "@/lib/goals-log";
 import { campValues, freeColor, GOAL_COLORS, GOAL_ICONS, GOAL_KINDS, mostPressing, readSteps, type Goal, type GoalColor, type GoalIcon, type GoalKind, type GoalStatus, type GoalStep } from "@/lib/goals";
@@ -33,13 +33,12 @@ function toGoal(row: Row): Goal {
 type Client = Awaited<ReturnType<typeof createClient>>;
 const ids = (goals: Goal[], kind: GoalKind) => [...new Set(goals.flatMap((goal) => (goal.kind === kind && goal.sourceId ? [goal.sourceId] : [])))];
 
-async function readHabits(supabase: Client, userId: string, wanted: string[], since: string, today: string) {
+async function readHabits(supabase: Client, userId: string, wanted: string[], since: string, today: string, daysOff: DaysOff | null) {
   if (!wanted.length) return { habits: [] as HabitLite[], logs: [] as LogLite[] };
-  const [rows, logs, daysOff] = await Promise.all([
+  const [rows, logs] = await Promise.all([
     fetchAllRows((from, to) => supabase.from("habits").select("*").eq("user_id", userId).in("id", wanted).order("id").range(from, to)),
     fetchAllRows((from, to) => supabase.from("habit_logs").select("habit_id, log_date, value, is_joker").eq("user_id", userId).in("habit_id", wanted)
       .gte("log_date", since).lte("log_date", today).order("log_date").order("habit_id").range(from, to)),
-    getDaysOff(),
   ]);
   return { habits: withDaysOff(rows, daysOff, today) as HabitLite[], logs: logs as LogLite[] };
 }
@@ -108,20 +107,28 @@ export const loadGoals = cache(async (today: string): Promise<GoalsData> => {
   const supabase = await createClient();
   const { data, error } = await supabase.from("goals").select("*").eq("user_id", user.id).order("created_at").order("id");
   if (error) return { state: "schema" };
-  const goals = ((data ?? []) as Row[]).map(toGoal);
+  return { state: "ok", ...(await fillGoals(supabase, user.id, (data ?? []) as Row[], today, await getDaysOff())) };
+});
+
+/**
+ * The figures of these rows of goals, all of one person. The savings of Budget are read with the
+ * settings of the person signed in: never pass here the savings goals of someone else.
+ */
+export async function fillGoals(supabase: Client, userId: string, rows: Row[], today: string, daysOff: DaysOff | null): Promise<{ goals: Goal[]; dates: Record<string, CampDates> }> {
+  const goals = rows.map(toGoal);
   // A souvenir keeps its own figures: nothing to read for it.
   const live = goals.filter((goal) => goal.status !== "reached");
   const first = (kind: GoalKind) => live.filter((goal) => goal.kind === kind).map((goal) => goal.startedOn).sort()[0] ?? null;
   const runsSince = first("run");
   const [{ habits, logs }, savings, skills, runs] = await Promise.all([
-    readHabits(supabase, user.id, ids(live, "habit"), first("habit") ?? today, today),
-    readSavings(supabase, user.id, ids(live, "savings")),
-    readSkills(supabase, user.id, ids(live, "skill")),
-    runsSince ? readRuns(supabase, user.id, runsSince, today) : [],
+    readHabits(supabase, userId, ids(live, "habit"), first("habit") ?? today, today, daysOff),
+    readSavings(supabase, userId, ids(live, "savings")),
+    readSkills(supabase, userId, ids(live, "skill")),
+    runsSince ? readRuns(supabase, userId, runsSince, today) : [],
   ]);
   const dates: Record<string, CampDates> = {};
   return {
-    state: "ok", dates,
+    dates,
     goals: goals.map((goal): Goal => {
       if (goal.status === "reached") return goal;
       if (goal.kind === "habit") {
@@ -145,7 +152,7 @@ export const loadGoals = cache(async (today: string): Promise<GoalsData> => {
       return { ...goal, value: Math.max(goal.from, longest(runs, goal.startedOn)) };
     }),
   };
-});
+}
 
 export type GoalSources = {
   habits: { id: string; name: string }[];

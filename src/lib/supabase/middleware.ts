@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { INVITE_COOKIE, invitePath, isToken } from "@/lib/friends";
 
 export async function updateSession(request: NextRequest) {
   let supabaseResponse = NextResponse.next({ request });
@@ -34,6 +35,14 @@ export async function updateSession(request: NextRequest) {
     request.nextUrl.pathname.startsWith("/forgot-password") ||
     request.nextUrl.pathname.startsWith("/auth");
 
+  // A friend's invitation opened before signing in: remembered for a day, then opened by the home
+  // page, since signing in, signing up and the code screen all end there.
+  const invited = request.nextUrl.pathname.startsWith(invitePath("")) ? request.nextUrl.pathname.split("/")[3] : null;
+  const rememberInvite = (response: NextResponse) => {
+    if (isToken(invited)) response.cookies.set(INVITE_COOKIE, invited, { path: "/", maxAge: 86400, sameSite: "lax", secure: request.nextUrl.protocol === "https:" });
+    return response;
+  };
+
   // Left out of isAuthRoute on purpose: the recovery link signs the user in via /auth/callback
   // before landing here, so redirecting signed-in visitors away (like other auth routes) would
   // bounce them to /dashboard before they can set a new password.
@@ -52,7 +61,7 @@ export async function updateSession(request: NextRequest) {
       const url = request.nextUrl.clone();
       url.pathname = "/verification";
       url.search = "";
-      return redirectKeepingSession(url, supabaseResponse);
+      return rememberInvite(redirectKeepingSession(url, supabaseResponse));
     }
     if (!needsCode && isVerificationRoute) {
       const url = request.nextUrl.clone();
@@ -69,8 +78,10 @@ export async function updateSession(request: NextRequest) {
   if (!user && !isAuthRoute && !isPublicRoute && !isResetPasswordRoute) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
-    return redirectKeepingSession(url, supabaseResponse);
+    return rememberInvite(redirectKeepingSession(url, supabaseResponse));
   }
+  // The invitation is on screen: the home page has nothing left to open.
+  if (user && invited && request.cookies.has(INVITE_COOKIE)) supabaseResponse.cookies.delete(INVITE_COOKIE);
 
   if (user && isAuthRoute) {
     const url = request.nextUrl.clone();

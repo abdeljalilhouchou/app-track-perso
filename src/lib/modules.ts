@@ -1,9 +1,9 @@
 /**
- * Meals, Mood, Sleep, Weekly review and Goals: on unless the person turned them off in
+ * Meals, Mood, Sleep, Weekly review, Goals and Friends: on unless the person turned them off in
  * Profile > My modules. Off hides a module everywhere; its data is kept. Pure, so the pages,
  * the notification job and the tests agree.
  */
-export const CORE_MODULES = ["nutrition", "humeur", "sommeil", "bilan", "objectifs"] as const;
+export const CORE_MODULES = ["nutrition", "humeur", "sommeil", "bilan", "objectifs", "amis"] as const;
 export type CoreModule = (typeof CORE_MODULES)[number];
 
 export const isCoreModule = (value: unknown): value is CoreModule => (CORE_MODULES as readonly unknown[]).includes(value);

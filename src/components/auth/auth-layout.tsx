@@ -1,7 +1,8 @@
 "use client";
 
-import { useState, type KeyboardEvent, type ReactNode } from "react";
+import { useState, useSyncExternalStore, type KeyboardEvent, type ReactNode } from "react";
 import Link from "next/link";
+import { INVITE_COOKIE } from "@/lib/friends";
 import { LANGUAGES } from "@/lib/language";
 import { setAuthLanguage, useAuthLanguage, useAuthT } from "@/lib/i18n/use-auth-t";
 import { Icon as PhosphorIcon } from "@/components/ui/icon";
@@ -19,6 +20,10 @@ export const authPrimary =
 export const authSecondary =
   "flex min-h-12 w-full items-center justify-center rounded-xl border border-border bg-surface text-base font-semibold transition hover:bg-surface-muted";
 
+const noChange = () => () => {};
+/** Whether a friend's invitation was opened before signing in. */
+const useInvited = () => useSyncExternalStore(noChange, () => document.cookie.includes(`${INVITE_COOKIE}=`), () => false);
+
 /**
  * Frame of the pages shown before signing in: a presentation panel on wide screens, the brand
  * and a language picker on top, and the form centred below a title.
@@ -26,6 +31,7 @@ export const authSecondary =
 export function AuthLayout({ title, subtitle, children }: { title: string; subtitle: string; children: ReactNode }) {
   const t = useAuthT();
   const language = useAuthLanguage();
+  const invited = useInvited();
   const features = [
     { key: "habits", Icon: HabitsIcon },
     { key: "sport", Icon: DumbbellIcon },
@@ -86,6 +92,7 @@ export function AuthLayout({ title, subtitle, children }: { title: string; subti
             <h1 className="text-3xl font-semibold tracking-tight">{title}</h1>
             <p className="mt-2 text-foreground-muted">{subtitle}</p>
           </div>
+          {invited && <p className="mb-5 flex items-center gap-3 rounded-xl bg-accent-soft px-4 py-3 text-sm font-medium" data-auth-invited><PhosphorIcon name="users" size={20} className="shrink-0 text-accent" />{t("friends.waiting")}</p>}
           {children}
         </div>
       </main>

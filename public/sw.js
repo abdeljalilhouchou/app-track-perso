@@ -11,8 +11,9 @@ const OFFLINE_URL = "/offline.html";
 const NETWORK_WAIT_MS = 6000;
 const WARM_EVERY_MS = 30 * 60 * 1000;
 const STATIC_MAX = 400;
-// Never kept: sign-in screens, the server's own routes, and the Budget pages (the person's amounts).
-const NO_CACHE = /^\/(api|login|signup|register|auth|reset|forgot|update-password|verification|offline|budget)/;
+// Never kept: sign-in screens, the server's own routes, the Budget pages (the person's amounts),
+// and the friends' pages (what a friend stops sharing must not stay on the phone).
+const NO_CACHE = /^\/(api|login|signup|register|auth|reset|forgot|update-password|verification|offline|budget|amis)/;
 const STATIC_FILE = /^\/(_next\/static\/|icons\/|images\/)|\.(?:css|js|woff2?|png|svg|webp|jpg|jpeg|ico|bin)$/;
 
 /** The page on screen, when it came from the copy: url → time of the copy. */

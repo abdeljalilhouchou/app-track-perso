@@ -21,6 +21,7 @@ const DUOTONE = list(`
   chat-circle check-circle check-square cigarette-slash clipboard-text clock clock-counter-clockwise cloud cloud-moon cloud-snow cloud-sun coffee
   confetti cookie cooking-pot credit-card device-mobile-slash diamond dog dots-three-circle download-simple drop egg envelope-open
   export eye eye-slash file-text film-slate flag flame flower-lotus fork-knife game-controller gear-six gift globe-hemisphere-west
+  hands-clapping share-network user-minus
   grains graduation-cap guitar hand-coins hand-waving handbag headphones heart heartbeat house house-line image info ladder laptop
   lightbulb lightning link list-checks lock-key lock-simple lock-simple-open map-trifold medal money monitor moon moon-stars
   mountains note-pencil notebook orange package palette paper-plane-tilt pause pencil-line pencil-simple person person-arms-spread

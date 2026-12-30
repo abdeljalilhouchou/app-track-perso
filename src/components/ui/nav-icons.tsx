@@ -22,6 +22,7 @@ export const UtensilsIcon = navIcon("fork-knife");
 export const SleepIcon = navIcon("moon-stars");
 export const ReviewIcon = navIcon("chart-bar");
 export const GoalIcon = navIcon("mountains");
+export const FriendsIcon = navIcon("users");
 export const WalletIcon = navIcon("wallet");
 export const NoteIcon = navIcon("note-pencil");
 export const JournalIcon = navIcon("book-open-text");

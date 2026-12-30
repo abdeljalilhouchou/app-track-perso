@@ -557,6 +557,30 @@ export type Database = {
         Update: Partial<Database["public"]["Tables"]["goal_pages"]["Row"]>;
         Relationships: [];
       };
+      friends: {
+        Row: { user_id: string; friend_id: string; shares: string[]; created_at: string };
+        Insert: Partial<Database["public"]["Tables"]["friends"]["Row"]> & { user_id: string; friend_id: string };
+        Update: Partial<Database["public"]["Tables"]["friends"]["Row"]>;
+        Relationships: [];
+      };
+      friend_invites: {
+        Row: { id: string; user_id: string; token: string; created_at: string; expires_at: string; used_at: string | null; used_by: string | null };
+        Insert: Partial<Database["public"]["Tables"]["friend_invites"]["Row"]> & { user_id: string };
+        Update: Partial<Database["public"]["Tables"]["friend_invites"]["Row"]>;
+        Relationships: [];
+      };
+      friend_cheers: {
+        Row: { from_id: string; to_id: string; cheered_on: string; created_at: string };
+        Insert: Partial<Database["public"]["Tables"]["friend_cheers"]["Row"]> & { from_id: string; to_id: string; cheered_on: string };
+        Update: Partial<Database["public"]["Tables"]["friend_cheers"]["Row"]>;
+        Relationships: [];
+      };
+      friend_challenges: {
+        Row: { id: string; created_by: string; other_id: string; kind: string; target: number; started_on: string; due_on: string; status: string; created_at: string };
+        Insert: Partial<Database["public"]["Tables"]["friend_challenges"]["Row"]> & { created_by: string; other_id: string; kind: string; target: number; started_on: string; due_on: string };
+        Update: Partial<Database["public"]["Tables"]["friend_challenges"]["Row"]>;
+        Relationships: [];
+      };
       push_subscriptions: {
         Row: { id: string; user_id: string; endpoint: string; p256dh: string; auth: string; created_at: string };
         Insert: Partial<Database["public"]["Tables"]["push_subscriptions"]["Row"]> & { user_id: string; endpoint: string; p256dh: string; auth: string };
@@ -613,6 +637,9 @@ export type Database = {
     };
     Views: Record<string, never>;
     Functions: {
+      friend_invite_info: { Args: { p_token: string }; Returns: Json };
+      accept_friend_invite: { Args: { p_token: string }; Returns: Json };
+      remove_friend: { Args: { p_friend: string }; Returns: undefined };
       save_calisthenics_program: {
         Args: { p_program_id: string | null; p_name: string; p_notes: string; p_sessions: Json };
         Returns: string;

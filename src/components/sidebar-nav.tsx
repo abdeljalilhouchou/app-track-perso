@@ -14,6 +14,7 @@ import { useModulesOrder } from "@/components/modules/use-modules-order";
 import { withVisibleOrder, type MenuModule } from "@/lib/modules";
 import {
   DumbbellIcon,
+  FriendsIcon,
   GoalIcon,
   HabitsIcon,
   HomeIcon,
@@ -45,6 +46,7 @@ export function SidebarNav({ displayName, avatarUrl, budgetEnabled = false, note
     { href: "/sommeil", label: t("sleep.title"), shortLabel: t("sleep.title"), Icon: SleepIcon },
     { href: "/bilan", label: t("review.title"), shortLabel: t("review.nav"), Icon: ReviewIcon },
     { href: "/objectifs", label: t("goals.title"), shortLabel: t("goals.title"), Icon: GoalIcon },
+    { href: "/amis", label: t("friends.title"), shortLabel: t("friends.title"), Icon: FriendsIcon },
     ...(budgetEnabled ? [{ href: "/budget", label: t("budget.nav"), shortLabel: t("budget.nav"), Icon: WalletIcon }] : []),
     ...(notesEnabled ? [{ href: "/notes", label: t("notes.nav"), shortLabel: t("notes.nav"), Icon: NoteIcon }] : []),
     ...(eveningEnabled ? [{ href: "/journal", label: t("evening.nav"), shortLabel: t("evening.nav"), Icon: JournalIcon }] : []),
@@ -56,7 +58,7 @@ export function SidebarNav({ displayName, avatarUrl, budgetEnabled = false, note
   // Four places on the mobile bar around the "+": three tabs, then "More" for every other module.
   const TABS = ["/dashboard", "/habits", "/sport"];
   const mobileLinks = TABS.map((href) => primaryLinks.find((link) => link.href === href)!).filter(Boolean);
-  const MODULE_COLORS: Record<string, string> = { "/nutrition": "var(--nutrition)", "/humeur": "var(--mood)", "/sommeil": "#818cf8", "/bilan": "var(--accent)", "/objectifs": "var(--go-rose)", "/budget": "#10b981", "/notes": "var(--nt-accent)", "/journal": "var(--ev-accent)" };
+  const MODULE_COLORS: Record<string, string> = { "/nutrition": "var(--nutrition)", "/humeur": "var(--mood)", "/sommeil": "#818cf8", "/bilan": "var(--accent)", "/objectifs": "var(--go-rose)", "/amis": "var(--fr-1)", "/budget": "#10b981", "/notes": "var(--nt-accent)", "/journal": "var(--ev-accent)" };
   const moreLinks = primaryLinks.filter((link) => !TABS.includes(link.href)).map(({ href, label, shortLabel, Icon }) => ({ href, label, shortLabel, Icon, color: MODULE_COLORS[href] ?? "var(--accent)" }));
   // Every optional module off: "More" leads to where they are turned on, rather than opening empty.
   if (!moreLinks.length) moreLinks.push({ href: "/profil/modules", label: t("budget.modules.link"), shortLabel: t("budget.modules.link"), Icon: ModulesIcon, color: "var(--accent)" });

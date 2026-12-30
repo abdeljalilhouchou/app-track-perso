@@ -28,6 +28,7 @@ const eveningMode = process.argv.includes("--evening");
 const modulesMode = process.argv.includes("--modules");
 const goalFilmMode = process.argv.includes("--goals-film");
 const goalsMode = process.argv.includes("--goals") || goalFilmMode;
+const friendsMode = process.argv.includes("--friends");
 // The New Year campaign runs on 2 January: the clock of this script, of the app and of the page move together.
 const newYearMode = process.argv.includes("--new-year");
 if (newYearMode) {
@@ -48,11 +49,11 @@ if (retired.length) {
   process.exit(2);
 }
 const daysOffMode = process.argv.includes("--days-off");
-const habitsMode = process.argv.includes("--habits") || daysOffMode || home || reviewMode || notificationsMode || offlineMode || analyticsMode || guideMode || modulesMode || newYearMode || toastsMode || goalsMode;
+const habitsMode = process.argv.includes("--habits") || daysOffMode || home || reviewMode || notificationsMode || offlineMode || analyticsMode || guideMode || modulesMode || newYearMode || toastsMode || goalsMode || friendsMode;
 // The habits campaign ticks days for real: check-ins and habits are kept on the fixture tables.
 const habitWrites = process.argv.includes("--habits") || toastsMode || daysOffMode;
 const isHabitWrite = (method, resource) => habitWrites && ["POST", "PATCH", "DELETE"].includes(method) && /^\/rest\/v1\/habit(s|_logs)$/.test(resource);
-const isHomeWrite = (method, resource) => ["POST", "PATCH", "DELETE"].includes(method) && ((process.argv.includes("--home") && /^\/rest\/v1\/(habit_logs|mood_entries|water_logs|meal_entries)$/.test(resource)) || (process.argv.includes("--exercise-library") && /^\/rest\/v1\/(exercises|workout_sets|workout_template_exercises)$/.test(resource)) || (goalsMode && /^\/rest\/v1\/(goals|goal_pages|budget_goals|habit_logs)$/.test(resource)));
+const isHomeWrite = (method, resource) => ["POST", "PATCH", "DELETE"].includes(method) && ((process.argv.includes("--home") && /^\/rest\/v1\/(habit_logs|mood_entries|water_logs|meal_entries)$/.test(resource)) || (process.argv.includes("--exercise-library") && /^\/rest\/v1\/(exercises|workout_sets|workout_template_exercises)$/.test(resource)) || (goalsMode && /^\/rest\/v1\/(goals|goal_pages|budget_goals|habit_logs)$/.test(resource)) || (friendsMode && /^\/rest\/v1\/(friends|friend_invites|friend_cheers|friend_challenges)$/.test(resource)));
 const exerciseExperienceV3 = process.argv.includes("--exercise-experience-v3");
 const exerciseMediaV3 = process.argv.includes("--exercise-media-v3") || exerciseExperienceV3;
 const exerciseMediaV2 = process.argv.includes("--exercise-media-v2") || exerciseMediaV3;
@@ -319,6 +320,8 @@ if (eveningMode) {
   tables.evening_entries.forEach((entry, index) => { if (index !== 2) Object.assign(entry, sealPage(entry, uid, entry.entry_date, Buffer.alloc(32, 7))); });
 }
 if (goalsMode) (await import("./goals-fixture.mjs")).addGoals({ tables, uid, created: user.created_at, film: goalFilmMode });
+const friendsFixture = friendsMode ? await import("./friends-fixture.mjs") : null;
+friendsFixture?.addFriends({ tables, uid, created: user.created_at });
 let fixtureState = "normal";
 const mock = http.createServer((request, response) => {
   const url = new URL(request.url, "http://localhost");
@@ -376,6 +379,12 @@ const mock = http.createServer((request, response) => {
     });
     return;
   }
+  if (friendsMode && url.pathname.startsWith("/rest/v1/rpc/")) {
+    const chunks = [];
+    request.on("data", (chunk) => chunks.push(chunk));
+    request.on("end", () => response.end(JSON.stringify(friendsFixture.friendsRpc(url.pathname.split("/").pop(), JSON.parse(Buffer.concat(chunks).toString("utf8")), tables, uid))));
+    return;
+  }
   // The home campaign ticks, drinks, eats and notes a mood for real: kept on the fixture tables.
   if (isHomeWrite(request.method, url.pathname)) {
     const name = url.pathname.split("/").pop();
@@ -390,7 +399,7 @@ const mock = http.createServer((request, response) => {
         const keys = url.searchParams.get("on_conflict")?.split(",");
         const same = keys && table.find((row) => keys.every((key) => row[key] === values[key]));
         if (same) return Object.assign(same, values);
-        const row = { id: `abababab-0000-4000-8000-${String(requests.length * 10 + index).padStart(12, "0")}`, value: null, is_joker: false, note: null, created_at: new Date().toISOString(), ...values };
+        const row = { id: `abababab-0000-4000-8000-${String(requests.length * 10 + index).padStart(12, "0")}`, value: null, is_joker: false, note: null, created_at: new Date().toISOString(), ...(name === "friend_invites" ? { token: String(requests.length).padStart(32, "a"), expires_at: "2999-01-01T00:00:00Z", used_at: null } : name === "friend_challenges" ? { status: "proposed" } : {}), ...values };
         table.push(row);
         return row;
       });
@@ -458,6 +467,7 @@ const mock = http.createServer((request, response) => {
   for (const [key, filter] of url.searchParams) {
     if (filter.startsWith("eq.")) rows = rows.filter((row) => String(row[key]) === filter.slice(3));
     if (filter.startsWith("gte.")) rows = rows.filter((row) => row[key] >= filter.slice(4));
+    if (friendsMode && filter === "is.null") rows = rows.filter((row) => row[key] == null);
     if (filter.startsWith("lte.")) rows = rows.filter((row) => row[key] <= filter.slice(4));
     if (filter.startsWith("in.(")) { const values = filter.slice(4, -1).split(","); rows = rows.filter((row) => values.includes(String(row[key]))); }
   }
@@ -476,7 +486,7 @@ const output = path.resolve(".next/qa");
 const designSystem = process.argv.includes("--design-system");
 await mkdir(output, { recursive: true });
 const browserProfile = await mkdtemp(path.join(output, "edge-"));
-const env = { ...process.env, NOTES_ENCRYPTION_KEY: notesMode || eveningMode || goalFilmMode ? Buffer.alloc(32, 7).toString("base64") : "", NEXT_PUBLIC_SUPABASE_URL: `http://127.0.0.1:${mockPort}`, NEXT_PUBLIC_SUPABASE_ANON_KEY: "local-fixture-key", CALISTHENICS_SCHEMA_READY: sportModules || exercise3dMode ? "true" : "false", RUNNING_SCHEMA_READY: sportModules ? "true" : "false", NEXT_PUBLIC_PERFORMANCE_DEBUG: "true", PERFORMANCE_DEBUG: "true", OPENFOODFACTS_BASE_URL: `http://127.0.0.1:${mockPort}`, ...(analyticsMode ? { NEXT_PUBLIC_POSTHOG_KEY: "phc_qa_fixture", NEXT_PUBLIC_POSTHOG_HOST: `http://127.0.0.1:${mockPort}` } : { NEXT_PUBLIC_POSTHOG_KEY: "" }) };
+const env = { ...process.env, NOTES_ENCRYPTION_KEY: notesMode || eveningMode || goalFilmMode ? Buffer.alloc(32, 7).toString("base64") : "", NEXT_PUBLIC_SUPABASE_URL: `http://127.0.0.1:${mockPort}`, NEXT_PUBLIC_SUPABASE_ANON_KEY: "local-fixture-key", ...(friendsMode ? { SUPABASE_SECRET_KEY: "local-fixture-key" } : {}), CALISTHENICS_SCHEMA_READY: sportModules || exercise3dMode ? "true" : "false", RUNNING_SCHEMA_READY: sportModules ? "true" : "false", NEXT_PUBLIC_PERFORMANCE_DEBUG: "true", PERFORMANCE_DEBUG: "true", OPENFOODFACTS_BASE_URL: `http://127.0.0.1:${mockPort}`, ...(analyticsMode ? { NEXT_PUBLIC_POSTHOG_KEY: "phc_qa_fixture", NEXT_PUBLIC_POSTHOG_HOST: `http://127.0.0.1:${mockPort}` } : { NEXT_PUBLIC_POSTHOG_KEY: "" }) };
 if (designSystem) env.SPORT_UI_PREVIEW = "true";
 let appLog = "";
 const log = (data) => { appLog = (appLog + data).slice(-150000); };
@@ -792,7 +802,7 @@ try {
   } else if (daysOffMode) {
     const { checkDaysOff } = await import("./days-off-browser-checks.mjs");
     await checkDaysOff({ send, evaluate, navigatePage, ready, until, pause, results, profile, tables, output, appPort });
-  } else if (habitsMode && !modulesMode && !newYearMode && !reviewMode && !notificationsMode && !offlineMode && !analyticsMode && !guideMode && !toastsMode && !goalsMode) {
+  } else if (habitsMode && !modulesMode && !newYearMode && !reviewMode && !notificationsMode && !offlineMode && !analyticsMode && !guideMode && !toastsMode && !goalsMode && !friendsMode) {
     const { checkHabits } = await import("./habits-browser-checks.mjs");
     await checkHabits({ send, evaluate, navigatePage, ready, until, pause, results, profile, tables, output, appPort, setFixture: (value) => { fixtureState = value; } });
   }
@@ -800,7 +810,10 @@ try {
     const { checkNutrition } = await import("./nutrition-browser-checks.mjs");
     await checkNutrition({ send, evaluate, navigatePage, ready, until, pause, results, profile, output, appPort, setFixture: (value) => { fixtureState = value; } });
   }
-  if (goalFilmMode) {
+  if (friendsMode) {
+    const { checkFriends } = await import("./friends-browser-checks.mjs");
+    await checkFriends({ send, evaluate, navigatePage, ready, until, pause, results, profile, tables, output, appPort, uid });
+  } else if (goalFilmMode) {
     const { checkGoalFilm } = await import("./goals-film-browser-checks.mjs");
     await checkGoalFilm({ send, evaluate, navigatePage, ready, until, pause, results, profile, tables, output, appPort });
   } else if (goalsMode) {
@@ -871,9 +884,9 @@ try {
     const { checkExerciseExperience } = await import("./exercise-experience-v3-browser-checks.mjs");
     await checkExerciseExperience({ send, evaluate, navigatePage, ready, until, pause, results, profile, requests, networkRequests, output, appPort });
   }
-  results.writes = requests.filter((request) => !["GET", "HEAD"].includes(request.method) && !isHabitWrite(request.method, request.resource) && !isHomeWrite(request.method, request.resource) && !(goalFilmMode && /^\/storage\/v1\/object\/(sign\/)?goal-photos(\/|$)/.test(request.resource)) && !(analyticsMode && /^\/(e|i|batch|flags|decide|s)(\/|$)/.test(request.resource)) && !(authIntro && ["/auth/v1/logout", "/auth/v1/token", "/auth/v1/recover"].includes(request.resource)) && !((guideMode || budgetMode || modulesMode || newYearMode || daysOffMode) && request.method === "PATCH" && request.resource === "/rest/v1/profiles") && !(budgetMode && ["POST", "PATCH", "DELETE"].includes(request.method) && /^\/rest\/v1\/budget_/.test(request.resource)) && !(notesMode && ["POST", "PATCH", "DELETE"].includes(request.method) && /^\/rest\/v1\/notes(_settings)?$/.test(request.resource)) && !(eveningMode && ["POST", "PATCH"].includes(request.method) && /^\/rest\/v1\/evening_(entries|settings)$/.test(request.resource)));
+  results.writes = requests.filter((request) => !["GET", "HEAD"].includes(request.method) && !(friendsMode && request.resource.startsWith("/rest/v1/rpc/")) && !isHabitWrite(request.method, request.resource) && !isHomeWrite(request.method, request.resource) && !(goalFilmMode && /^\/storage\/v1\/object\/(sign\/)?goal-photos(\/|$)/.test(request.resource)) && !(analyticsMode && /^\/(e|i|batch|flags|decide|s)(\/|$)/.test(request.resource)) && !(authIntro && ["/auth/v1/logout", "/auth/v1/token", "/auth/v1/recover"].includes(request.resource)) && !((guideMode || budgetMode || modulesMode || newYearMode || daysOffMode) && request.method === "PATCH" && request.resource === "/rest/v1/profiles") && !(budgetMode && ["POST", "PATCH", "DELETE"].includes(request.method) && /^\/rest\/v1\/budget_/.test(request.resource)) && !(notesMode && ["POST", "PATCH", "DELETE"].includes(request.method) && /^\/rest\/v1\/notes(_settings)?$/.test(request.resource)) && !(eveningMode && ["POST", "PATCH"].includes(request.method) && /^\/rest\/v1\/evening_(entries|settings)$/.test(request.resource)));
   assert.deepEqual(results.writes, []);
-  if (!sportModules && !reviewMode && !goalsMode) assert.ok(!requests.some((request) => (exercise3dMode ? /running_/ : /calisthenics_|running_/).test(request.resource)), "Disabled disciplines queried their schema");
+  if (!sportModules && !reviewMode && !goalsMode && !friendsMode) assert.ok(!requests.some((request) => (exercise3dMode ? /running_/ : /calisthenics_|running_/).test(request.resource)), "Disabled disciplines queried their schema");
   assert.deepEqual(results.consoleErrors, []);
   await pause(500);
   await send("Page.captureScreenshot", { format: "png", captureBeyondViewport: false }).then(({ data }) => writeFile(path.join(output, "sport-ar-system.png"), Buffer.from(data, "base64")));

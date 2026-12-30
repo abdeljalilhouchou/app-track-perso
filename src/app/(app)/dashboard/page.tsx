@@ -1,5 +1,8 @@
 import { format, getISODay, startOfWeek, subDays, subWeeks } from "date-fns";
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { INVITE_COOKIE, invitePath, isToken } from "@/lib/friends";
 import { getCurrentUser, getDaysOff, getModulesOff, getNewYear } from "@/lib/supabase/read-context";
 import { buildInsights } from "@/lib/dashboard";
 import { computeProfileStats, summarizeProgress } from "@/lib/profile-stats";
@@ -30,6 +33,9 @@ export default async function DashboardPage() {
   const supabase = await createClient();
   const user = await getCurrentUser();
   if (!user) return null;
+  // A friend's invitation opened before signing in (see the proxy, which forgets it once shown).
+  const invite = (await cookies()).get(INVITE_COOKIE)?.value;
+  if (isToken(invite)) redirect(invitePath(invite));
 
   const today = new Date();
   const todayStr = format(today, "yyyy-MM-dd");
